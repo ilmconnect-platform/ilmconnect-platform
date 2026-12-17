@@ -1,69 +1,112 @@
-
 * {
-    box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background-color: #f4f7fb;
-    color: #183153;
+  font-family: Arial, sans-serif;
+  color: #183153;
+  background: #f5f8ff;
+  line-height: 1.6;
 }
 
-header {
-    background: #123b70;
-    color: white;
-    padding: 25px;
-    text-align: center;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 7%;
+  background: white;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-header h2 {
-    margin: 0 0 10px;
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #155eef;
+  font-size: 23px;
+  font-weight: bold;
 }
 
-main {
-    padding: 40px 20px;
-    text-align: center;
+.logo img {
+  width: 42px;
+  height: 42px;
 }
 
-h1 {
-    color: #123b70;
+nav {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
 }
 
-p {
-    line-height: 1.7;
+nav a {
+  text-decoration: none;
+  color: #183153;
+  font-weight: 600;
+}
+
+nav a:hover {
+  color: #155eef;
 }
 
 .button {
-    display: inline-block;
-    background: #123b70;
-    color: white;
-    padding: 14px 25px;
-    border-radius: 8px;
-    text-decoration: none;
-    margin: 15px;
+  display: inline-block;
+  background: #155eef;
+  color: white;
+  text-decoration: none;
+  padding: 12px 24px;
+  border-radius: 9px;
+  font-weight: bold;
 }
 
 .button:hover {
-    background: #205a9c;
+  background: #1049c7;
 }
 
-section {
-    padding: 30px 10px;
+.hero {
+  text-align: center;
+  padding: 110px 20px;
+  background: linear-gradient(135deg, #e9f1ff, #ffffff);
 }
 
-footer {
-    background: #e5edf7;
-    padding: 20px;
-    text-align: center;
+.hero > p:first-child {
+  color: #155eef;
+  font-weight: bold;
+  letter-spacing: 2px;
 }
 
-@media (max-width: 600px) {
-    main {
-        padding: 25px 15px;
-    }
-
-    h1 {
-        font-size: 26px;
-    }
+.hero h1 {
+  max-width: 750px;
+  margin: 20px auto;
+  font-size: clamp(36px, 6vw, 58px);
+  line-height: 1.15;
 }
+
+.hero p {
+  max-width: 650px;
+  margin: 15px auto 25px;
+}
+
+.section {
+  padding: 75px 7%;
+  text-align: center;
+}
+
+.section h2 {
+  font-size: 34px;
+  margin-bottom: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-tem
+
+    
