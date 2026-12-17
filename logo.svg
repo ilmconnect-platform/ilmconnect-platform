@@ -1,6 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <rect width="200" height="200" rx="40" fill="#155EEF"/>
-  <path d="M45 55 Q100 35 155 55 V140 Q100 120 45 140 Z" fill="white"/>
-  <path d="M100 55 V140" stroke="#155EEF" stroke-width="5"/>
-  <path d="M65 80 H88 M112 80 H135 M65 100 H88 M112 100 H135" stroke="#155EEF" stroke-width="5" stroke-linecap="round"/>
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" width="520" height="130">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#155EEF"/>
+      <stop offset="100%" stop-color="#003B9A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Open Book -->
+  <path d="M12 65 Q55 38 98 65 L98 112 Q55 84 12 112 Z" fill="url(#blue)"/>
+  <path d="M98 65 Q141 38 184 65 L184 112 Q141 84 98 112 Z" fill="#155EEF"/>
+  <path d="M98 65 V112" stroke="white" stroke-width="4" fill="none"/>
+
+  <!-- Graduation Cap -->
+  <path d="M45 35 L98 8 L151 35 L98 62 Z" fill="#092B64"/>
+  <path d="M145 37 V60" stroke="#F5B82E" stroke-width="4"/>
+  <circle cx="145" cy="64" r="5" fill="#F5B82E"/>
+
+  <!-- Student -->
+  <circle cx="98" cy="43" r="10" fill="white"/>
+
+  <!-- Brand Name -->
+  <text x="205" y="82" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#092B64">Ilm<tspan fill="#155EEF">Connect</tspan></text>
 </svg>
+
