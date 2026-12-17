@@ -1,62 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IlmConnect Platform</title>
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f7fb;
-            color: #183153;
-            text-align: center;
-        }
-        header {
-            background: #123b70;
-            color: white;
-            padding: 25px;
-        }
-        main {
-            padding: 50px 20px;
-        }
-        h1 {
-            color: #123b70;
-        }
-        .button {
-            display: inline-block;
-            background: #123b70;
-            color: white;
-            padding: 14px 25px;
-            border-radius: 8px;
-            text-decoration: none;
-        }
-        footer {
-            margin-top: 50px;
-            padding: 20px;
-            background: #e5edf7;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="IlmConnect - Free education for everyone.">
+  <title>IlmConnect - Learn Together</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h2>IlmConnect Platform</h2>
-        <p>Learn • Grow • Succeed</p>
-    </header>
+  <header class="header">
+    <a href="#" class="logo">
+      <img src="assets/logo.svg" alt="IlmConnect Logo">
+      <span>IlmConnect</span>
+    </a>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#courses">Courses</a>
+      <a href="#teachers">Teachers</a>
+      <a href="#scholarships">Scholarships</a>
+    </nav>
+    <a href="#join" class="button">Join Now</a>
+  </header>
 
-    <main>
-        <h1>Welcome to IlmConnect</h1>
-        <p>A complete educational platform for students and teachers.</p>
-        <a class="button" href="#about">Explore Our Platform</a>
+  <main>
+    <section id="home" class="hero">
+      <p>WELCOME TO ILMCONNECT</p>
+      <h1>Education for Everyone, Everywhere.</h1>
+      <p>Learn, teach and grow together. Connect with students and teachers across Pakistan.</p>
+      <a href="#join" class="button">Start Learning</a>
+    </section>
 
-        <section id="about">
-            <h2>About IlmConnect</h2>
-            <p>Our mission is to make quality education accessible to everyone.</p>
-        </section>
-    </main>
+    <section id="courses" class="section">
+      <h2>Explore Learning</h2>
+      <p>Discover educational opportunities and improve your knowledge.</p>
+      <div class="cards">
+        <article class="card">
+          <h3>Online Courses</h3>
+          <p>Learn useful subjects and new skills.</p>
+        </article>
+        <article class="card" id="teachers">
+          <h3>Teachers</h3>
+          <p>Share knowledge and guide students.</p>
+        </article>
+        <article class="card" id="scholarships">
+          <h3>Scholarships</h3>
+          <p>Discover educational support opportunities.</p>
+        </article>
+        <article class="card">
+          <h3>Student Community</h3>
+          <p>Connect and learn with other students.</p>
+        </article>
+      </div>
+    </section>
 
-    <footer>
-        <p>© 2026 IlmConnect Platform</p>
+    <section id="join" class="section join">
+      <h2>Join IlmConnect</h2>
+      <p>Your learning journey starts here.</p>
+      <a href="mailto:hello@ilmconnect.org" class="button">Contact Us</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>© <span data-current-year>2026</span> IlmConnect. Education for Everyone.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
 
       
 
