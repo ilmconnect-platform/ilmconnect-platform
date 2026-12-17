@@ -160,3 +160,10 @@ footer {
   }
 }
     
+/* IlmConnect Logo Size */
+.logo img {
+  width: 180px;
+  max-width: 45vw;
+  height: auto;
+  display: block;
+  }
