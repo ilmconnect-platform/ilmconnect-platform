@@ -20,9 +20,9 @@
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">S</button>
-        <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">N</button>
-        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">P</button>
+        <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">🔍</button>
+        <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">🔔</button>
+        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">👤</button>
       </div>
     </header>
 
@@ -66,7 +66,7 @@
           <span class="video-badge">Sindh Board • Physics</span>
           <div class="video-placeholder">
             <p class="topic-title">Newton's 3rd Law of Motion</p>
-            <button type="button" class="play-circle" onclick="playLecturePreview()">Play</button>
+            <button type="button" class="play-circle" onclick="playLecturePreview()">▶</button>
           </div>
         </div>
 
@@ -100,6 +100,7 @@
         </div>
       </article>
 
+      <!-- Future Module Slot: Home -->
       <div id="homeExtraModules" data-slot="home-extra"></div>
     </main>
 
@@ -119,10 +120,11 @@
           Search Topic Lectures on YouTube
         </button>
       </div>
+      <!-- Future Module Slot: Dictionary -->
       <div id="dictionaryExtraModules" data-slot="dictionary-extra"></div>
     </section>
 
-    <!-- TAB 3: MCQs -->
+    <!-- TAB 3: MCQs (Student Tests First, Teacher Builder Toggleable) -->
     <section id="view-mcqs" class="app-view" data-module="mcqs">
       <div class="card mcq-card">
         <div class="mcq-top">Class 11 • Physics</div>
@@ -210,6 +212,7 @@
           </form>
         </div>
       </div>
+      <!-- Future Module Slot: MCQs -->
       <div id="mcqsExtraModules" data-slot="mcqs-extra"></div>
     </section>
 
@@ -227,6 +230,7 @@
         </div>
         <div id="lecturesList" class="dict-result"></div>
       </div>
+      <!-- Future Module Slot: Lectures -->
       <div id="lecturesExtraModules" data-slot="lectures-extra"></div>
     </section>
 
@@ -237,6 +241,7 @@
         <p class="meta">Verified programs and admission directories.</p>
         <div id="scholarshipsList" class="dict-result"></div>
       </div>
+      <!-- Future Module Slot: Scholarships -->
       <div id="scholarshipsExtraModules" data-slot="scholarships-extra"></div>
     </section>
 
@@ -298,6 +303,7 @@
         <h4>Founder Credit</h4>
         <p><strong>IlmConnect - Platform</strong> — Founded by <strong>Sadroo</strong>. © 2026 All Rights Reserved.</p>
       </div>
+      <!-- Future Module Slot: Profile -->
       <div id="profileExtraModules" data-slot="profile-extra"></div>
     </section>
 
@@ -311,21 +317,7 @@
       IlmConnect - Platform • Founded by Sadroo
     </footer>
 
-    <!-- 6-Tab Bottom Navigation -->
-    <nav class="bottom-nav" aria-label="Primary Navigation">
-      <button type="button" class="nav-item active" onclick="switchTab('home', this)">Home</button>
-      <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">Dictionary</button>
-      <button type="button" class="nav-item" onclick="switchTab('mcqs', this)">MCQs</button>
-      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">Lectures</button>
-      <button type="button" class="nav-item" onclick="switchTab('scholarships', this)">Scholarships</button>
-      <button type="button" class="nav-item" onclick="switchTab('profile', this)">Profile</button>
-    </nav>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
-
+    <!-- 6-Tab Bottom Navigation (Single Copy) -->
     <nav class="bottom-nav" aria-label="Primary Navigation">
       <button type="button" class="nav-item active" onclick="switchTab('home', this)">🏠<span>Home</span></button>
       <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">📖<span>Dictionary</span></button>
@@ -334,7 +326,11 @@
       <button type="button" class="nav-item" onclick="switchTab('scholarships', this)">🎓<span>Scholarships</span></button>
       <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
     </nav>
+  </div>
 
+  <script src="script.js"></script>
+</body>
+</html>
 
 
       
