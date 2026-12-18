@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IlmConnect - User Profile</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5fb;
+  color: #203047;
+  padding: 20px;
+}
+
+.container {
+  max-width: 650px;
+  margin: 25px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #00000012;
+}
+
+.logo {
+  text-align: center;
+  color: #0757cf;
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+h2 {
+  margin-bottom: 18px;
+  color: #123c78;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 15px 0 7px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 9px;
+  background: #0757cf;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+#teacherFields {
+  display: none;
+}
+
+#result {
+  display: none;
+  margin-top: 25px;
+  padding: 18px;
+  background: #eaf3ff;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 25px;
+  color: #64748b;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="logo">📚 IlmConnect</div>
+<p class="subtitle">Learn Together, Grow Together</p>
+
+<h2>Create Your Profile</h2>
+
+<form id="profileForm">
+
+<label>Select Account Type</label>
+<select id="role" onchange="changeRole()">
+<option value="Student">Student</option>
+<option value="Teacher">Teacher</option>
+</select>
+
+<label>Full Name</label>
+<input type="text" id="name" placeholder="Enter your name" required>
+
+<label>Email Address</label>
+<input type="email" id="email" placeholder="Enter email address">
+
+<label>Country</label>
+<select id="country">
+<option>Pakistan</option>
+</select>
+
+<label>Preferred Language</label>
+<select id="language">
+<option>Urdu</option>
+<option>Sindhi</option>
+<option>English</option>
+</select>
+
+<div id="studentFields">
+
+<label>Education Level</label>
+<select id="className">
+<option>Class 6</option>
+<option>Class 7</option>
+<option>Class 8</option>
+<option>Class 9</option>
+<option>Class 10</option>
+<option>Class 11</option>
+<option>Class 12</option>
+<option>University</option>
+</select>
+
+<label>Favourite Subject</label>
+<input type="text" id="subject" placeholder="e.g. Biology">
+
+</div>
+
+<div id="teacherFields">
+
+<label>Qualification</label>
+<input type="text" id="qualification" placeholder="Your qualification">
+
+<label>Teaching Subject</label>
+<input type="text" id="teachingSubject" placeholder="Your subject">
+
+<label>Teaching Experience</label>
+<input type="text" id="experience" placeholder="Your experience">
+
+</div>
+
+<label>About Yourself</label>
+<textarea id="about" rows="4" placeholder="Write about yourself"></textarea>
+
+<button type="submit">Create Profile</button>
+
+</form>
+
+<div id="result">
+<h2>Profile Preview</h2>
+<div id="profileDetails"></div>
+</div>
+
+<div class="footer">
+Free Education for Everyone, Everywhere.
+<br><br>
+© IlmConnect
+</div>
+
+</div>
+
+<script>
+function changeRole() {
+  const role = document.getElementById("role").value;
+
+  document.getElementById("studentFields").style.display =
+    role === "Student" ? "block" : "none";
+
+  document.getElementById("teacherFields").style.display =
+    role === "Teacher" ? "block" : "none";
+}
+
+document.getElementById("profileForm").addEventListener("submit",
+function(event) {
+  event.preventDefault();
+
+  const role = document.getElementById("role").value;
+  const name = document.getElementById("name").value.trim();
+
+  if (!name) {
+    alert("Please enter your name.");
+    return;
+  }
+
+  let details = `
+    <p><b>Name:</b> ${escapeHTML(name)}</p>
+    <p><b>Account:</b> ${role}</p>
+    <p><b>Language:</b> ${escapeHTML(document.getElementById("language").value)}</p>
+    <p><b>Country:</b> Pakistan</p>
+  `;
+
+  if (role === "Student") {
+    details += `
+      <p><b>Class:</b> ${escapeHTML(document.getElementById("className").value)}</p>
+      <p><b>Subject:</b> ${escapeHTML(document.getElementById("subject").value)}</p>
+    `;
+  } else {
+    details += `
+      <p><b>Qualification:</b> ${escapeHTML(document.getElementById("qualification").value)}</p>
+      <p><b>Subject:</b> ${escapeHTML(document.getElementById("teachingSubject").value)}</p>
+      <p><b>Experience:</b> ${escapeHTML(document.getElementById("experience").value)}</p>
+    `;
+  }
+
+  details += `<p><b>About:</b> ${escapeHTML(document.getElementById("about").value)}</p>`;
+
+  document.getElementById("profileDetails").innerHTML = details;
+  document.getElementById("result").style.display = "block";
+});
+
+function escapeHTML(value) {
+  return value.replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+</script>
+
+</body>
+</html>
