@@ -1,0 +1,121 @@
+
+# IlmConnect - Complete Project Plan
+
+## 1. Project Vision
+IlmConnect is a free educational platform connecting students and teachers across Pakistan.
+
+Our mission is to provide quality education to students who cannot attend schools, colleges or academies.
+
+## 2. Languages
+- English
+- Urdu
+- Sindhi
+
+## 3. User Roles
+
+### Student
+- Create a student profile.
+- Select class, grade and subjects.
+- Watch video lectures.
+- Read and download PDF notes.
+- Take online tests.
+- Submit teacher complaints with supporting evidence.
+- Track educational progress.
+
+### Teacher
+- Create a professional teacher profile.
+- Submit credentials for verification.
+- Upload video lectures and notes.
+- Create MCQ and written tests.
+- Review student test results.
+- Respond to complaints.
+
+### Administrator
+- Manage users and platform settings.
+- Review teacher applications.
+- Verify teacher credentials.
+- Review complaints and evidence.
+- Maintain moderation records.
+- Manage warnings, suspensions and appeals.
+
+Admin access must never be available through public registration.
+
+## 4. Teacher Verification System
+- Teachers must submit an application.
+- Admin reviews qualifications and identity documents.
+- Verification status: Pending, Under Review, Verified or Rejected.
+- Verified teachers receive permission to publish approved educational content.
+- Verification must be periodically reviewed.
+
+## 5. Complaint and Fair Review System
+- Students can report incorrect teaching or misconduct.
+- Students must provide a clear explanation and relevant evidence.
+- Complaints must be reviewed fairly.
+- Teachers must have an opportunity to respond.
+- No teacher or student should be punished automatically.
+- Repeated verified violations may result in warnings, temporary suspension or removal.
+- Suspended users may request review after the assigned period.
+- Appeals and review history must be recorded.
+- False or malicious complaints must also be reviewed fairly.
+
+Private evidence must be stored securely and never exposed publicly.
+
+## 6. Learning System
+- Video lectures.
+- PDF notes.
+- Class and subject organization.
+- MCQ tests.
+- Written tests.
+- Student progress tracking.
+- Teacher feedback.
+
+## 7. Scholarships and Opportunities
+- Scholarship information.
+- Educational opportunities.
+- College and university information.
+- Admission guidance.
+
+## 8. Technical Architecture
+- Frontend: HTML, CSS and JavaScript.
+- Backend: To be selected and implemented.
+- Database: Secure database with access controls.
+- Authentication: Secure student, teacher and administrator accounts.
+- Storage: Protected educational files and media.
+- Future support for Android and iOS applications.
+
+## 9. Security Principles
+- Role-based access control.
+- Secure authentication.
+- Private student information.
+- Protected teacher documents.
+- Admin activity logs.
+- Data validation and backups.
+- No public access to private records.
+
+## 10. Development Roadmap
+
+Phase 1: Project structure and planning.
+
+Phase 2: Backend and database.
+
+Phase 3: Student and teacher registration.
+
+Phase 4: Administrator dashboard.
+
+Phase 5: Teacher verification and complaints.
+
+Phase 6: Video lectures and PDF notes.
+
+Phase 7: Online tests and results.
+
+Phase 8: Scholarships and additional services.
+
+Phase 9: Testing, security and deployment.
+
+Phase 10: Android and iOS applications.
+
+## 11. Future Expansion
+IlmConnect will be developed gradually with a modular architecture so new educational features can be added without rebuilding the entire platform.
+
+## 12. Core Mission
+Free Education for Everyone, Everywhere.
