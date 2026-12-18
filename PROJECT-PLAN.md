@@ -119,3 +119,76 @@ IlmConnect will be developed gradually with a modular architecture so new educat
 
 ## 12. Core Mission
 Free Education for Everyone, Everywhere.
+
+## 13. Smart Learning and Board Freedom System
+
+### Student Learning
+- Students can browse available educational content without creating a profile.
+- Students can select a board, class, group and subject.
+- Students can learn from teachers across different boards.
+- Students can explore additional educational content from other boards.
+- Creating an account is required for taking tests and saving progress.
+
+### Teacher Freedom
+- Teachers can select multiple educational boards.
+- Every lecture must have its own board, class, group, subject and chapter metadata.
+- Every test must have its own board, class, subject and chapter metadata.
+- Teachers can teach across different boards.
+
+### Teacher Following
+- Students can follow their preferred teachers.
+- Followed teachers' relevant new lectures appear in the student dashboard.
+- Students can unfollow teachers at any time.
+
+### Smart Content Discovery
+- Automatically match content with selected board, class and subject.
+- Show relevant lectures, notes and tests.
+- Allow students to explore content from other boards.
+- Never restrict educational access to one board.
+
+### Advanced Online Test System
+Teachers can configure:
+- MCQ and written questions.
+- Total marks and passing marks.
+- Test duration.
+- Test availability start and end dates.
+- Maximum attempts.
+- Question order and optional randomization.
+- Automatic submission when time expires.
+
+Students can:
+- Start tests during the availability period.
+- Complete tests within the assigned duration.
+- View permitted results and feedback.
+- Track their educational progress.
+
+### Automatic Assessment
+- Automatically evaluate objective questions.
+- Teachers review written answers.
+- Calculate total results after evaluation.
+- Save test history securely.
+- Provide student progress reports.
+
+### Privacy and Security
+- Protect private student and teacher information.
+- Never publicly expose phone numbers, email addresses or identity documents.
+- Use role-based permissions.
+- Restrict test results to authorized users.
+- Keep private verification evidence secure.
+- Record important administrative actions.
+
+### Flexible Test Scheduling
+- Teachers choose suitable test availability periods.
+- Students can start within the allowed period.
+- The countdown begins when a student starts.
+- Each attempt has its own time limit.
+- Expired tests are automatically submitted.
+- Teachers can set different durations according to test difficulty and student level.
+
+### Future Automation
+- Teacher follow notifications.
+- Test reminders.
+- Automatic result calculation.
+- Progress tracking.
+- Smart lecture recommendations.
+- Board-wise and cross-board content discovery.
