@@ -51,19 +51,19 @@ function shareLecture() {
   if (navigator.clipboard) {
     navigator.clipboard.writeText(url).catch(() => {});
   }
-  openModalSheet('<h3>🔗 Share Lecture</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform link ready to share.</p>');
+  openModalSheet('<h3>Share Lecture</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform link ready to share.</p>');
 }
 
 function playLecturePreview() {
-  openModalSheet('<h3>🎥 Lecture Preview</h3><p class="meta" style="margin-top:8px;">Newton\'s 3rd Law of Motion — Sindh Board Class 11.</p>');
+  openModalSheet('<h3>Lecture Preview</h3><p class="meta" style="margin-top:8px;">Newton\'s 3rd Law of Motion — Sindh Board Class 11.</p>');
 }
 
 function openComments() {
-  openModalSheet('<h3>💬 Discussion</h3><p class="meta" style="margin-top:8px;">Comments module ready for future backend integration.</p>');
+  openModalSheet('<h3>Discussion</h3><p class="meta" style="margin-top:8px;">Comments module ready for future backend integration.</p>');
 }
 
 function openNotifications() {
-  openModalSheet('<h3>🔔 Notifications</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform • Founded by Sadroo.</p>');
+  openModalSheet('<h3>Notifications</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform • Founded by Sadroo.</p>');
 }
 
 function openModalSheet(html) {
@@ -176,6 +176,12 @@ function saveTeacherProfile(event) {
     'Saved locally (pending admin verification before public listing).';
 }
 
+function toggleTeacherBuilder() {
+  const panel = document.getElementById('teacherBuilderPanel');
+  if (!panel) return;
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   const savedBoard = localStorage.getItem('ilm_default_board');
   if (savedBoard) {
@@ -198,4 +204,5 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
+
 
