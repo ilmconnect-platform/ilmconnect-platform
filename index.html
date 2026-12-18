@@ -1,292 +1,204 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="IlmConnect - Platform — Founded by Sadroo" />
-  <title>IlmConnect - Platform — Founded by Sadroo</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div class="app-shell" data-platform="ilmconnect-platform" data-founder="sadroo">
-    <!-- Top Header -->
-    <header class="app-header">
-      <div class="brand-left">
-        <div class="brand-logo">🎓</div>
-        <div>
-          <h1 class="brand-title">IlmConnect <span class="brand-dash">-</span> Platform</h1>
-          <span class="brand-founder">FOUNDED BY SADROO ✓</span>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">🔍</button>
-        <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">🔔</button>
-        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">👤</button>
-      </div>
-    </header>
 
-    <div class="sub-banner">
-      🚀 IlmConnect - Platform — Founded by <strong>Sadroo</strong>
-    </div>
+const draftQuestions = [];
 
-    <!-- Founder Console Banner -->
-    <section class="greeting-card">
-      <div>
-        <h2>Founder Console • Sadroo</h2>
-        <p id="studentBoardBadge">Sindh Board • Class 11</p>
-      </div>
-      <div class="streak-pill">⚡ PWA Ready</div>
-    </section>
+function switchTab(tabName, el) {
+  document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
+  const target = document.getElementById('view-' + tabName);
+  if (target) target.classList.add('active');
 
-    <!-- Filter Pills -->
-    <nav class="filter-pills" aria-label="Feed Filters">
-      <button type="button" class="pill active" onclick="filterFeed('all', this)">🎯 My Feed</button>
-      <button type="button" class="pill" onclick="filterFeed('biology', this)">🧬 Biology</button>
-      <button type="button" class="pill" onclick="filterFeed('physics', this)">⚛️ Physics</button>
-      <button type="button" class="pill" onclick="switchTab('mcqs')">📝 MCQs / Test</button>
-      <button type="button" class="pill" onclick="switchTab('scholarships')">🎓 Scholarships</button>
-    </nav>
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+  if (el) {
+    el.classList.add('active');
+  } else {
+    const match = document.querySelector(`.nav-item[onclick*="'${tabName}'"]`);
+    if (match) match.classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-    <!-- TAB 1: HOME -->
-    <main id="view-home" class="app-view active" data-module="home">
-      <article class="card lecture-card" data-subject="physics">
-        <div class="card-header">
-          <div class="teacher-info">
-            <div class="teacher-avatar">👨‍🏫</div>
-            <div>
-              <h3>Sir Ahmed Raza (M.Sc Physics) <span class="verified">✔</span></h3>
-              <span class="meta">Class 11 Physics • Approved Lecture</span>
-            </div>
-          </div>
-          <button type="button" class="follow-btn" onclick="toggleFollow(this)">+ Follow</button>
-        </div>
+function filterFeed(subject, el) {
+  switchTab('home');
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
 
-        <div class="video-box">
-          <span class="video-badge">Sindh Board • Physics</span>
-          <div class="video-placeholder">
-            <p class="topic-title">Newton's 3rd Law of Motion</p>
-            <button type="button" class="play-circle" onclick="playLecturePreview()">▶</button>
-          </div>
-        </div>
+  document.querySelectorAll('.lecture-card').forEach(card => {
+    const cardSub = card.getAttribute('data-subject');
+    card.style.display = (subject === 'all' || cardSub === subject) ? 'block' : 'none';
+  });
+}
 
-        <div class="action-row">
-          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">❤️ <span>2.4K</span></button>
-          <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span></button>
-          <button type="button" class="act-btn share-btn" onclick="shareLecture()">🔁 <span>Share</span></button>
-          <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 <span>Save</span></button>
-        </div>
+function toggleFollow(btn) {
+  const following = btn.textContent.trim() === 'Following';
+  btn.textContent = following ? '+ Follow' : 'Following';
+}
 
-        <a href="notes/newtons-3rd-law.pdf" download class="download-cta">
-          ⬇️ Download Lecture &amp; Notes PDF
-        </a>
+function toggleLike(btn) {
+  const span = btn.querySelector('span');
+  const active = btn.classList.toggle('liked');
+  if (span && span.textContent === '2.4K') {
+    span.textContent = active ? '2.5K' : '2.4K';
+  }
+}
 
-        <p class="card-desc">
-          Complete lecture notes for students and educators on IlmConnect - Platform.
-        </p>
-      </article>
+function toggleSave(btn) {
+  const span = btn.querySelector('span');
+  if (span) {
+    span.textContent = span.textContent === 'Saved' ? 'Save' : 'Saved';
+  }
+}
 
-      <article class="card mcq-card">
-        <div class="mcq-top">🎯 Daily MCQs Test • Class 11 Physics</div>
-        <h3>📝 MCQs Live Test</h3>
-        <p class="question-text">
-          Q1. According to Newton's 3rd Law of Motion, action and reaction forces act on:
-        </p>
-        <div class="mcq-options">
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">A) The same body</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, true)">B) Two different bodies simultaneously</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">C) Any body at different times</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">D) None of these</button>
-        </div>
-      </article>
+function shareLecture() {
+  const url = window.location.href;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).catch(() => {});
+  }
+  openModalSheet('<h3>🔗 Share Lecture</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform link ready to share.</p>');
+}
 
-      <div id="homeExtraModules" data-slot="home-extra"></div>
-    </main>
+function playLecturePreview() {
+  openModalSheet('<h3>🎥 Lecture Preview</h3><p class="meta" style="margin-top:8px;">Newton\'s 3rd Law of Motion — Sindh Board Class 11.</p>');
+}
 
-    <!-- TAB 2: DICTIONARY -->
-    <section id="view-dictionary" class="app-view" data-module="dictionary">
-      <div class="card">
-        <h3>📖 Smart Dictionary (EN → Urdu → Sindhi)</h3>
-        <div class="search-box">
-          <input type="text" id="dictInput" placeholder="Search word or topic..." oninput="updateDictionaryPreview()" />
-        </div>
-        <div id="dictResult" class="dict-result">
-          <div class="dict-row"><strong>English:</strong> <span id="dictEn">Photosynthesis</span></div>
-          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>ضیائی تالیف</span></div>
-          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>روشنائيءَ جي ترڪيب</span></div>
-        </div>
-        <button type="button" class="download-cta" onclick="searchOnYouTube()">
-          ▶️ Search Topic Lectures on YouTube
-        </button>
-      </div>
-      <div id="dictionaryExtraModules" data-slot="dictionary-extra"></div>
-    </section>
+function openComments() {
+  openModalSheet('<h3>💬 Discussion</h3><p class="meta" style="margin-top:8px;">Comments module ready for future backend integration.</p>');
+}
 
-    <!-- TAB 3: MCQs & TEST BUILDER -->
-    <section id="view-mcqs" class="app-view" data-module="mcqs">
-      <div class="card">
-        <h3>📝 Create Class-Wise MCQs Test</h3>
-        <form id="testForm" onsubmit="createTeacherTest(event)" class="profile-form">
-          <div class="form-group">
-            <label for="testTitle">Test Title</label>
-            <input type="text" id="testTitle" placeholder="Enter test title" required />
-          </div>
-          <div class="form-group">
-            <label for="testClass">Class</label>
-            <select id="testClass" class="select-input">
-              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-              <option>Class 9</option><option>Class 10</option>
-              <option selected>Class 11</option><option>Class 12</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="testSubject">Subject</label>
-            <input type="text" id="testSubject" placeholder="Biology, Physics, Chemistry" />
-          </div>
-          <div class="form-group">
-            <label for="questionText">Question</label>
-            <textarea id="questionText" rows="2" placeholder="Enter MCQ question"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="optionA">Option A</label>
-            <input type="text" id="optionA" placeholder="Option A" />
-          </div>
-          <div class="form-group">
-            <label for="optionB">Option B</label>
-            <input type="text" id="optionB" placeholder="Option B" />
-          </div>
-          <div class="form-group">
-            <label for="optionC">Option C</label>
-            <input type="text" id="optionC" placeholder="Option C" />
-          </div>
-          <div class="form-group">
-            <label for="optionD">Option D</label>
-            <input type="text" id="optionD" placeholder="Option D" />
-          </div>
-          <div class="form-group">
-            <label for="correctAnswer">Correct Answer (A, B, C or D)</label>
-            <input type="text" id="correctAnswer" placeholder="A, B, C or D" />
-          </div>
-          <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question</button>
-          <div id="questionList" class="dict-result"></div>
-          <button type="submit" class="download-cta">Save Test Draft</button>
-          <p id="testStatus" class="meta" style="color:#2dd4bf;"></p>
-        </form>
-      </div>
-      <div id="mcqsExtraModules" data-slot="mcqs-extra"></div>
-    </section>
+function openNotifications() {
+  openModalSheet('<h3>🔔 Notifications</h3><p class="meta" style="margin-top:8px;">IlmConnect - Platform • Founded by Sadroo.</p>');
+}
 
-    <!-- TAB 4: LECTURES -->
-    <section id="view-lectures" class="app-view" data-module="lectures">
-      <div class="card">
-        <h3>🎥 Lectures &amp; Resources</h3>
-        <div class="form-group">
-          <label for="lectureClass">Select Class</label>
-          <select id="lectureClass" class="select-input">
-            <option>All Classes</option><option>Class 6</option><option>Class 7</option>
-            <option>Class 8</option><option>Class 9</option><option>Class 10</option>
-            <option>Class 11</option><option>Class 12</option>
-          </select>
-        </div>
-        <div id="lecturesList" class="dict-result"></div>
-      </div>
-      <div id="lecturesExtraModules" data-slot="lectures-extra"></div>
-    </section>
+function openModalSheet(html) {
+  const sheet = document.getElementById('appModalSheet');
+  const panel = document.getElementById('appModalPanel');
+  if (!sheet || !panel) return;
+  panel.innerHTML = html + '<button type="button" class="download-cta" style="margin-top:14px;" onclick="closeModalSheet()">Close</button>';
+  sheet.classList.add('open');
+}
 
-    <!-- TAB 5: SCHOLARSHIPS -->
-    <section id="view-scholarships" class="app-view" data-module="scholarships">
-      <div class="card">
-        <h3>🎓 Scholarships, Colleges &amp; Universities</h3>
-        <p class="meta">Verified programs and admission directories.</p>
-        <div id="scholarshipsList" class="dict-result"></div>
-      </div>
-      <div id="scholarshipsExtraModules" data-slot="scholarships-extra"></div>
-    </section>
+function closeModalSheet(event) {
+  const sheet = document.getElementById('appModalSheet');
+  if (!sheet) return;
+  if (!event || event.target === sheet) {
+    sheet.classList.remove('open');
+  }
+}
 
-    <!-- TAB 6: FOUNDER / ADMIN CONSOLE & TEACHER PROFILE -->
-    <section id="view-profile" class="app-view" data-module="profile">
-      <div class="card">
-        <h3>🛠️ Founder &amp; Admin Controls</h3>
-        <p class="meta">
-          <strong>IlmConnect - Platform</strong> • Founded by <strong>Sadroo</strong>
-        </p>
-        <label class="meta" style="display:block; margin-top:10px;">Default Content View:</label>
-        <select id="boardSelect" class="select-input" onchange="updateBoardProfile()">
-          <option value="Sindh Board • Class 11">Sindh Board • Class 11</option>
-          <option value="Sindh Board • Class 12">Sindh Board • Class 12</option>
-          <option value="MDCAT Pre-Medical">MDCAT Pre-Medical Prep</option>
-        </select>
-      </div>
+function checkMcq(btn, isCorrect) {
+  const parent = btn.parentElement;
+  parent.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('correct', 'wrong'));
+  btn.classList.add(isCorrect ? 'correct' : 'wrong');
+}
 
-      <div class="card">
-        <h3>🎓 Teacher Profile</h3>
-        <form id="teacherProfileForm" onsubmit="saveTeacherProfile(event)" class="profile-form">
-          <div class="form-group">
-            <label for="teacherName">Full Name</label>
-            <input type="text" id="teacherName" placeholder="Enter teacher name" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherEmail">Email Address</label>
-            <input type="email" id="teacherEmail" placeholder="Enter email address" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherCountry">Country</label>
-            <input type="text" id="teacherCountry" value="Pakistan" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherCity">City / District</label>
-            <input type="text" id="teacherCity" placeholder="Enter city or district" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherQualification">Qualification</label>
-            <input type="text" id="teacherQualification" placeholder="Enter your qualification" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherSubjects">Subjects You Teach</label>
-            <input type="text" id="teacherSubjects" placeholder="Biology, Physics, Mathematics" required />
-          </div>
-          <div class="form-group">
-            <label for="teacherClasses">Classes You Teach (Select Multiple)</label>
-            <select id="teacherClasses" multiple class="multi-select">
-              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-              <option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option>
-            </select>
-          </div>
-          <button type="submit" class="download-cta">Save Teacher Profile</button>
-          <p id="teacherSaveStatus" class="meta" style="margin-top:8px; color:#2dd4bf;"></p>
-        </form>
-      </div>
+function updateDictionaryPreview() {
+  const val = document.getElementById('dictInput').value.trim();
+  const enEl = document.getElementById('dictEn');
+  if (enEl) {
+    enEl.textContent = val || 'Photosynthesis';
+  }
+}
 
-      <div class="founder-box">
-        <h4>🌟 Founder Credit</h4>
-        <p><strong>IlmConnect - Platform</strong> — Founded by <strong>Sadroo</strong>. © 2026 All Rights Reserved.</p>
-      </div>
-      <div id="profileExtraModules" data-slot="profile-extra"></div>
-    </section>
+function searchOnYouTube() {
+  const q = document.getElementById('dictInput').value.trim() || 'Sindh Board lecture';
+  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' Sindh Board');
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
 
-    <!-- Reusable Modal Sheet for Future Features -->
-    <div id="appModalSheet" class="modal-sheet" onclick="closeModalSheet(event)">
-      <div class="modal-sheet-panel" id="appModalPanel"></div>
-    </div>
+function addMcqQuestion() {
+  const qText = document.getElementById('questionText').value.trim();
+  const a = document.getElementById('optionA').value.trim();
+  const b = document.getElementById('optionB').value.trim();
+  const c = document.getElementById('optionC').value.trim();
+  const d = document.getElementById('optionD').value.trim();
+  const ans = document.getElementById('correctAnswer').value.trim().toUpperCase();
 
-    <!-- Footer Credit -->
-    <footer class="founder-footer-note">
-      IlmConnect - Platform • Founded by Sadroo
-    </footer>
+  if (!qText || !a || !b || !c || !d || !ans) {
+    alert('Please fill question, A, B, C, D, and correct answer.');
+    return;
+  }
 
-    <!-- 6-Tab Bottom Navigation -->
-    <nav class="bottom-nav" aria-label="Primary Navigation">
-      <button type="button" class="nav-item active" onclick="switchTab('home', this)">🏠<span>Home</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">📖<span>Dictionary</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('mcqs', this)">📝<span>MCQs</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">🎥<span>Lectures</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('scholarships', this)">🎓<span>Scholarships</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
-    </nav>
-  </div>
+  draftQuestions.push({ qText, a, b, c, d, ans });
 
-  <script src="script.js"></script>
-</body>
-</html>
+  const box = document.createElement('div');
+  box.className = 'dict-row';
+  box.innerHTML = `<strong>Q${draftQuestions.length}:</strong> ${qText} <span style="color:#2dd4bf;">(Ans: ${ans})</span>`;
+  document.getElementById('questionList').appendChild(box);
+
+  document.getElementById('questionText').value = '';
+  document.getElementById('optionA').value = '';
+  document.getElementById('optionB').value = '';
+  document.getElementById('optionC').value = '';
+  document.getElementById('optionD').value = '';
+  document.getElementById('correctAnswer').value = '';
+}
+
+function createTeacherTest(event) {
+  event.preventDefault();
+  const title = document.getElementById('testTitle').value.trim();
+  const cls = document.getElementById('testClass').value;
+  const sub = document.getElementById('testSubject').value.trim();
+
+  if (!draftQuestions.length) {
+    alert('Please add at least one MCQ question first.');
+    return;
+  }
+
+  const payload = { title, className: cls, subject: sub, questions: draftQuestions };
+  localStorage.setItem('ilm_draft_test', JSON.stringify(payload));
+  document.getElementById('testStatus').textContent =
+    `Saved locally (${draftQuestions.length} MCQs) for ${cls}.`;
+}
+
+function updateBoardProfile() {
+  const val = document.getElementById('boardSelect').value;
+  const badge = document.getElementById('studentBoardBadge');
+  if (badge) badge.textContent = val;
+  localStorage.setItem('ilm_default_board', val);
+}
+
+function saveTeacherProfile(event) {
+  event.preventDefault();
+  const selectedClasses = Array.from(
+    document.getElementById('teacherClasses').selectedOptions
+  ).map(o => o.value);
+
+  const profileData = {
+    fullName: document.getElementById('teacherName').value.trim(),
+    email: document.getElementById('teacherEmail').value.trim(),
+    country: document.getElementById('teacherCountry').value.trim(),
+    city: document.getElementById('teacherCity').value.trim(),
+    qualification: document.getElementById('teacherQualification').value.trim(),
+    subjects: document.getElementById('teacherSubjects').value.trim(),
+    classes: selectedClasses,
+    status: 'pending_review'
+  };
+
+  localStorage.setItem('ilm_teacher_profile', JSON.stringify(profileData));
+  document.getElementById('teacherSaveStatus').textContent =
+    'Saved locally (pending admin verification before public listing).';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const savedBoard = localStorage.getItem('ilm_default_board');
+  if (savedBoard) {
+    const sel = document.getElementById('boardSelect');
+    const badge = document.getElementById('studentBoardBadge');
+    if (sel) sel.value = savedBoard;
+    if (badge) badge.textContent = savedBoard;
+  }
+
+  const savedProfile = localStorage.getItem('ilm_teacher_profile');
+  if (savedProfile) {
+    const d = JSON.parse(savedProfile);
+    if (document.getElementById('teacherName')) {
+      document.getElementById('teacherName').value = d.fullName || '';
+      document.getElementById('teacherEmail').value = d.email || '';
+      document.getElementById('teacherCountry').value = d.country || 'Pakistan';
+      document.getElementById('teacherCity').value = d.city || '';
+      document.getElementById('teacherQualification').value = d.qualification || '';
+      document.getElementById('teacherSubjects').value = d.subjects || '';
+    }
+  }
+});
 
 
 
