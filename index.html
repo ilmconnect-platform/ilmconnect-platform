@@ -21,7 +21,7 @@
       <div class="header-actions">
         <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">🔍</button>
         <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">🔔</button>
-        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">👤</button>
+        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">S</button>
       </div>
     </header>
 
@@ -55,14 +55,14 @@
             <div class="teacher-avatar">AR</div>
             <div>
               <h3>Sir Ahmed Raza (M.Sc Physics) <span class="verified">Verified</span></h3>
-              <span class="meta">Class 11 Physics • Approved Lecture</span>
+              <span class="meta">Class 11 Physics • Approved Video Lecture</span>
             </div>
           </div>
           <button type="button" class="follow-btn" onclick="toggleFollow(this)">+ Follow</button>
         </div>
 
         <div class="video-box">
-          <span class="video-badge">Sindh Board • Physics</span>
+          <span class="video-badge">Sindh Board • Chapter 3</span>
           <div class="video-placeholder">
             <p class="topic-title">Newton's 3rd Law of Motion</p>
             <button type="button" class="play-circle" onclick="playLecturePreview()">▶</button>
@@ -70,14 +70,14 @@
         </div>
 
         <div class="action-row">
-          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">Like <span>2.4K</span></button>
-          <button type="button" class="act-btn comment-btn" onclick="openComments()">Notes <span>186</span></button>
-          <button type="button" class="act-btn share-btn" onclick="shareLecture()">Share</button>
-          <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">Save</button>
+          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">♥ <span>2.4K</span> Likes</button>
+          <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span> Notes</button>
+          <button type="button" class="act-btn share-btn" onclick="shareLecture()">↗ Share</button>
+          <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 Save</button>
         </div>
 
         <button type="button" class="download-cta" onclick="openLecturePdfInfo()">
-          Download Lecture &amp; Notes PDF
+          📄 Download Lecture &amp; Notes PDF
         </button>
 
         <p class="card-desc">
@@ -86,7 +86,7 @@
       </article>
 
       <article class="card mcq-card">
-        <div class="mcq-top">Daily MCQs Test • Class 11 Physics</div>
+        <div class="mcq-top">Daily Live Test • Class 11 Physics</div>
         <h3>MCQs Live Test</h3>
         <p class="question-text">
           Q1. According to Newton's 3rd Law of Motion, action and reaction forces act on:
@@ -99,7 +99,6 @@
         </div>
       </article>
 
-      <!-- Future Module Slot: Home -->
       <div id="homeExtraModules" data-slot="home-extra"></div>
     </main>
 
@@ -119,18 +118,15 @@
           Search Topic Lectures on YouTube
         </button>
       </div>
-      <!-- Future Module Slot: Dictionary -->
       <div id="dictionaryExtraModules" data-slot="dictionary-extra"></div>
     </section>
 
-    <!-- TAB 3: MCQs (Student Tests First, Teacher Builder Toggleable) -->
+    <!-- TAB 3: MCQs -->
     <section id="view-mcqs" class="app-view" data-module="mcqs">
       <div class="card mcq-card">
         <div class="mcq-top">Class 11 • Physics</div>
         <h3>Practice Test 01 — Laws of Motion</h3>
-        <p class="question-text">
-          Q1. Which quantity measures inertia of a body?
-        </p>
+        <p class="question-text">Q1. Which quantity measures inertia of a body?</p>
         <div class="mcq-options">
           <button type="button" class="opt-btn" onclick="checkMcq(this, false)">A) Velocity</button>
           <button type="button" class="opt-btn" onclick="checkMcq(this, true)">B) Mass</button>
@@ -142,9 +138,7 @@
       <div class="card mcq-card">
         <div class="mcq-top">Class 11 • Biology</div>
         <h3>Practice Test 02 — Cell Structure</h3>
-        <p class="question-text">
-          Q1. Which organelle is known as the powerhouse of the cell?
-        </p>
+        <p class="question-text">Q1. Which organelle is known as the powerhouse of the cell?</p>
         <div class="mcq-options">
           <button type="button" class="opt-btn" onclick="checkMcq(this, false)">A) Ribosome</button>
           <button type="button" class="opt-btn" onclick="checkMcq(this, true)">B) Mitochondrion</button>
@@ -174,6 +168,7 @@
                 <option>Class 6</option><option>Class 7</option><option>Class 8</option>
                 <option>Class 9</option><option>Class 10</option>
                 <option selected>Class 11</option><option>Class 12</option>
+                <option>Other</option>
               </select>
             </div>
             <div class="form-group">
@@ -207,11 +202,10 @@
             <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question</button>
             <div id="questionList" class="dict-result"></div>
             <button type="submit" class="download-cta">Save Test Draft</button>
-            <p id="testStatus" class="meta" style="color:#2dd4bf;"></p>
+            <p id="testStatus" class="meta" style="color:#18d2b8;"></p>
           </form>
         </div>
       </div>
-      <!-- Future Module Slot: MCQs -->
       <div id="mcqsExtraModules" data-slot="mcqs-extra"></div>
     </section>
 
@@ -224,12 +218,11 @@
           <select id="lectureClass" class="select-input">
             <option>All Classes</option><option>Class 6</option><option>Class 7</option>
             <option>Class 8</option><option>Class 9</option><option>Class 10</option>
-            <option>Class 11</option><option>Class 12</option>
+            <option>Class 11</option><option>Class 12</option><option>Other</option>
           </select>
         </div>
         <div id="lecturesList" class="dict-result"></div>
       </div>
-      <!-- Future Module Slot: Lectures -->
       <div id="lecturesExtraModules" data-slot="lectures-extra"></div>
     </section>
 
@@ -240,7 +233,6 @@
         <p class="meta">Verified programs and admission directories.</p>
         <div id="scholarshipsList" class="dict-result"></div>
       </div>
-      <!-- Future Module Slot: Scholarships -->
       <div id="scholarshipsExtraModules" data-slot="scholarships-extra"></div>
     </section>
 
@@ -248,14 +240,18 @@
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
         <h3>Founder &amp; Admin Controls</h3>
-        <p class="meta">
-          <strong>IlmConnect - Platform</strong> • Founded by <strong>Sadroo</strong>
-        </p>
+        <p class="meta"><strong>IlmConnect - Platform</strong> • Founded by <strong>Sadroo</strong></p>
         <label class="meta" style="display:block; margin-top:10px;">Default Content View:</label>
         <select id="boardSelect" class="select-input" onchange="updateBoardProfile()">
-          <option value="Sindh Board • Class 11">Sindh Board • Class 11</option>
+          <option value="Sindh Board • Class 6">Sindh Board • Class 6</option>
+          <option value="Sindh Board • Class 7">Sindh Board • Class 7</option>
+          <option value="Sindh Board • Class 8">Sindh Board • Class 8</option>
+          <option value="Sindh Board • Class 9">Sindh Board • Class 9</option>
+          <option value="Sindh Board • Class 10">Sindh Board • Class 10</option>
+          <option value="Sindh Board • Class 11" selected>Sindh Board • Class 11</option>
           <option value="Sindh Board • Class 12">Sindh Board • Class 12</option>
           <option value="MDCAT Pre-Medical">MDCAT Pre-Medical Prep</option>
+          <option value="Other">Other</option>
         </select>
       </div>
 
@@ -290,11 +286,12 @@
             <label for="teacherClasses">Classes You Teach (Select Multiple)</label>
             <select id="teacherClasses" multiple class="multi-select">
               <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-              <option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option>
+              <option>Class 9</option><option>Class 10</option><option>Class 11</option>
+              <option>Class 12</option><option>Other</option>
             </select>
           </div>
           <button type="submit" class="download-cta">Save Teacher Profile</button>
-          <p id="teacherSaveStatus" class="meta" style="margin-top:8px; color:#2dd4bf;"></p>
+          <p id="teacherSaveStatus" class="meta" style="margin-top:8px; color:#18d2b8;"></p>
         </form>
       </div>
 
@@ -302,21 +299,17 @@
         <h4>Founder Credit</h4>
         <p><strong>IlmConnect - Platform</strong> — Founded by <strong>Sadroo</strong>. © 2026 All Rights Reserved.</p>
       </div>
-      <!-- Future Module Slot: Profile -->
       <div id="profileExtraModules" data-slot="profile-extra"></div>
     </section>
 
-    <!-- Reusable Modal Sheet for Future Features -->
     <div id="appModalSheet" class="modal-sheet" onclick="closeModalSheet(event)">
       <div class="modal-sheet-panel" id="appModalPanel"></div>
     </div>
 
-    <!-- Footer Credit -->
     <footer class="founder-footer-note">
       IlmConnect - Platform • Founded by Sadroo
     </footer>
 
-    <!-- 6-Tab Bottom Navigation (Single Copy) -->
     <nav class="bottom-nav" aria-label="Primary Navigation">
       <button type="button" class="nav-item active" onclick="switchTab('home', this)">🏠<span>Home</span></button>
       <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">📖<span>Dictionary</span></button>
@@ -326,9 +319,8 @@
       <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
     </nav>
 
-    <!-- Bottom-Most Login / Register Strip (Safely Below Bottom Nav) -->
-    <div style="padding: 12px 14px 22px; text-align: center; background: #090d16; border-top: 1px solid #1f2937;">
-      <a href="login.html" style="display: inline-block; width: 100%; max-width: 420px; padding: 12px 16px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #2dd4bf); color: #030712; font-weight: 700; text-decoration: none;">
+    <div class="login-strip">
+      <a href="login.html" class="login-strip-btn">
         Login / Register (Student &amp; Teacher) →
       </a>
     </div>
