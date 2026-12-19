@@ -8,52 +8,10 @@ const IC_STORAGE = {
 const LOCAL_DICT = {
   photosynthesis: { sub: "biology", en: "Process by which green plants convert light energy into chemical energy.", ur: "وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔", sd: "اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا." },
   mitochondrion: { sub: "biology", en: "Cell organelle that generates most of the chemical energy (ATP).", ur: "خلیے کا وہ حصہ جو توانائی (ATP) پیدا کرتا ہے۔", sd: "سيل جو اهو حصو جيڪو توانائي (ATP) پيدا ڪري ٿو." },
-  osmosis: { sub: "biology", en: "Movement of water molecules across a semipermeable membrane.", ur: "نیم نفوذ پذیر جھلی سے پانی کے سالمات کا گزرنا۔", sd: "نيم نفوذ پذير جھليءَ مان پاڻيءَ جي ماليڪيولن جو گذرڻ." },
-  diffusion: { sub: "biology", en: "Movement of particles from higher concentration to lower concentration.", ur: "ذرات کا زیادہ سے کم ارتکاز کی طرف پھیلاؤ۔", sd: "ذرڙن جو وڌيڪ کان گهٽ ڪنسنٽريشن ڏانهن پکڙجڻ." },
-  enzyme: { sub: "biology", en: "Biological catalyst, usually a protein.", ur: "حیاتیاتی کیٹالسٹ جو عام طور پر پروٹین ہوتا ہے۔", sd: "حياتياتي ڪيٽالسٽ جيڪو عام طور پروٽين هوندو آهي." },
-  chromosome: { sub: "biology", en: "Thread-like structure carrying genetic information (DNA).", ur: "وراثتی معلومات (DNA) لے جانے والا دھاگہ نما ڈھانچہ۔", sd: "وراثتي معلومات کڻندڙ ڌاڳي جهڙو ڍانچو." },
-  mitosis: { sub: "biology", en: "Cell division producing two genetically identical daughter cells.", ur: "خلیے کی تقسیم جس سے دو یکساں خلیے بنتے ہیں۔", sd: "سيل جي ورهاست جنهن مان ٻه هڪجهڙا سيل ٺهن ٿا." },
-  meiosis: { sub: "biology", en: "Reduction division producing four gametes with half chromosomes.", ur: "تقسیمی عمل جس سے آدھے کروموسوم والے چار خلیے بنتے ہیں۔", sd: "ورهاست جو عمل جنهن مان اڌ ڪروموسوم وارا چار سيل ٺهن ٿا." },
-  homeostasis: { sub: "biology", en: "Maintenance of a stable internal environment in an organism.", ur: "جاندار کے اندرونی ماحول کا توازن برقرار رکھنا۔", sd: "جاندار جي اندروني ماحول جو توازن برقرار رکڻ." },
-  transpiration: { sub: "biology", en: "Loss of water vapor from aerial parts of plants.", ur: "پودوں سے پانی کے بخارات کا خارج ہونا۔", sd: "ٻوٽن مان پاڻيءَ جي بخارن جو خارج ٿيڻ." },
-  mutation: { sub: "biology", en: "Permanent change in the DNA sequence of an organism.", ur: "ڈی این اے کی ترتیب میں مستقل تبدیلی۔", sd: "ڊي اين اي جي ترتيب ۾ مستقل تبديلي." },
-  ecosystem: { sub: "biology", en: "Community of living organisms interacting with their environment.", ur: "ماحولیاتی نظام؛ جانداروں اور ماحول کا ربط۔", sd: "ماحولياتي نظام؛ جاندارن ۽ ماحول جو لاڳاپو." },
-
   inertia: { sub: "physics", en: "Property of matter to resist changes in its state of motion.", ur: "مادے کی وہ خاصیت جو حرکت یا سکون میں تبدیلی کی مخالفت کرتی ہے۔", sd: "مادي جي اها خاصيت جيڪا حرڪت يا سڪون ۾ تبديليءَ جي مخالفت ڪري ٿي." },
-  velocity: { sub: "physics", en: "Rate of change of displacement with respect to time.", ur: "وقت کے لحاظ سے ہٹائو (Displacement) میں تبدیلی کی شرح۔", sd: "وقت جي لحاظ کان ڊسپليسمينٽ ۾ تبديليءَ جي شرح." },
-  acceleration: { sub: "physics", en: "Rate of change of velocity with time.", ur: "وقت کے ساتھ ولاسٹی میں تبدیلی کی شرح۔", sd: "وقت سان گڏ ولاسٽيءَ جي شرح." },
-  momentum: { sub: "physics", en: "Product of mass and velocity of a moving body.", ur: "کمیت اور ولاسٹی کا حاصل ضرب۔", sd: "ماس ۽ ولاسٽيءَ جو حاصل ضرب." },
-  friction: { sub: "physics", en: "Force that opposes relative motion between surfaces.", ur: "وہ قوت جو دو سطحوں کی حرکت کی مخالفت کرتی ہے۔", sd: "اها قوت جيڪا ٻن سطحن جي حرڪت جي مخالفت ڪري ٿي." },
-  gravitation: { sub: "physics", en: "Attractive force between any two masses in the universe.", ur: "کائنات کے اجسام کے درمیان کشش کی قوت۔", sd: "ڪائنات جي جسمن وچان ڪشش جي قوت." },
-  refraction: { sub: "physics", en: "Bending of light when passing from one medium to another.", ur: "ایک واسطے سے دوسرے میں جاتے ہوئے روشنی کا مڑنا۔", sd: "هڪ واسطي مان ٻئي ۾ ويندي روشنيءَ جو مڙڻ." },
-  reflection: { sub: "physics", en: "Bouncing back of light from a surface.", ur: "سطح سے ٹکرا کر روشنی کا واپس پلٹنا۔", sd: "سطح سان ٽڪرائجي روشنيءَ جو واپس موٽڻ." },
-  capacitor: { sub: "physics", en: "Device that stores electrical energy in an electric field.", ur: "برقی توانائی ذخیرہ کرنے والا آلہ۔", sd: "برقي توانائي محفوظ ڪندڙ اوزار." },
-  resistance: { sub: "physics", en: "Opposition offered by a conductor to electric current.", ur: "برقی رو کے بہاؤ میں رکاوٹ۔", sd: "برقي وهڪري جي وهڪري ۾ رڪاوٽ." },
-  voltage: { sub: "physics", en: "Electric potential difference between two points.", ur: "دو نکات کے درمیان برقی صلاحیت کا فرق۔", sd: "ٻن نقطن وچان برقي صلاحيت جو فرق." },
-
   atom: { sub: "chemistry", en: "Smallest unit of an element that retains its chemical properties.", ur: "عنصر کی سب سے چھوٹی اکائی۔", sd: "عنصر جي سڀ کان ننڍي ايڪائي." },
-  molecule: { sub: "chemistry", en: "Two or more atoms bonded together chemically.", ur: "دو یا زیادہ ایٹموں کا کیمیائی مجموعہ۔", sd: "ٻن يا وڌيڪ ايٽمن جو ڪيميائي ميلاپ." },
-  valency: { sub: "chemistry", en: "Combining capacity of an atom or radical.", ur: "ایٹم یا ریڈیکل کی جڑنے کی صلاحیت۔", sd: "ايٽم يا ريڊيڪل جي ڳنڍجڻ جي صلاحيت." },
-  catalyst: { sub: "chemistry", en: "Substance that speeds up a chemical reaction without being consumed.", ur: "وہ شے جو کیمیائی عمل کو تیز کرے مگر خود خرچ نہ ہو۔", sd: "اها شيءِ جيڪا ڪيميائي عمل کي تيز ڪري پر پاڻ خرچ نه ٿئي." },
-  electrolysis: { sub: "chemistry", en: "Chemical decomposition using electric current.", ur: "برقی رو کے ذریعے کیمیائی ٹوٹ پھوٹ۔", sd: "برقي وهڪري ذريعي ڪيميائي ٽٽڻ." },
-  isotope: { sub: "chemistry", en: "Atoms of the same element with different neutron numbers.", ur: "ہم جا؛ ایک ہی عنصر کے مختلف نیوٹرون والے ایٹم۔", sd: "هم جاءِ؛ هڪ ئي عنصر جا مختلف نيوٽرون وارا ايٽم." },
-  equilibrium: { sub: "chemistry", en: "State where opposing forces or rates are balanced.", ur: "توازن کی حالت۔", sd: "توازن جي حالت." },
-
   algorithm: { sub: "computer", en: "Step-by-step procedure to solve a problem.", ur: "مسئلہ حل کرنے کا مرحلہ وار طریقہ۔", sd: "مسئلو حل ڪرڻ جو مرحليوار طريقو." },
-  database: { sub: "computer", en: "Organized collection of structured data.", ur: "منظم انداز میں محفوظ ڈیٹا کا مجموعہ۔", sd: "منظم انداز ۾ محفوظ ڊيٽا جو مجموعو." },
-
-  noun: { sub: "english", en: "Name of a person, place, thing, or idea.", ur: "اسم؛ کسی شخص، جگہ یا چیز کا نام۔", sd: "اسم؛ ڪنهن شخص، جاءِ يا شيءِ جو نالو." },
-  verb: { sub: "english", en: "Word expressing an action, occurrence, or state.", ur: "فعل؛ کسی کام یا حالت کو ظاہر کرنے والا لفظ۔", sd: "فعل؛ ڪنهن ڪم يا حالت کي ظاهر ڪندڙ لفظ." },
-  adjective: { sub: "english", en: "Word that modifies or describes a noun.", ur: "صفت؛ اسم کی خوبی یا حالت بتانے والا لفظ۔", sd: "صفت؛ اسم جي خوبي يا حالت ٻڌائيندڙ لفظ." },
-  metaphor: { sub: "english", en: "Figure of speech comparing two things without 'like' or 'as'.", ur: "استعارہ؛ تشبیہ کا ایک ادبی انداز۔", sd: "استعارو؛ ادبي تشبيهه." }
-};
-
-const SUBJECT_HINTS = {
-  biology: ["bio", "cell", "dna", "gene", "plant", "heart", "blood", "organ", "tissue", "flora", "fauna"],
-  physics: ["force", "wave", "light", "heat", "電", "magnet", "motion", "energy", "work", "current", "optic"],
-  chemistry: ["acid", "base", "salt", "bond", "ion", "mole", "reaction", "oxide", "gas", "periodic"],
-  maths: ["matrix", "vector", "angle", "ratio", "graph", "equation", "limit", "integral", "prime"],
-  computer: ["code", "cpu", "ram", "byte", "loop", "array", "network", "sql", "html"]
+  noun: { sub: "english", en: "Name of a person, place, thing, or idea.", ur: "اسم؛ کسی شخص، جگہ یا چیز کا نام۔", sd: "اسم؛ ڪنهن شخص، جاءِ يا شيءِ جو نالو." }
 };
 
 let draftQuestions = [];
@@ -69,24 +27,6 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function detectSubject(word, localSub) {
-  const sel = document.getElementById("dictSubjectSelect");
-  const chosen = sel ? sel.value : "all";
-  if (chosen && chosen !== "all") {
-    return { subject: chosen, mode: "Selected" };
-  }
-  if (localSub) {
-    return { subject: localSub, mode: "Auto-Detected" };
-  }
-  const w = word.toLowerCase();
-  for (const [sub, hints] of Object.entries(SUBJECT_HINTS)) {
-    if (hints.some((h) => w.includes(h))) {
-      return { subject: sub, mode: "Auto-Detected" };
-    }
-  }
-  return { subject: "general", mode: "Auto-Detected" };
 }
 
 function getSession() {
@@ -261,12 +201,6 @@ function updateBoardProfile() {
   if (badge) badge.textContent = val;
 }
 
-function saveTeacherProfile(e) {
-  e.preventDefault();
-  const status = document.getElementById("teacherSaveStatus");
-  if (status) status.textContent = "Teacher profile saved locally.";
-}
-
 async function fetchTextTranslation(text, targetLang) {
   const url =
     "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
@@ -287,23 +221,16 @@ async function fetchEnglishDefinition(word) {
   return (data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "").trim();
 }
 
-function renderDictionaryOutput(word, subInfo, enMeaning, urMeaning, sdMeaning, sourceNote) {
+function renderDictionaryOutput(word, sub, enMeaning, urMeaning, sdMeaning, sourceNote) {
   const box = document.getElementById("dictResult");
   if (!box) return;
-  const ytQuery = `${word} ${subInfo.subject === "general" ? "" : subInfo.subject} lecture Pakistan board`.trim();
-  const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(ytQuery);
-
+  const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${word} ${sub} lecture Pakistan board`);
   box.innerHTML = `
-    <div class="dict-row"><strong>Word:</strong> <span id="dictEn">${escapeHtml(word)}</span> <span class="meta">Subject: ${escapeHtml(subInfo.subject.toUpperCase())} (${escapeHtml(subInfo.mode)})</span></div>
+    <div class="dict-row"><strong>Word:</strong> <span id="dictEn">${escapeHtml(word)}</span> <span class="meta">Subject: ${escapeHtml(sub.toUpperCase())}</span></div>
     <div class="dict-row"><strong>English Meaning:</strong> <span>${escapeHtml(enMeaning || "Not available")}</span></div>
     <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(urMeaning || "دستیاب نہیں")}</span></div>
     <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(sdMeaning || "موجود ناهي")}</span></div>
-    <div class="dict-row">
-      <strong>Lecture Video:</strong>
-      <a href="${ytUrl}" target="_blank" rel="noopener noreferrer" style="color:#18d2b8; font-weight:700;">
-        Open "${escapeHtml(word)}" on YouTube →
-      </a>
-    </div>
+    <div class="dict-row"><a href="${ytUrl}" target="_blank" rel="noopener noreferrer" style="color:#18d2b8; font-weight:700;">Open "${escapeHtml(word)}" on YouTube →</a></div>
     <div class="dict-row"><span class="meta">${escapeHtml(sourceNote)}</span></div>
   `;
 }
@@ -311,70 +238,47 @@ function renderDictionaryOutput(word, subInfo, enMeaning, urMeaning, sdMeaning, 
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
   const input = document.getElementById("dictInput");
+  const sel = document.getElementById("dictSubjectSelect");
   const word = ((input && input.value) || "").trim() || "Photosynthesis";
   const key = word.toLowerCase();
   const local = LOCAL_DICT[key];
-  const subInfo = detectSubject(word, local ? local.sub : "");
+  const sub = sel && sel.value !== "all" ? sel.value : (local ? local.sub : "general");
 
   if (local) {
-    renderDictionaryOutput(word, subInfo, local.en, local.ur, local.sd, "Source: Built-in Board Dictionary");
+    renderDictionaryOutput(word, sub, local.en, local.ur, local.sd, "Source: Built-in Board Dictionary");
   } else {
-    renderDictionaryOutput(
-      word,
-      subInfo,
-      "Searching online...",
-      "تلاش جاری ہے...",
-      "ڳولا جاري آهي...",
-      isOnlineDataAvailable() ? "Checking network fallback..." : "No data/internet — connect data for auto meaning."
-    );
+    renderDictionaryOutput(word, sub, "Searching online...", "تلاش جاری ہے...", "ڳولا جاري آهي...", isOnlineDataAvailable() ? "Checking network fallback..." : "Offline");
   }
 
   if (!isOnlineDataAvailable()) return;
-
   dictDebounceTimer = setTimeout(async () => {
     let enMeaning = local ? local.en : "";
     let urMeaning = local ? local.ur : "";
     let sdMeaning = local ? local.sd : "";
-
     const tasks = [];
     if (!enMeaning) tasks.push(fetchEnglishDefinition(word).then((d) => { enMeaning = d; }).catch(() => {}));
     if (!urMeaning) tasks.push(fetchTextTranslation(word, "ur").then((t) => { urMeaning = t; }).catch(() => {}));
     if (!sdMeaning) tasks.push(fetchTextTranslation(word, "sd").then((t) => { sdMeaning = t; }).catch(() => {}));
-
     await Promise.all(tasks);
-
-    renderDictionaryOutput(
-      word,
-      subInfo,
-      enMeaning || "Definition not found in online dictionary.",
-      urMeaning || "اردو معنی دستیاب نہیں۔",
-      sdMeaning || "سنڌي معنيٰ موجود ناهي.",
-      local ? "Source: Local + Network Fallback" : "Source: Automatic Network Lookup"
-    );
+    renderDictionaryOutput(word, sub, enMeaning || "Not found", urMeaning || "دستیاب نہیں", sdMeaning || "موجود ناهي", "Source: Dictionary + Fallback");
   }, 450);
 }
 
 function searchOnYouTube() {
   const input = document.getElementById("dictInput");
-  const sel = document.getElementById("dictSubjectSelect");
-  const word = ((input && input.value) || "").trim() || "Photosynthesis";
-  const sub = sel && sel.value !== "all" ? sel.value : "";
-  const q = encodeURIComponent(`${word} ${sub} lecture Pakistan board`.trim());
+  const q = encodeURIComponent((((input && input.value) || "").trim() || "Photosynthesis") + " lecture Pakistan board");
   window.open("https://www.youtube.com/results?search_query=" + q, "_blank", "noopener,noreferrer");
 }
 
 function playLecturePreview() {
   openModalSheet("<h3>Lecture Preview</h3><p class='meta' style='margin-top:8px;'>Newton's 3rd Law of Motion — Sindh Board Class 11.</p>");
 }
-
 function openComments() {
   openModalSheet("<h3>Lecture Notes</h3><p class='meta' style='margin-top:8px;'>186 study notes available for students.</p>");
 }
-
 function shareLecture() {
   openModalSheet("<h3>Share Lecture</h3><p class='meta' style='margin-top:8px;'>IlmConnect - Platform • Founded by Sadoro</p>");
 }
-
 function openNotifications() {
   openModalSheet("<h3>Notifications</h3><p class='meta' style='margin-top:8px;'>Class 6–12 &amp; Other feeds are up to date.</p>");
 }
@@ -404,6 +308,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   applyRolePermissions();
   renderLecturesList();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 });
 
 
