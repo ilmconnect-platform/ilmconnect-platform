@@ -1,7 +1,66 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
+<html lang="en"><head>
+IlmConnect - Platform — Founded by <strong>Sadoro</strong>
+    </div>
+
+    <section class="greeting-card">
+      <div>
+        <h2>Founder Console • Sadoro</h2>
+        <p id="studentBoardBadge">Sindh Board • Class 11</p>
+      </div>
+      <div class="streak-pill">PWA Ready</div>
+    </section>
+
+    <nav class="filter-pills" aria-label="Feed Filters">
+      <button type="button" class="pill active" onclick="filterFeed('all', this)">My Feed</button>
+      <button type="button" class="pill" onclick="filterFeed('biology', this)">Biology</button>
+      <button type="button" class="pill" onclick="filterFeed('physics', this)">Physics</button>
+      <button type="button" class="pill" onclick="switchTab('mcqs')">MCQs / Test</button>
+      <button type="button" class="pill" onclick="switchTab('scholarships')">Scholarships</button>
+    </nav>
+
+    <main id="view-home" class="app-view active" data-module="home">
+      <article class="card lecture-card" data-subject="physics">
+        <div class="card-header">
+          <div class="teacher-info">
+            <div class="teacher-avatar">AR</div>
+            <div>
+              <h3>Sir Ahmed Raza (M.Sc Physics) <span class="verified">Verified</span></h3>
+              <span class="meta">Class 11 Physics • Approved Video Lecture</span>
+            </div>
+          </div>
+          <button type="button" class="follow-btn" onclick="toggleFollow(this)">+ Follow</button>
+        </div>
+
+        <div class="video-box">
+          <span class="video-badge">Sindh Board • Chapter 3</span>
+          <div class="video-placeholder">
+            <p class="topic-title">Newton's 3rd Law of Motion</p>
+            <button type="button" class="play-circle" onclick="playLecturePreview()">▶</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">♥ <span>2.4K</span> Likes</button>
+          <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span> Notes</button>
+          <button type="button" class="act-btn share-btn" onclick="shareLecture()">↗ Share</button>
+          <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 Save</button>
+        </div>
+
+        <button type="button" class="download-cta" onclick="openLecturePdfInfo()">
+          📄 Download Lecture &amp; Notes PDF
+        </button>
+
+        <p class="card-desc">
+          Complete lecture notes for students and educators on IlmConnect - Platform.
+        </p>
+      </article>
+
+      <article class="card mcq-card">
+        <div class="mcq-top">Daily Live Test • Class 11 Physics</div>
+        <h3>MCQs Live Test</h3>
+        <p class="question-text">
+          Q1. According  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="description" content="IlmConnect - Platform — Founded by Sadoro" />
   <meta name="theme-color" content="#060c14" />
