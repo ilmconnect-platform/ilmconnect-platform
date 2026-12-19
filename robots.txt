@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://
+Sitemap: https://ilmconnect-platform.github.io/ilmconnect-platform/sitemap.xml
