@@ -1,21 +1,22 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="IlmConnect - Platform — Founded by Sadroo" />
-  <title>IlmConnect - Platform — Founded by Sadroo</title>
+  <meta name="description" content="IlmConnect - Platform — Founded by Sadoro" />
+  <title>IlmConnect - Platform — Founded by Sadoro</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell" data-platform="ilmconnect-platform" data-founder="sadroo">
+  <div class="app-shell" data-platform="ilmconnect-platform" data-founder="sadoro">
     <!-- Top Header -->
     <header class="app-header">
       <div class="brand-left">
         <div class="brand-logo">IC</div>
         <div>
           <h1 class="brand-title">IlmConnect <span class="brand-dash">-</span> Platform</h1>
-          <span class="brand-founder">FOUNDED BY SADROO</span>
+          <span class="brand-founder">FOUNDED BY SADORO</span>
         </div>
       </div>
       <div class="header-actions">
@@ -26,13 +27,13 @@
     </header>
 
     <div class="sub-banner">
-      IlmConnect - Platform — Founded by <strong>Sadroo</strong>
+      IlmConnect - Platform — Founded by <strong>Sadoro</strong>
     </div>
 
     <!-- Founder Console Banner -->
     <section class="greeting-card">
       <div>
-        <h2>Founder Console • Sadroo</h2>
+        <h2>Founder Console • Sadoro</h2>
         <p id="studentBoardBadge">Sindh Board • Class 11</p>
       </div>
       <div class="streak-pill">PWA Ready</div>
@@ -106,16 +107,29 @@
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
         <h3>Smart Dictionary (EN → Urdu → Sindhi)</h3>
+        <div class="form-group">
+          <label for="dictSubjectSelect">Subject (Optional — Auto-detects if left on All)</label>
+          <select id="dictSubjectSelect" class="select-input" onchange="updateDictionaryPreview()">
+            <option value="all" selected>All Subjects (Auto-Detect)</option>
+            <option value="physics">Physics</option>
+            <option value="biology">Biology</option>
+            <option value="chemistry">Chemistry</option>
+            <option value="maths">Mathematics</option>
+            <option value="computer">Computer Science</option>
+            <option value="english">English Grammar</option>
+          </select>
+        </div>
         <div class="search-box">
-          <input type="text" id="dictInput" placeholder="Search word or topic..." oninput="updateDictionaryPreview()" />
+          <input type="text" id="dictInput" placeholder="Search word or topic (e.g. mitosis, inertia, atom)..." oninput="updateDictionaryPreview()" />
         </div>
         <div id="dictResult" class="dict-result">
-          <div class="dict-row"><strong>English:</strong> <span id="dictEn">Photosynthesis</span></div>
-          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>ضیائی تالیف</span></div>
-          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>روشنائيءَ جي ترڪيب</span></div>
+          <div class="dict-row"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
+          <div class="dict-row"><strong>English Meaning:</strong> <span>Process by which green plants convert light energy into chemical energy.</span></div>
+          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔</span></div>
+          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا.</span></div>
         </div>
         <button type="button" class="download-cta" onclick="searchOnYouTube()">
-          Search Topic Lectures on YouTube
+          Watch Topic Lectures on YouTube
         </button>
       </div>
       <div id="dictionaryExtraModules" data-slot="dictionary-extra"></div>
@@ -147,11 +161,11 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" data-role-upload="teacher-or-founder">
         <div class="card-header">
           <div>
             <h3>Teacher Test Builder</h3>
-            <span class="meta">Create class-wise MCQs only when needed</span>
+            <span class="meta">Only Teacher / Sadoro (Founder) can create &amp; publish MCQs</span>
           </div>
           <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Create Test</button>
         </div>
@@ -212,7 +226,7 @@
     <!-- TAB 4: LECTURES -->
     <section id="view-lectures" class="app-view" data-module="lectures">
       <div class="card">
-        <h3>Lectures &amp; Resources</h3>
+        <h3>Lectures, Videos &amp; PDFs</h3>
         <div class="form-group">
           <label for="lectureClass">Select Class</label>
           <select id="lectureClass" class="select-input">
@@ -221,6 +235,22 @@
             <option>Class 11</option><option>Class 12</option><option>Other</option>
           </select>
         </div>
+
+        <div id="teacherUploadBox" class="profile-form" style="margin-top:10px;" data-role-upload="teacher-or-founder">
+          <div class="form-group">
+            <label for="lectureTitle">Lecture / PDF Title</label>
+            <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Notes & Video" />
+          </div>
+          <div class="form-group">
+            <label for="lecturePdfUrl">PDF / Video Link</label>
+            <input type="text" id="lecturePdfUrl" placeholder="notes/chapter-4.pdf" />
+          </div>
+          <button type="button" class="download-cta" onclick="publishTeacherLecture()">
+            Publish Lecture / PDF (Teacher &amp; Founder Only)
+          </button>
+          <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
+        </div>
+
         <div id="lecturesList" class="dict-result"></div>
       </div>
       <div id="lecturesExtraModules" data-slot="lectures-extra"></div>
@@ -239,8 +269,8 @@
     <!-- TAB 6: FOUNDER / ADMIN CONSOLE & TEACHER PROFILE -->
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
-        <h3>Founder &amp; Admin Controls</h3>
-        <p class="meta"><strong>IlmConnect - Platform</strong> • Founded by <strong>Sadroo</strong></p>
+        <h3>Founder &amp; Limited Admin Controls</h3>
+        <p class="meta"><strong>IlmConnect - Platform</strong> • Founded by <strong>Sadoro</strong></p>
         <label class="meta" style="display:block; margin-top:10px;">Default Content View:</label>
         <select id="boardSelect" class="select-input" onchange="updateBoardProfile()">
           <option value="Sindh Board • Class 6">Sindh Board • Class 6</option>
@@ -253,6 +283,18 @@
           <option value="MDCAT Pre-Medical">MDCAT Pre-Medical Prep</option>
           <option value="Other">Other</option>
         </select>
+
+        <div id="founderPermissionPanel" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="adminScopeSelect">Limited Admin Permission Scope (Founder Only)</label>
+            <select id="adminScopeSelect" class="select-input" onchange="saveAdminScope()">
+              <option value="approve_only">Approve Lectures Only (No Role/User Edit)</option>
+              <option value="content_only">Manage Lectures &amp; MCQs Only</option>
+              <option value="read_only">View Console Only</option>
+            </select>
+          </div>
+          <p id="permissionSummary" class="meta" style="color:#18d2b8;"></p>
+        </div>
       </div>
 
       <div class="card">
@@ -297,7 +339,7 @@
 
       <div class="founder-box">
         <h4>Founder Credit</h4>
-        <p><strong>IlmConnect - Platform</strong> — Founded by <strong>Sadroo</strong>. © 2026 All Rights Reserved.</p>
+        <p><strong>IlmConnect - Platform</strong> — Founded by <strong>Sadoro</strong>. © 2026 All Rights Reserved.</p>
       </div>
       <div id="profileExtraModules" data-slot="profile-extra"></div>
     </section>
@@ -307,7 +349,7 @@
     </div>
 
     <footer class="founder-footer-note">
-      IlmConnect - Platform • Founded by Sadroo
+      IlmConnect - Platform • Founded by Sadoro
     </footer>
 
     <nav class="bottom-nav" aria-label="Primary Navigation">
@@ -328,9 +370,9 @@
 
   <script>
     function openLecturePdfInfo() {
-      const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) will be available once uploaded to notes/newtons-3rd-law.pdf. Founded by Sadroo.";
+      const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available for download once uploaded to notes/newtons-3rd-law.pdf. Founded by Sadoro.";
       if (typeof openModalSheet === "function") {
-        openModalSheet("<h3>Lecture Notes</h3><p class='meta' style='margin-top:8px;'>" + msg + "</p>");
+        openModalSheet("<h3>Lecture Notes Download</h3><p class='meta' style='margin-top:8px;'>" + msg + "</p>");
       } else {
         alert(msg);
       }
@@ -339,7 +381,6 @@
   <script src="script.js"></script>
 </body>
 </html>
-
       
 
 
