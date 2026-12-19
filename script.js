@@ -1,3 +1,9 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
 const IC_STORAGE = {
   session: "ilmconnect_user_session",
   adminScope: "ilmconnect_admin_scope",
@@ -150,33 +156,104 @@ function addMcqQuestion() {
   }
 }
 
-function createTeacherTest(e) {
+async function createTeacherTest(e) {
   e.preventDefault();
   if (getRole() !== "teacher" && getRole() !== "founder") return;
   const title = document.getElementById("testTitle").value.trim();
   const cls = document.getElementById("testClass").value;
   const tests = JSON.parse(localStorage.getItem(IC_STORAGE.tests) || "[]");
-  tests.push({ title, cls, questions: draftQuestions, createdAt: new Date().toISOString() });
+  const payload = { title, cls, questions: draftQuestions, createdAt: new Date().toISOString() };
+  tests.push(payload);
   localStorage.setItem(IC_STORAGE.tests, JSON.stringify(tests));
-  draftQuestions = [];
+
   const status = document.getElementById("testStatus");
+  if (isOnlineDataAvailable()) {
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      await supabase.from("tests").insert([{
+        title,
+        class_level: cls,
+        questions: draftQuestions,
+        created_by: authData?.user?.id || null
+      }]);
+    } catch (err) {}
+  }
+
+  draftQuestions = [];
   if (status) status.textContent = `Saved test draft: ${title} (${cls}).`;
 }
 
-function publishTeacherLecture() {
+async function uploadPdfToSupabase(file, classLevel) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filePath = `${classLevel}/${Date.now()}-${safeName}`;
+  const { error } = await supabase.storage
+    .from("lecture-pdfs")
+    .upload(filePath, file, { cacheControl: "3600", upsert: false });
+  if (error) throw error;
+  const { data } = supabase.storage.from("lecture-pdfs").getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+async function publishTeacherLecture() {
   if (getRole() !== "teacher" && getRole() !== "founder") return;
   const title = document.getElementById("lectureTitle").value.trim();
-  const url = document.getElementById("lecturePdfUrl").value.trim() || "notes/lecture.pdf";
+  const cls = document.getElementById("lectureClass").value;
+  const fileInput = document.getElementById("lecturePdfFile");
+  let url = document.getElementById("lecturePdfUrl").value.trim() || "notes/lecture.pdf";
   const status = document.getElementById("lectureUploadStatus");
+
   if (!title) {
     if (status) status.textContent = "Please enter a Lecture / PDF title.";
     return;
   }
+
+  if (fileInput && fileInput.files && fileInput.files[0] && isOnlineDataAvailable()) {
+    try {
+      if (status) status.textContent = "Uploading PDF...";
+      url = await uploadPdfToSupabase(fileInput.files[0], cls);
+    } catch (err) {
+      if (status) status.textContent = err.message || "PDF upload failed.";
+      return;
+    }
+  }
+
   const items = JSON.parse(localStorage.getItem(IC_STORAGE.lectures) || "[]");
-  items.unshift({ title, url, cls: document.getElementById("lectureClass").value });
+  items.unshift({ title, url, cls });
   localStorage.setItem(IC_STORAGE.lectures, JSON.stringify(items));
+
+  if (isOnlineDataAvailable()) {
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      await supabase.from("lectures").insert([{
+        title,
+        class_level: cls,
+        pdf_url: url,
+        created_by: authData?.user?.id || null
+      }]);
+    } catch (err) {}
+  }
+
   renderLecturesList();
   if (status) status.textContent = `Published: ${title} (Students can view & download).`;
+}
+
+async function syncLecturesFromSupabase() {
+  if (!isOnlineDataAvailable()) return;
+  try {
+    const { data, error } = await supabase
+      .from("lectures")
+      .select("title, class_level, pdf_url")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error || !Array.isArray(data) || !data.length) return;
+    const mapped = data.map((row) => ({
+      title: row.title,
+      cls: row.class_level || "Class 11",
+      url: row.pdf_url || "notes/lecture.pdf"
+    }));
+    localStorage.setItem(IC_STORAGE.lectures, JSON.stringify(mapped));
+    renderLecturesList();
+  } catch (err) {}
 }
 
 function renderLecturesList() {
@@ -297,6 +374,27 @@ function closeModalSheet(e) {
   if (!e || e.target === sheet) sheet.style.display = "none";
 }
 
+window.saveAdminScope = saveAdminScope;
+window.switchTab = switchTab;
+window.filterFeed = filterFeed;
+window.toggleFollow = toggleFollow;
+window.toggleLike = toggleLike;
+window.toggleSave = toggleSave;
+window.checkMcq = checkMcq;
+window.toggleTeacherBuilder = toggleTeacherBuilder;
+window.addMcqQuestion = addMcqQuestion;
+window.createTeacherTest = createTeacherTest;
+window.publishTeacherLecture = publishTeacherLecture;
+window.updateBoardProfile = updateBoardProfile;
+window.updateDictionaryPreview = updateDictionaryPreview;
+window.searchOnYouTube = searchOnYouTube;
+window.playLecturePreview = playLecturePreview;
+window.openComments = openComments;
+window.shareLecture = shareLecture;
+window.openNotifications = openNotifications;
+window.openModalSheet = openModalSheet;
+window.closeModalSheet = closeModalSheet;
+
 document.addEventListener("DOMContentLoaded", () => {
   const session = getSession();
   const badge = document.getElementById("studentBoardBadge");
@@ -308,6 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   applyRolePermissions();
   renderLecturesList();
+  syncLecturesFromSupabase();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
