@@ -204,7 +204,13 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     let selectedRole = "student";
 
     function switchRole(role) {
@@ -218,33 +224,93 @@
         : "Log In to Platform →";
     }
 
-    function saveAndGo(idText, provider) {
-      const cls = document.getElementById("studentClass").value;
-      const payload = {
-        role: selectedRole,
-        account: idText || provider,
-        classLevel: selectedRole === "student" ? cls : "Teacher",
-        provider: provider,
-        updatedAt: new Date().toISOString()
-      };
+    function saveLocalSession(payload) {
       try {
         localStorage.setItem("ilmconnect_user_session", JSON.stringify(payload));
       } catch (e) {}
-      document.getElementById("loginMsg").textContent =
-        `Signed in via ${provider} (${payload.classLevel}). Opening app...`;
+    }
+
+    async function saveAndGo(idText, provider, passwordText = "") {
+      const cls = document.getElementById("studentClass").value;
+      const classLevel = selectedRole === "student" ? cls : "Teacher";
+      const msgEl = document.getElementById("loginMsg");
+      const trimmedId = (idText || "").trim();
+
+      let authUserId = null;
+
+      if (trimmedId.includes("@") && passwordText) {
+        msgEl.textContent = "Signing in...";
+        const signInRes = await supabase.auth.signInWithPassword({
+          email: trimmedId,
+          password: passwordText
+        });
+
+        if (signInRes.error) {
+          const signUpRes = await supabase.auth.signUp({
+            email: trimmedId,
+            password: passwordText,
+            options: {
+              data: {
+                role: selectedRole,
+                class_level: classLevel
+              }
+            }
+          });
+
+          if (signUpRes.error) {
+            msgEl.textContent = signInRes.error.message || "Authentication failed.";
+            return;
+          }
+
+          authUserId = signUpRes.data?.user?.id || null;
+          if (!signUpRes.data?.session) {
+            saveLocalSession({
+              role: selectedRole,
+              account: trimmedId,
+              classLevel,
+              provider,
+              userId: authUserId,
+              updatedAt: new Date().toISOString()
+            });
+            msgEl.textContent = "Account created. Check your email to confirm.";
+            return;
+          }
+        } else {
+          authUserId = signInRes.data?.user?.id || null;
+        }
+      }
+
+      const payload = {
+        role: selectedRole,
+        account: trimmedId || provider,
+        classLevel,
+        provider,
+        userId: authUserId,
+        updatedAt: new Date().toISOString()
+      };
+
+      saveLocalSession(payload);
+      msgEl.textContent = `Signed in via ${provider} (${payload.classLevel}). Opening app...`;
       setTimeout(() => {
         window.location.href = "index.html";
       }, 650);
     }
 
-    function submitLogin(e) {
+    async function submitLogin(e) {
       e.preventDefault();
-      saveAndGo(document.getElementById("userId").value.trim(), "Account");
+      const idText = document.getElementById("userId").value.trim();
+      const passText = document.getElementById("userPass").value;
+      await saveAndGo(idText, "Account", passText);
     }
 
-    function quickProvider(provider) {
-      saveAndGo(document.getElementById("userId").value.trim(), provider);
+    async function quickProvider(provider) {
+      const idText = document.getElementById("userId").value.trim();
+      await saveAndGo(idText, provider);
     }
+
+    window.switchRole = switchRole;
+    window.submitLogin = submitLogin;
+    window.quickProvider = quickProvider;
   </script>
 </body>
 </html>
