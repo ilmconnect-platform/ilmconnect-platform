@@ -209,13 +209,22 @@
 
     const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
+    const FOUNDER_EMAILS = [
+      "chacharayazali661@gmail.com",
+      "chacharayazali661@gamil.com"
+    ];
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     let selectedRole = "student";
 
+    function isFounderEmail(email) {
+      const normalized = (email || "").trim().toLowerCase();
+      return Boolean(normalized) && FOUNDER_EMAILS.includes(normalized);
+    }
+
     function switchRole(role) {
-      selectedRole = role;
-      const isTeacher = role === "teacher";
+      selectedRole = role === "teacher" ? "teacher" : "student";
+      const isTeacher = selectedRole === "teacher";
       document.getElementById("tabStudent").classList.toggle("active", !isTeacher);
       document.getElementById("tabTeacher").classList.toggle("active", isTeacher);
       document.getElementById("studentClassWrap").style.display = isTeacher ? "none" : "block";
@@ -230,13 +239,31 @@
       } catch (e) {}
     }
 
+    async function resolveServerRole(userId, email, fallbackRole) {
+      if (isFounderEmail(email)) return "founder";
+      if (!userId) return fallbackRole;
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", userId)
+          .maybeSingle();
+        if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
+          return data.role;
+        }
+      } catch (e) {}
+      return fallbackRole;
+    }
+
     async function saveAndGo(idText, provider, passwordText = "") {
       const cls = document.getElementById("studentClass").value;
-      const classLevel = selectedRole === "student" ? cls : "Teacher";
+      const requestedRole = selectedRole;
       const msgEl = document.getElementById("loginMsg");
       const trimmedId = (idText || "").trim();
 
       let authUserId = null;
+      let authEmail = trimmedId;
+      let effectiveRole = isFounderEmail(trimmedId) ? "founder" : requestedRole;
 
       if (trimmedId.includes("@") && passwordText) {
         msgEl.textContent = "Signing in...";
@@ -246,13 +273,14 @@
         });
 
         if (signInRes.error) {
+          const initialRole = isFounderEmail(trimmedId) ? "founder" : requestedRole;
           const signUpRes = await supabase.auth.signUp({
             email: trimmedId,
             password: passwordText,
             options: {
               data: {
-                role: selectedRole,
-                class_level: classLevel
+                role: initialRole,
+                class_level: initialRole === "founder" ? "Founder" : (initialRole === "teacher" ? "Teacher" : cls)
               }
             }
           });
@@ -263,10 +291,14 @@
           }
 
           authUserId = signUpRes.data?.user?.id || null;
+          authEmail = signUpRes.data?.user?.email || trimmedId;
+          effectiveRole = await resolveServerRole(authUserId, authEmail, requestedRole);
+
           if (!signUpRes.data?.session) {
+            const classLevel = effectiveRole === "founder" ? "Founder" : (effectiveRole === "teacher" ? "Teacher" : cls);
             saveLocalSession({
-              role: selectedRole,
-              account: trimmedId,
+              role: effectiveRole,
+              account: authEmail,
               classLevel,
               provider,
               userId: authUserId,
@@ -277,12 +309,19 @@
           }
         } else {
           authUserId = signInRes.data?.user?.id || null;
+          authEmail = signInRes.data?.user?.email || trimmedId;
+          effectiveRole = await resolveServerRole(authUserId, authEmail, requestedRole);
         }
       }
 
+      const classLevel =
+        effectiveRole === "founder"
+          ? "Founder"
+          : (effectiveRole === "teacher" ? "Teacher" : cls);
+
       const payload = {
-        role: selectedRole,
-        account: trimmedId || provider,
+        role: effectiveRole,
+        account: authEmail || provider,
         classLevel,
         provider,
         userId: authUserId,
