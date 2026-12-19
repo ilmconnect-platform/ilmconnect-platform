@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -200,6 +201,10 @@
             <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Notes & Video" />
           </div>
           <div class="form-group">
+            <label for="lecturePdfFile">Upload PDF File (Optional)</label>
+            <input type="file" id="lecturePdfFile" accept="application/pdf,.pdf" />
+          </div>
+          <div class="form-group">
             <label for="lecturePdfUrl">PDF / Video Link</label>
             <input type="text" id="lecturePdfUrl" placeholder="notes/chapter-4.pdf" />
           </div>
@@ -289,10 +294,8 @@
       }
     }
   </script>
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
-      
-
 
 
