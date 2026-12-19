@@ -3,8 +3,10 @@ const ASSETS = [
   "./",
   "./index.html",
   "./login.html",
+  "./profile.html",
   "./style.css",
   "./script.js",
+  "./logo.svg",
   "./manifest.json"
 ];
 
