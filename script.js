@@ -2,6 +2,10 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
+const FOUNDER_EMAILS = [
+  "chacharayazali661@gmail.com",
+  "chacharayazali661@gamil.com"
+];
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const IC_STORAGE = {
@@ -43,9 +47,54 @@ function getSession() {
   }
 }
 
+function isFounderAccount(session) {
+  if (!session) return false;
+  const email = (session.account || "").trim().toLowerCase();
+  if (email && FOUNDER_EMAILS.includes(email)) {
+    return true;
+  }
+  return session.role === "founder";
+}
+
 function getRole() {
   const s = getSession();
+  if (isFounderAccount(s)) return "founder";
   return (s && s.role) || "student";
+}
+
+async function verifySessionRoleFromSupabase() {
+  const session = getSession();
+  if (!session || !isOnlineDataAvailable()) return;
+  try {
+    const { data } = await supabase.auth.getUser();
+    const user = data?.user;
+    if (!user) return;
+    const email = (user.email || "").trim().toLowerCase();
+    let verifiedRole = session.role || "student";
+
+    if (email && FOUNDER_EMAILS.includes(email)) {
+      verifiedRole = "founder";
+    } else {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profile && (profile.role === "founder" || profile.role === "teacher" || profile.role === "student")) {
+        verifiedRole = profile.role;
+      }
+    }
+
+    const updated = {
+      ...session,
+      role: verifiedRole,
+      userId: user.id,
+      account: user.email || session.account,
+      classLevel: verifiedRole === "founder" ? "Founder" : session.classLevel
+    };
+    localStorage.setItem(IC_STORAGE.session, JSON.stringify(updated));
+    applyRolePermissions();
+  } catch (e) {}
 }
 
 function applyRolePermissions() {
@@ -57,6 +106,18 @@ function applyRolePermissions() {
 
   const adminPanel = document.getElementById("founderPermissionPanel");
   if (adminPanel) adminPanel.style.display = role === "founder" ? "block" : "none";
+
+  const badge = document.getElementById("studentBoardBadge");
+  const session = getSession();
+  if (session && badge) {
+    if (role === "founder") {
+      badge.textContent = `Founder Console • ${session.account || "Sadoro"}`;
+    } else if (role === "teacher") {
+      badge.textContent = `Teacher Account • ${session.account || "Verified"}`;
+    } else {
+      badge.textContent = `Sindh Board • ${session.classLevel || "Class 11"}`;
+    }
+  }
 
   const scope = localStorage.getItem(IC_STORAGE.adminScope) || "approve_only";
   const scopeSelect = document.getElementById("adminScopeSelect");
@@ -275,7 +336,7 @@ function renderLecturesList() {
 function updateBoardProfile() {
   const val = document.getElementById("boardSelect").value;
   const badge = document.getElementById("studentBoardBadge");
-  if (badge) badge.textContent = val;
+  if (badge && getRole() !== "founder") badge.textContent = val;
 }
 
 async function fetchTextTranslation(text, targetLang) {
@@ -396,17 +457,10 @@ window.openModalSheet = openModalSheet;
 window.closeModalSheet = closeModalSheet;
 
 document.addEventListener("DOMContentLoaded", () => {
-  const session = getSession();
-  const badge = document.getElementById("studentBoardBadge");
-  if (session && badge) {
-    badge.textContent =
-      session.role === "teacher"
-        ? `Teacher Account • ${session.account || "Verified"}`
-        : `Sindh Board • ${session.classLevel || "Class 11"}`;
-  }
   applyRolePermissions();
   renderLecturesList();
   syncLecturesFromSupabase();
+  verifySessionRoleFromSupabase();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -414,5 +468,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
 
