@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Founder Dashboard | IlmConnect Platform</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    :root {
+      --bg: #07131a;
+      --card: #0d212c;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text: #eef7fb;
+      --muted: #98b3c2;
+      --accent: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(7, 19, 26, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      padding: 4px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.18), rgba(13, 33, 44, 0.95));
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .metric {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #041316;
+      border-color: transparent;
+    }
+
+    .status-box {
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      word-break: break-word;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(7, 19, 26, 0.96);
+      border-top: 1px solid var(--card-border);
+      padding: 8px 6px;
+    }
+
+    .bottom-nav a {
+      text-align: center;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 4px;
+      border-radius: 10px;
+    }
+
+    .bottom-nav a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html">
+      <img src="./logo.svg" alt="IlmConnect Logo" />
+      <div>
+        <div class="brand-title">IlmConnect - Platform</div>
+        <div class="brand-sub">Founded by Sadoro</div>
+      </div>
+    </a>
+    <span class="pill" id="roleBadge">Founder Active</span>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Founder Console • Sadoro</h1>
+        <p id="sessionInfo">Checking live session status...</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="./index.html">Open Feed</a>
+        <a class="btn" href="./profile.html">Profile</a>
+        <a class="btn" href="./login.html">Auth / Switch Account</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="metric">LIVE</div>
+        <h2>GitHub Pages Route</h2>
+        <p><code>founder-dashboard.html</code> is now mapped properly without 404.</p>
+      </div>
+      <div class="card">
+        <div class="metric">AUTH</div>
+        <h2>Role Verification</h2>
+        <p>Displays active founder status and lets you switch or test student/teacher login.</p>
+      </div>
+      <div class="card">
+        <div class="metric">READY</div>
+        <h2>Content Modules</h2>
+        <p>Manage Sindh Board notes, MCQs, lectures, and scholarship listings.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Quick Navigation & Diagnostics</h2>
+      <p>Use these relative links so GitHub Pages always keeps <code>/ilmconnect-platform/</code> intact.</p>
+      <div class="actions" style="margin-bottom: 12px;">
+        <a class="btn" href="./index.html">Home (index.html)</a>
+        <a class="btn" href="./login.html">Login (login.html)</a>
+        <a class="btn" href="./profile.html">Profile (profile.html)</a>
+        <button class="btn" type="button" id="copyUrlBtn">Copy Dashboard URL</button>
+      </div>
+      <div class="status-box" id="diagBox">Current URL: loading...</div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="./index.html">Home</a>
+    <a class="active" href="./founder-dashboard.html">Founder</a>
+    <a href="./login.html">Login</a>
+    <a href="./profile.html">Profile</a>
+  </nav>
+
+  <script src="./script.js"></script>
+  <script>
+    (function () {
+      const diagBox = document.getElementById("diagBox");
+      const sessionInfo = document.getElementById("sessionInfo");
+      const copyBtn = document.getElementById("copyUrlBtn");
+
+      if (diagBox) {
+        diagBox.textContent = "Current URL: " + window.location.href;
+      }
+
+      let foundAuthKey = null;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.includes("supabase") || key.startsWith("sb-"))) {
+            foundAuthKey = key;
+            break;
+          }
+        }
+      } catch (e) {}
+
+      if (sessionInfo) {
+        sessionInfo.textContent = foundAuthKey
+          ? "Browser session detected (" + foundAuthKey + ")."
+          : "No local Supabase token detected yet; use Login if testing another account.";
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          const targetUrl = "https://ilmconnect-platform.github.io/ilmconnect-platform/founder-dashboard.html";
+          try {
+            await navigator.clipboard.writeText(targetUrl);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => (copyBtn.textContent = "Copy Dashboard URL"), 1800);
+          } catch (e) {
+            copyBtn.textContent = "Copy failed";
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
