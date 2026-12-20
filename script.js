@@ -62,35 +62,76 @@ function getRole() {
   return (s && s.role) || "student";
 }
 
-async function verifySessionRoleFromSupabase() {
-  const session = getSession();
-  if (!session || !isOnlineDataAvailable()) return;
-  try {
-    const { data } = await supabase.auth.getUser();
-    const user = data?.user;
-    if (!user) return;
-    const email = (user.email || "").trim().toLowerCase();
-    let verifiedRole = session.role || "student";
+function getDashboardUrlByRole(role) {
+  if (role === "founder") return "founder-dashboard.html";
+  return "index.html";
+}
 
-    if (email && FOUNDER_EMAILS.includes(email)) {
-      verifiedRole = "founder";
-    } else {
-      const { data: profile } = await supabase
+function redirectByRole(role) {
+  const target = getDashboardUrlByRole(role);
+  const current = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+  if (current !== target.toLowerCase()) {
+    window.location.href = target;
+  }
+}
+
+async function fetchProfileRole(userId, email, fallbackRole) {
+  const normalizedEmail = (email || "").trim().toLowerCase();
+  if (normalizedEmail && FOUNDER_EMAILS.includes(normalizedEmail)) {
+    return "founder";
+  }
+
+  try {
+    if (userId) {
+      const { data, error } = await supabase
         .from("profiles")
         .select("role")
-        .eq("id", user.id)
+        .eq("id", userId)
         .maybeSingle();
-      if (profile && (profile.role === "founder" || profile.role === "teacher" || profile.role === "student")) {
-        verifiedRole = profile.role;
+      if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
+        return data.role;
       }
     }
 
+    if (normalizedEmail) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("email", normalizedEmail)
+        .maybeSingle();
+      if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
+        return data.role;
+      }
+    }
+  } catch (e) {}
+
+  return fallbackRole;
+}
+
+async function verifySessionRoleFromSupabase() {
+  if (!isOnlineDataAvailable()) return;
+  const session = getSession();
+
+  try {
+    const { data: { session: authSession } } = await supabase.auth.getSession();
+    const user = authSession?.user;
+
+    if (!user) {
+      applyRolePermissions();
+      return;
+    }
+
+    const email = (user.email || session?.account || "").trim().toLowerCase();
+    const fallbackRole = session?.role || "student";
+    const verifiedRole = await fetchProfileRole(user.id, email, fallbackRole);
+
     const updated = {
-      ...session,
+      ...(session || {}),
       role: verifiedRole,
       userId: user.id,
-      account: user.email || session.account,
-      classLevel: verifiedRole === "founder" ? "Founder" : session.classLevel
+      account: user.email || session?.account || "",
+      classLevel: verifiedRole === "founder" ? "Founder" : (session?.classLevel || "Class 11"),
+      updatedAt: new Date().toISOString()
     };
     localStorage.setItem(IC_STORAGE.session, JSON.stringify(updated));
     applyRolePermissions();
@@ -455,6 +496,16 @@ window.shareLecture = shareLecture;
 window.openNotifications = openNotifications;
 window.openModalSheet = openModalSheet;
 window.closeModalSheet = closeModalSheet;
+window.redirectByRole = redirectByRole;
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (!session) {
+    localStorage.removeItem(IC_STORAGE.session);
+    applyRolePermissions();
+    return;
+  }
+  verifySessionRoleFromSupabase();
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   applyRolePermissions();
