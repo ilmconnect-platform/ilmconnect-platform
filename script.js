@@ -1,3 +1,4 @@
+
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
@@ -8,117 +9,121 @@ const IC_STORAGE = {
   session: "ilmconnect_user_session",
   adminScope: "ilmconnect_admin_scope",
   lectures: "ilmconnect_lectures_list",
-  tests: "ilmconnect_tests_list"
-};
-
-const LOCAL_DICT = {
-  photosynthesis: { sub: "biology", en: "Process by which green plants convert light energy into chemical energy.", ur: "وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔", sd: "اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا." },
-  mitochondrion: { sub: "biology", en: "Cell organelle that generates most of the chemical energy (ATP).", ur: "خلیے کا وہ حصہ جو توانائی (ATP) پیدا کرتا ہے۔", sd: "سيل جو اهو حصو جيڪو توانائي (ATP) پيدا ڪري ٿو." },
-  inertia: { sub: "physics", en: "Property of matter to resist changes in its state of motion.", ur: "مادے کی وہ خاصیت جو حرکت یا سکون میں تبدیلی کی مخالفت کرتی ہے۔", sd: "مادي جي اها خاصيت جيڪا حرڪت يا سڪون ۾ تبديليءَ جي مخالفت ڪري ٿي." },
-  atom: { sub: "chemistry", en: "Smallest unit of an element that retains its chemical properties.", ur: "عنصر کی سب سے چھوٹی اکائی۔", sd: "عنصر جي سڀ کان ننڍي ايڪائي." },
-  algorithm: { sub: "computer", en: "Step-by-step procedure to solve a problem.", ur: "مسئلہ حل کرنے کا مرحلہ وار طریقہ۔", sd: "مسئلو حل ڪرڻ جو مرحليوار طريقو." },
-  noun: { sub: "english", en: "Name of a person, place, thing, or idea.", ur: "اسم؛ کسی شخص، جگہ یا چیز کا نام۔", sd: "اسم؛ ڪنهن شخص، جاءِ يا شيءِ جو نالو." }
+  tests: "ilmconnect_tests_list",
+  saved: "ilmconnect_saved_items",
+  following: "ilmconnect_followed_teachers",
+  likes: "ilmconnect_user_likes",
+  notes: "ilmconnect_post_notes",
+  profileMeta: "ilmconnect_profile_meta"
 };
 
 let draftQuestions = [];
 let dictDebounceTimer = null;
+let cameraStream = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordedVideoFile = null;
+let activeSubjectFilter = "all";
 
 function isOnlineDataAvailable() {
   return typeof navigator !== "undefined" ? navigator.onLine : true;
 }
 
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
-function getSession() {
+function getJson(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(IC_STORAGE.session) || "null");
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    return raw ?? fallback;
   } catch (e) {
-    return null;
+    return fallback;
   }
 }
 
-function isFounderAccount(session) {
-  return Boolean(session && session.role === "founder");
+function setJson(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) {}
+}
+
+function getSession() {
+  return getJson(IC_STORAGE.session, null);
 }
 
 function getRole() {
   const s = getSession();
-  if (isFounderAccount(s)) return "founder";
   return (s && s.role) || "student";
-}
-
-function getDashboardUrlByRole(role) {
-  if (role === "founder") return "founder-dashboard.html";
-  return "index.html";
-}
-
-function redirectByRole(role) {
-  const target = getDashboardUrlByRole(role);
-  const current = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
-  if (current !== target.toLowerCase()) {
-    window.location.replace(target);
-  }
 }
 
 async function fetchProfileRole(userId, fallbackRole) {
   try {
-    if (userId) {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", userId)
-        .maybeSingle();
-      if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
-        return data.role;
-      }
+    if (!userId) return fallbackRole;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!error && data && ["founder", "teacher", "student"].includes(data.role)) {
+      return data.role;
     }
   } catch (e) {}
-
   return fallbackRole;
 }
 
 async function verifySessionRoleFromSupabase() {
-  if (!isOnlineDataAvailable()) return;
   const session = getSession();
+  updateNetStatus();
+
+  if (!isOnlineDataAvailable()) {
+    applyRolePermissions();
+    return;
+  }
 
   try {
     const { data: { session: authSession } } = await supabase.auth.getSession();
     const user = authSession?.user;
-
     if (!user) {
       applyRolePermissions();
       return;
     }
 
-    const fallbackRole = session?.role || "student";
-    const verifiedRole = await fetchProfileRole(user.id, fallbackRole);
-
+    const verifiedRole = await fetchProfileRole(user.id, session?.role || "student");
     const updated = {
       ...(session || {}),
-      role: verifiedRole,
       userId: user.id,
+      email: user.email || session?.email || "",
+      role: verifiedRole,
       displayName:
         verifiedRole === "founder"
-          ? "Founder"
-          : (verifiedRole === "teacher" ? "Teacher" : (session?.displayName || "Student")),
+          ? "Sadoro (Founder)"
+          : verifiedRole === "teacher"
+          ? (session?.displayName || "Teacher")
+          : (session?.displayName || "Student"),
       classLevel: verifiedRole === "founder" ? "Founder" : (session?.classLevel || "Class 11"),
       updatedAt: new Date().toISOString()
     };
-    delete updated.account;
-    localStorage.setItem(IC_STORAGE.session, JSON.stringify(updated));
+    setJson(IC_STORAGE.session, updated);
     applyRolePermissions();
-  } catch (e) {}
+  } catch (e) {
+    applyRolePermissions();
+  }
 }
 
 function applyRolePermissions() {
   const role = getRole();
+  const session = getSession();
   const canUpload = role === "teacher" || role === "founder";
+
+  // Hide bottom login strip once logged in
+  const strip = document.getElementById("bottomLoginStrip");
+  if (strip) strip.style.display = session?.userId ? "none" : "block";
+
   document.querySelectorAll('[data-role-upload="teacher-or-founder"]').forEach((el) => {
     el.style.display = canUpload ? "block" : "none";
   });
@@ -126,319 +131,512 @@ function applyRolePermissions() {
   const adminPanel = document.getElementById("founderPermissionPanel");
   if (adminPanel) adminPanel.style.display = role === "founder" ? "block" : "none";
 
+  const heading = document.getElementById("consoleHeading");
+  const pill = document.getElementById("sessionStatusPill");
+  const info = document.getElementById("activeAccountInfo");
   const badge = document.getElementById("studentBoardBadge");
-  const session = getSession();
-  if (session && badge) {
-    if (role === "founder") {
-      badge.textContent = "Founder Console • Sadoro";
-    } else if (role === "teacher") {
-      badge.textContent = "Teacher Account • Verified";
-    } else {
-      badge.textContent = `Sindh Board • ${session.classLevel || "Class 11"}`;
-    }
+  const profName = document.getElementById("profileDisplayName");
+
+  if (role === "founder") {
+    if (heading) heading.textContent = "Founder Console • Sadoro";
+    if (pill) pill.textContent = "Founder Active";
+    if (info) info.textContent = "Signed in as Founder (Sadoro)";
+    if (badge) badge.textContent = "Founder Console • Sadoro";
+    if (profName) profName.textContent = "Sadoro (Founder)";
+  } else if (role === "teacher") {
+    if (heading) heading.textContent = "Teacher Console";
+    if (pill) pill.textContent = "Teacher Active";
+    if (info) info.textContent = `Teacher • ${session?.email || "Verified"}`;
+    if (badge) badge.textContent = "Teacher Account • Verified";
+    if (profName) profName.textContent = session?.displayName || "Teacher";
+  } else if (session?.userId) {
+    if (heading) heading.textContent = "Student Console";
+    if (pill) pill.textContent = "Signed In";
+    if (info) info.textContent = `Student • ${session?.email || "Account"}`;
+    if (badge) badge.textContent = `Sindh Board • ${session?.classLevel || "Class 11"}`;
+    if (profName) profName.textContent = session?.displayName || "Student";
+  } else {
+    if (pill) pill.textContent = "Guest Mode";
+    if (info) info.textContent = "Not signed in";
   }
 
-  const scope = localStorage.getItem(IC_STORAGE.adminScope) || "approve_only";
-  const scopeSelect = document.getElementById("adminScopeSelect");
-  if (scopeSelect) scopeSelect.value = scope;
-  renderPermissionSummary();
+  renderProfileStats();
+  renderTeacherProfileVideos();
+  renderSavedItems();
+}
+
+function updateNetStatus() {
+  const el = document.getElementById("netStatusText");
+  if (el) el.textContent = isOnlineDataAvailable() ? "Online" : "Offline";
+}
+
+function toggleProfileSettings() {
+  const panel = document.getElementById("profileSettingsPanel");
+  if (!panel) return;
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+  const meta = getJson(IC_STORAGE.profileMeta, {});
+  const phoneInput = document.getElementById("profilePhoneInput");
+  if (phoneInput && meta.phone) phoneInput.value = meta.phone;
+}
+
+function saveProfileDetails() {
+  const phone = (document.getElementById("profilePhoneInput")?.value || "").trim();
+  const meta = getJson(IC_STORAGE.profileMeta, {});
+  meta.phone = phone;
+  setJson(IC_STORAGE.profileMeta, meta);
+  openModalSheet("<h3>Saved</h3><p class='meta'>Profile settings updated.</p>");
+}
+
+function saveProfilePhoto(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const meta = getJson(IC_STORAGE.profileMeta, {});
+    meta.photo = reader.result;
+    setJson(IC_STORAGE.profileMeta, meta);
+  };
+  reader.readAsDataURL(file);
 }
 
 function saveAdminScope() {
   if (getRole() !== "founder") return;
   localStorage.setItem(IC_STORAGE.adminScope, document.getElementById("adminScopeSelect").value);
-  renderPermissionSummary();
 }
 
-function renderPermissionSummary() {
-  const el = document.getElementById("permissionSummary");
-  if (!el) return;
-  const scope = localStorage.getItem(IC_STORAGE.adminScope) || "approve_only";
-  const map = {
-    approve_only: "Limited Admin: Approve lectures only (no user/role/founder edits).",
-    content_only: "Limited Admin: Manage lectures & MCQs only (no role edits).",
-    read_only: "Limited Admin: Read-only console access."
+// Camera controls for video tab
+async function openLiveCamera() {
+  const video = document.getElementById("cameraPreview");
+  const status = document.getElementById("cameraStatus");
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera API unavailable");
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
+    if (video) {
+      video.srcObject = cameraStream;
+      video.style.display = "block";
+    }
+    if (status) status.textContent = "Camera live. Tap Record / Capture.";
+  } catch (e) {
+    if (status) status.textContent = "Camera blocked/unavailable — use file picker above.";
+  }
+}
+
+function captureCameraVideo() {
+  const status = document.getElementById("cameraStatus");
+  if (!cameraStream || typeof MediaRecorder === "undefined") {
+    if (status) status.textContent = "Start camera first or choose a video file.";
+    return;
+  }
+  recordedChunks = [];
+  mediaRecorder = new MediaRecorder(cameraStream);
+  mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: "video/webm" });
+    recordedVideoFile = new File([blob], `lecture-${Date.now()}.webm`, { type: "video/webm" });
+    if (status) status.textContent = "Recorded video ready to post.";
   };
-  el.textContent = map[scope] || map.approve_only;
+  mediaRecorder.start();
+  if (status) status.textContent = "Recording... tap Stop when done.";
+}
+
+function stopLiveCamera() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((t) => t.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById("cameraPreview");
+  if (video) video.style.display = "none";
+}
+
+async function uploadMediaToSupabase(file, bucket, folder) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filePath = `${folder}/${Date.now()}-${safeName}`;
+  const { error } = await supabase.storage.from(bucket).upload(filePath, file, { cacheControl: "3600", upsert: false });
+  if (error) throw error;
+  return supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
+}
+
+async function publishTeacherLectureEnhanced() {
+  const role = getRole();
+  if (role !== "teacher" && role !== "founder") {
+    openModalSheet("<h3>Restricted</h3><p class='meta'>Only Teacher or Founder can post.</p>");
+    return;
+  }
+
+  const title = (document.getElementById("lectureTitle")?.value || "").trim();
+  const cls = document.getElementById("lectureClass")?.value || "Class 11";
+  const subject = (document.getElementById("lectureSubject")?.value || "physics").toLowerCase();
+  const file = recordedVideoFile || document.getElementById("lecturePdfFile")?.files?.[0];
+  const status = document.getElementById("lectureUploadStatus");
+
+  if (!title || !file) {
+    if (status) status.textContent = "Enter title and select/record a video or PDF.";
+    return;
+  }
+
+  const session = getSession();
+  const teacherName = session?.displayName || (role === "founder" ? "Sadoro (Founder)" : "Teacher");
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  const mediaType = isPdf ? "pdf" : "video";
+  const bucket = isPdf ? "lecture-pdfs" : "lecture-videos";
+
+  let mediaUrl = URL.createObjectURL(file);
+  if (isOnlineDataAvailable()) {
+    try {
+      if (status) status.textContent = "Uploading to Supabase...";
+      mediaUrl = await uploadMediaToSupabase(file, bucket, cls.replace(/\s+/g, "_"));
+    } catch (e) {
+      if (status) status.textContent = "Local preview ready (check Supabase bucket policy).";
+    }
+  }
+
+  const post = {
+    id: "post_" + Date.now(),
+    title,
+    cls,
+    subject,
+    mediaType,
+    mediaUrl,
+    teacherName,
+    teacherId: session?.userId || "local",
+    likes: 0,
+    notesCount: 0,
+    createdAt: new Date().toISOString()
+  };
+
+  const posts = getJson(IC_STORAGE.lectures, []);
+  posts.unshift(post);
+  setJson(IC_STORAGE.lectures, posts);
+
+  if (isOnlineDataAvailable() && mediaUrl.startsWith("http")) {
+    try {
+      await supabase.from("lectures").insert([{
+        title,
+        class_level: cls,
+        category: cls,
+        subject,
+        media_type: mediaType,
+        pdf_url: mediaUrl,
+        teacher_name: teacherName,
+        created_by: session?.userId || null
+      }]);
+    } catch (e) {}
+  }
+
+  recordedVideoFile = null;
+  stopLiveCamera();
+  renderHomeFeedPosts(activeSubjectFilter);
+  renderLecturesList();
+  renderTeacherProfileVideos();
+  if (status) status.textContent = "Posted to Home Feed & Profile.";
+}
+
+function renderHomeFeedPosts(subject = "all") {
+  activeSubjectFilter = subject;
+  const container = document.getElementById("dynamicFeedContainer");
+  if (!container) return;
+
+  const followed = new Set(getJson(IC_STORAGE.following, []));
+  const likedIds = new Set(getJson(IC_STORAGE.likes, []));
+  const savedIds = new Set(getJson(IC_STORAGE.saved, []).map((x) => x.id));
+
+  let posts = getJson(IC_STORAGE.lectures, []);
+  if (subject !== "all") {
+    posts = posts.filter((p) => (p.subject || "other") === subject);
+  }
+
+  // Followed teachers appear first
+  posts.sort((a, b) => {
+    const af = followed.has(a.teacherName) ? 1 : 0;
+    const bf = followed.has(b.teacherName) ? 1 : 0;
+    if (af !== bf) return bf - af;
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
+
+  container.innerHTML = posts.map((p) => {
+    const isFollowed = followed.has(p.teacherName);
+    const isLiked = likedIds.has(p.id);
+    const isSaved = savedIds.has(p.id);
+    const mediaHtml =
+      p.mediaType === "pdf"
+        ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)}</div>`
+        : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" controls playsinline preload="metadata"></video>`;
+
+    return `
+      <article class="card lecture-card" data-subject="${escapeHtml(p.subject || "other")}">
+        <div class="card-header">
+          <div class="teacher-info">
+            <div class="teacher-avatar">${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</div>
+            <div>
+              <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('${escapeHtml(p.teacherName)}')">
+                ${escapeHtml(p.teacherName)} <span class="verified">Verified</span>
+              </button>
+              <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.subject || "").toUpperCase())}</span>
+            </div>
+          </div>
+          <button type="button" class="follow-btn ${isFollowed ? "following" : ""}" onclick="followTeacher('${escapeHtml(p.teacherName)}', this)">
+            ${isFollowed ? "Following" : "+ Follow"}
+          </button>
+        </div>
+        <div class="video-box">${mediaHtml}</div>
+        <div class="action-row">
+          <button type="button" class="act-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>${p.likes || 0}</span> Likes</button>
+          <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')">💬 <span>${p.notesCount || 0}</span> Notes</button>
+          <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
+          <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
+        </div>
+        <a class="download-cta" href="${escapeHtml(p.mediaUrl)}" download target="_blank" rel="noopener">
+          ⬇ Download ${p.mediaType === "pdf" ? "Notes PDF" : "Video"}
+        </a>
+      </article>
+    `;
+  }).join("");
+}
+
+function followTeacher(teacherName, btn) {
+  const list = getJson(IC_STORAGE.following, []);
+  const idx = list.indexOf(teacherName);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.unshift(teacherName);
+  setJson(IC_STORAGE.following, list);
+  if (btn) btn.textContent = idx >= 0 ? "+ Follow" : "Following";
+  renderHomeFeedPosts(activeSubjectFilter);
+  renderProfileStats();
+}
+
+function togglePostLike(postId, btn) {
+  const liked = new Set(getJson(IC_STORAGE.likes, []));
+  const posts = getJson(IC_STORAGE.lectures, []);
+  const post = posts.find((p) => p.id === postId);
+  if (!post) return;
+  if (liked.has(postId)) { liked.delete(postId); post.likes = Math.max(0, (post.likes || 0) - 1); }
+  else { liked.add(postId); post.likes = (post.likes || 0) + 1; }
+  setJson(IC_STORAGE.likes, Array.from(liked));
+  setJson(IC_STORAGE.lectures, posts);
+  if (btn) {
+    btn.classList.toggle("liked", liked.has(postId));
+    const sp = btn.querySelector("span");
+    if (sp) sp.textContent = post.likes;
+  }
+  renderProfileStats();
+}
+
+function toggleSavePost(postId, btn) {
+  const posts = getJson(IC_STORAGE.lectures, []);
+  const post = posts.find((p) => p.id === postId);
+  if (!post) return;
+  const saved = getJson(IC_STORAGE.saved, []);
+  const exists = saved.some((x) => x.id === postId);
+  const next = exists ? saved.filter((x) => x.id !== postId) : [post, ...saved];
+  setJson(IC_STORAGE.saved, next);
+  if (btn) { btn.classList.toggle("saved", !exists); btn.textContent = !exists ? "✓ Saved" : "🔖 Save"; }
+  renderSavedItems();
+}
+
+async function sharePostSimple(postId) {
+  const post = getJson(IC_STORAGE.lectures, []).find((p) => p.id === postId);
+  if (!post) return;
+  const text = `${post.cls} • ${post.title} — ${post.mediaUrl || location.href}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: post.title, text, url: post.mediaUrl || location.href }); return; } catch (e) {}
+  }
+  openModalSheet(`<h3>Share (${escapeHtml(post.cls)})</h3><p class="meta" style="word-break:break-all;">${escapeHtml(text)}</p>`);
+}
+
+function openPostNotesModal(postId) {
+  const allNotes = getJson(IC_STORAGE.notes, {});
+  const list = allNotes[postId] || [];
+  const rows = list.map((n) => `<div class="dict-row">${escapeHtml(n)}</div>`).join("") || `<div class="meta">No notes yet.</div>`;
+  openModalSheet(`
+    <h3>Notes &amp; Comments</h3>
+    <div class="dict-result">${rows}</div>
+    <input type="text" id="newNoteInput" placeholder="Write a note..." style="width:100%;margin-top:8px;padding:10px;border-radius:10px;" />
+    <button type="button" class="follow-btn" style="margin-top:8px;" onclick="submitPostNote('${postId}')">Post Note</button>
+  `);
+}
+
+function submitPostNote(postId) {
+  const text = (document.getElementById("newNoteInput")?.value || "").trim();
+  if (!text) return;
+  const allNotes = getJson(IC_STORAGE.notes, {});
+  allNotes[postId] = [...(allNotes[postId] || []), text];
+  setJson(IC_STORAGE.notes, allNotes);
+  const posts = getJson(IC_STORAGE.lectures, []);
+  const post = posts.find((p) => p.id === postId);
+  if (post) { post.notesCount = (post.notesCount || 0) + 1; setJson(IC_STORAGE.lectures, posts); }
+  closeModalSheet();
+  renderHomeFeedPosts(activeSubjectFilter);
+  renderProfileStats();
+}
+
+function openTeacherProfileModal(teacherName) {
+  const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName);
+  const totalLikes = posts.reduce((acc, p) => acc + (p.likes || 0), 0);
+  const rows = posts.length
+    ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ ${p.likes || 0})</span></div>`).join("")
+    : `<div class="meta">No uploaded videos yet.</div>`;
+  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
+}
+
+function renderProfileStats() {
+  const posts = getJson(IC_STORAGE.lectures, []);
+  const following = getJson(IC_STORAGE.following, []);
+  const totalLikes = posts.reduce((s, p) => s + (p.likes || 0), 0);
+  const totalNotes = posts.reduce((s, p) => s + (p.notesCount || 0), 0);
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt("statFollowers", posts.length ? posts.length * 12 : 0);
+  setTxt("statFollowing", following.length);
+  setTxt("statLikes", totalLikes);
+  setTxt("statNotes", totalNotes);
+}
+
+function renderTeacherProfileVideos() {
+  const box = document.getElementById("teacherProfileVideos");
+  if (!box) return;
+  const session = getSession();
+  const posts = getJson(IC_STORAGE.lectures, []).filter(
+    (p) => (session?.userId && p.teacherId === session.userId) || (session?.displayName && p.teacherName === session.displayName)
+  );
+  box.innerHTML = posts.length
+    ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ♥ ${p.likes || 0}</span></div>`).join("")
+    : `<div class="meta">No videos posted by this profile yet.</div>`;
+}
+
+function renderSavedItems() {
+  const box = document.getElementById("savedItemsList");
+  if (!box) return;
+  const items = getJson(IC_STORAGE.saved, []);
+  box.innerHTML = items.length
+    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)})</span></div>`).join("")
+    : `<div class="meta">No saved lectures yet.</div>`;
+}
+
+function renderLecturesList() {
+  const box = document.getElementById("lecturesList");
+  if (!box) return;
+  const items = getJson(IC_STORAGE.lectures, []);
+  box.innerHTML = items.length
+    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)}</span></div>`).join("")
+    : `<div class="meta">No lectures uploaded yet.</div>`;
+}
+
+function renderTestsList() {
+  const box = document.getElementById("testsFeed");
+  if (!box) return;
+  const tests = getJson(IC_STORAGE.tests, []);
+  box.innerHTML = tests.length
+    ? tests.map((t) => `<div class="dict-row"><strong>${escapeHtml(t.title)}</strong> <span class="meta">(${escapeHtml(t.cls)} • ${(t.questions || []).length} Qs)</span></div>`).join("")
+    : `<div class="meta">No custom tests published yet.</div>`;
 }
 
 function switchTab(tabName, btnEl) {
   document.querySelectorAll(".app-view").forEach((v) => v.classList.remove("active"));
-  const target = document.getElementById("view-" + tabName);
-  if (target) target.classList.add("active");
-
+  document.getElementById("view-" + tabName)?.classList.add("active");
   document.querySelectorAll(".bottom-nav .nav-item").forEach((n) => n.classList.remove("active"));
-  if (btnEl) {
-    btnEl.classList.add("active");
-  } else {
-    const match = Array.from(document.querySelectorAll(".bottom-nav .nav-item")).find((b) =>
-      (b.getAttribute("onclick") || "").includes("'" + tabName + "'")
-    );
-    if (match) match.classList.add("active");
-  }
+  if (btnEl) btnEl.classList.add("active");
 }
 
 function filterFeed(subject, pillEl) {
   switchTab("home");
   document.querySelectorAll(".filter-pills .pill").forEach((p) => p.classList.remove("active"));
   if (pillEl) pillEl.classList.add("active");
-
-  document.querySelectorAll("#view-home .lecture-card").forEach((card) => {
-    const cardSub = card.getAttribute("data-subject") || "all";
-    card.style.display = subject === "all" || cardSub === subject ? "block" : "none";
+  document.querySelectorAll("#view-home > .lecture-card").forEach((card) => {
+    const sub = card.getAttribute("data-subject") || "all";
+    card.style.display = subject === "all" || sub === subject ? "block" : "none";
   });
+  renderHomeFeedPosts(subject);
 }
 
-function toggleFollow(btn) {
-  const isFollowing = btn.classList.toggle("following");
-  btn.textContent = isFollowing ? "Following" : "+ Follow";
-}
-
-function toggleLike(btn) {
-  btn.classList.toggle("liked");
-}
-
-function toggleSave(btn) {
-  const saved = btn.classList.toggle("saved");
-  btn.textContent = saved ? "✓ Saved" : "🔖 Save";
-}
-
-function checkMcq(btn, isCorrect) {
-  const parent = btn.closest(".mcq-options");
-  if (!parent) return;
-  parent.querySelectorAll(".opt-btn").forEach((b) => { b.style.borderColor = "#1e354d"; });
-  btn.style.borderColor = isCorrect ? "#18d2b8" : "#ef4444";
+function toggleFollow(btn) { const f = btn.classList.toggle("following"); btn.textContent = f ? "Following" : "+ Follow"; }
+function toggleLike(btn) { btn.classList.toggle("liked"); }
+function toggleSave(btn) { const s = btn.classList.toggle("saved"); btn.textContent = s ? "✓ Saved" : "🔖 Save"; }
+function checkMcq(btn, ok) {
+  const p = btn.closest(".mcq-options");
+  if (!p) return;
+  p.querySelectorAll(".opt-btn").forEach((b) => (b.style.borderColor = "#1e354d"));
+  btn.style.borderColor = ok ? "#18d2b8" : "#ef4444";
 }
 
 function toggleTeacherBuilder() {
-  if (getRole() !== "teacher" && getRole() !== "founder") {
-    openModalSheet("<h3>Restricted</h3><p class='meta' style='margin-top:8px;'>Only Teacher or Sadoro (Founder) can build MCQs.</p>");
-    return;
-  }
+  if (!["teacher", "founder"].includes(getRole())) return;
   const panel = document.getElementById("teacherBuilderPanel");
   if (panel) panel.style.display = panel.style.display === "none" ? "block" : "none";
 }
 
 function addMcqQuestion() {
-  const q = document.getElementById("questionText").value.trim();
-  const a = document.getElementById("optionA").value.trim();
-  const b = document.getElementById("optionB").value.trim();
-  const c = document.getElementById("optionC").value.trim();
-  const d = document.getElementById("optionD").value.trim();
-  const ans = document.getElementById("correctAnswer").value.trim().toUpperCase();
+  const q = (document.getElementById("questionText")?.value || "").trim();
+  const ans = (document.getElementById("correctAnswer")?.value || "").trim().toUpperCase();
   if (!q) return;
-  draftQuestions.push({ q, a, b, c, d, ans });
+  draftQuestions.push({ q, ans });
   const list = document.getElementById("questionList");
-  if (list) {
-    list.innerHTML = draftQuestions
-      .map((item, idx) => `<div class="dict-row">Q${idx + 1}. ${escapeHtml(item.q)} (Ans: ${escapeHtml(item.ans || "-")})</div>`)
-      .join("");
-  }
+  if (list) list.innerHTML = draftQuestions.map((x, i) => `<div class="dict-row">Q${i + 1}. ${escapeHtml(x.q)} (${escapeHtml(x.ans || "-")})</div>`).join("");
 }
 
 async function createTeacherTest(e) {
   e.preventDefault();
-  if (getRole() !== "teacher" && getRole() !== "founder") return;
-  const title = document.getElementById("testTitle").value.trim();
-  const cls = document.getElementById("testClass").value;
-  const tests = JSON.parse(localStorage.getItem(IC_STORAGE.tests) || "[]");
-  const payload = { title, cls, questions: draftQuestions, createdAt: new Date().toISOString() };
-  tests.push(payload);
-  localStorage.setItem(IC_STORAGE.tests, JSON.stringify(tests));
-
-  const status = document.getElementById("testStatus");
-  if (isOnlineDataAvailable()) {
-    try {
-      const { data: authData } = await supabase.auth.getUser();
-      await supabase.from("tests").insert([{
-        title,
-        class_level: cls,
-        questions: draftQuestions,
-        created_by: authData?.user?.id || null
-      }]);
-    } catch (err) {}
-  }
-
+  if (!["teacher", "founder"].includes(getRole())) return;
+  const title = (document.getElementById("testTitle")?.value || "").trim();
+  const cls = document.getElementById("testClass")?.value || "Class 11";
+  const tests = getJson(IC_STORAGE.tests, []);
+  tests.unshift({ title, cls, questions: draftQuestions, createdAt: new Date().toISOString() });
+  setJson(IC_STORAGE.tests, tests);
   draftQuestions = [];
-  if (status) status.textContent = `Saved test draft: ${title} (${cls}).`;
-}
-
-async function uploadPdfToSupabase(file, classLevel) {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath = `${classLevel}/${Date.now()}-${safeName}`;
-  const { error } = await supabase.storage
-    .from("lecture-pdfs")
-    .upload(filePath, file, { cacheControl: "3600", upsert: false });
-  if (error) throw error;
-  const { data } = supabase.storage.from("lecture-pdfs").getPublicUrl(filePath);
-  return data.publicUrl;
-}
-
-async function publishTeacherLecture() {
-  if (getRole() !== "teacher" && getRole() !== "founder") return;
-  const title = document.getElementById("lectureTitle").value.trim();
-  const cls = document.getElementById("lectureClass").value;
-  const fileInput = document.getElementById("lecturePdfFile");
-  let url = document.getElementById("lecturePdfUrl").value.trim() || "notes/lecture.pdf";
-  const status = document.getElementById("lectureUploadStatus");
-
-  if (!title) {
-    if (status) status.textContent = "Please enter a Lecture / PDF title.";
-    return;
-  }
-
-  if (fileInput && fileInput.files && fileInput.files[0] && isOnlineDataAvailable()) {
-    try {
-      if (status) status.textContent = "Uploading PDF...";
-      url = await uploadPdfToSupabase(fileInput.files[0], cls);
-    } catch (err) {
-      if (status) status.textContent = err.message || "PDF upload failed.";
-      return;
-    }
-  }
-
-  const items = JSON.parse(localStorage.getItem(IC_STORAGE.lectures) || "[]");
-  items.unshift({ title, url, cls });
-  localStorage.setItem(IC_STORAGE.lectures, JSON.stringify(items));
-
-  if (isOnlineDataAvailable()) {
-    try {
-      const { data: authData } = await supabase.auth.getUser();
-      await supabase.from("lectures").insert([{
-        title,
-        class_level: cls,
-        pdf_url: url,
-        created_by: authData?.user?.id || null
-      }]);
-    } catch (err) {}
-  }
-
-  renderLecturesList();
-  if (status) status.textContent = `Published: ${title} (Students can view & download).`;
+  renderTestsList();
+  const st = document.getElementById("testStatus");
+  if (st) st.textContent = `Published test: ${title} (${cls})`;
 }
 
 async function syncLecturesFromSupabase() {
   if (!isOnlineDataAvailable()) return;
   try {
-    const { data, error } = await supabase
-      .from("lectures")
-      .select("title, class_level, pdf_url")
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const { data, error } = await supabase.from("lectures").select("*").order("created_at", { ascending: false }).limit(50);
     if (error || !Array.isArray(data) || !data.length) return;
-    const mapped = data.map((row) => ({
-      title: row.title,
-      cls: row.class_level || "Class 11",
-      url: row.pdf_url || "notes/lecture.pdf"
+    const mapped = data.map((r) => ({
+      id: r.id || "sb_" + Math.random().toString(36).slice(2),
+      title: r.title,
+      cls: r.class_level || r.category || "Class 11",
+      subject: (r.subject || "physics").toLowerCase(),
+      mediaType: r.media_type || (String(r.pdf_url || "").endsWith(".pdf") ? "pdf" : "video"),
+      mediaUrl: r.pdf_url || "",
+      teacherName: r.teacher_name || "Verified Teacher",
+      teacherId: r.created_by || "",
+      likes: 0,
+      notesCount: 0,
+      createdAt: r.created_at || new Date().toISOString()
     }));
-    localStorage.setItem(IC_STORAGE.lectures, JSON.stringify(mapped));
+    setJson(IC_STORAGE.lectures, mapped);
+    renderHomeFeedPosts(activeSubjectFilter);
     renderLecturesList();
-  } catch (err) {}
-}
-
-function renderLecturesList() {
-  const container = document.getElementById("lecturesList");
-  if (!container) return;
-  const items = JSON.parse(localStorage.getItem(IC_STORAGE.lectures) || "[]");
-  if (!items.length) {
-    container.innerHTML = `<div class="dict-row"><span class="meta">No custom lectures uploaded yet.</span></div>`;
-    return;
-  }
-  container.innerHTML = items
-    .map(
-      (item) =>
-        `<div class="dict-row"><strong>${escapeHtml(item.title)}</strong> <span class="meta">${escapeHtml(item.cls)} • <a href="${escapeHtml(item.url)}" download style="color:#18d2b8;">Download</a></span></div>`
-    )
-    .join("");
-}
-
-function updateBoardProfile() {
-  const val = document.getElementById("boardSelect").value;
-  const badge = document.getElementById("studentBoardBadge");
-  if (badge && getRole() !== "founder") badge.textContent = val;
-}
-
-async function fetchTextTranslation(text, targetLang) {
-  const url =
-    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
-    encodeURIComponent(targetLang) +
-    "&dt=t&q=" +
-    encodeURIComponent(text);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Translation failed");
-  const data = await res.json();
-  return (data && data[0] ? data[0].map((part) => part[0]).join("") : "").trim();
-}
-
-async function fetchEnglishDefinition(word) {
-  const url = "https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("No EN definition");
-  const data = await res.json();
-  return (data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "").trim();
-}
-
-function renderDictionaryOutput(word, sub, enMeaning, urMeaning, sdMeaning, sourceNote) {
-  const box = document.getElementById("dictResult");
-  if (!box) return;
-  const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${word} ${sub} lecture Pakistan board`);
-  box.innerHTML = `
-    <div class="dict-row"><strong>Word:</strong> <span id="dictEn">${escapeHtml(word)}</span> <span class="meta">Subject: ${escapeHtml(sub.toUpperCase())}</span></div>
-    <div class="dict-row"><strong>English Meaning:</strong> <span>${escapeHtml(enMeaning || "Not available")}</span></div>
-    <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(urMeaning || "دستیاب نہیں")}</span></div>
-    <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(sdMeaning || "موجود ناهي")}</span></div>
-    <div class="dict-row"><a href="${ytUrl}" target="_blank" rel="noopener noreferrer" style="color:#18d2b8; font-weight:700;">Open "${escapeHtml(word)}" on YouTube →</a></div>
-    <div class="dict-row"><span class="meta">${escapeHtml(sourceNote)}</span></div>
-  `;
+    renderTeacherProfileVideos();
+  } catch (e) {}
 }
 
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
-  const input = document.getElementById("dictInput");
-  const sel = document.getElementById("dictSubjectSelect");
-  const word = ((input && input.value) || "").trim() || "Photosynthesis";
-  const key = word.toLowerCase();
-  const local = LOCAL_DICT[key];
-  const sub = sel && sel.value !== "all" ? sel.value : (local ? local.sub : "general");
-
-  if (local) {
-    renderDictionaryOutput(word, sub, local.en, local.ur, local.sd, "Source: Built-in Board Dictionary");
-  } else {
-    renderDictionaryOutput(word, sub, "Searching online...", "تلاش جاری ہے...", "ڳولا جاري آهي...", isOnlineDataAvailable() ? "Checking network fallback..." : "Offline");
-  }
-
-  if (!isOnlineDataAvailable()) return;
+  const word = ((document.getElementById("dictInput")?.value) || "").trim() || "Photosynthesis";
   dictDebounceTimer = setTimeout(async () => {
-    let enMeaning = local ? local.en : "";
-    let urMeaning = local ? local.ur : "";
-    let sdMeaning = local ? local.sd : "";
-    const tasks = [];
-    if (!enMeaning) tasks.push(fetchEnglishDefinition(word).then((d) => { enMeaning = d; }).catch(() => {}));
-    if (!urMeaning) tasks.push(fetchTextTranslation(word, "ur").then((t) => { urMeaning = t; }).catch(() => {}));
-    if (!sdMeaning) tasks.push(fetchTextTranslation(word, "sd").then((t) => { sdMeaning = t; }).catch(() => {}));
-    await Promise.all(tasks);
-    renderDictionaryOutput(word, sub, enMeaning || "Not found", urMeaning || "دستیاب نہیں", sdMeaning || "موجود ناهي", "Source: Dictionary + Fallback");
-  }, 450);
+    const box = document.getElementById("dictResult");
+    if (!box) return;
+    box.innerHTML = `<div class="dict-row"><strong>Word:</strong> ${escapeHtml(word)}</div><div class="dict-row"><span class="meta">Searching...</span></div>`;
+    try {
+      const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
+      const data = res.ok ? await res.json() : null;
+      const def = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "Definition not found.";
+      box.innerHTML = `<div class="dict-row"><strong>Word:</strong> ${escapeHtml(word)}</div><div class="dict-row"><strong>English:</strong> ${escapeHtml(def)}</div>`;
+    } catch (e) {}
+  }, 350);
 }
 
 function searchOnYouTube() {
-  const input = document.getElementById("dictInput");
-  const q = encodeURIComponent((((input && input.value) || "").trim() || "Photosynthesis") + " lecture Pakistan board");
+  const q = encodeURIComponent(((document.getElementById("dictInput")?.value) || "Photosynthesis") + " lecture");
   window.open("https://www.youtube.com/results?search_query=" + q, "_blank", "noopener,noreferrer");
 }
 
-function playLecturePreview() {
-  openModalSheet("<h3>Lecture Preview</h3><p class='meta' style='margin-top:8px;'>Newton's 3rd Law of Motion — Sindh Board Class 11.</p>");
-}
-function openComments() {
-  openModalSheet("<h3>Lecture Notes</h3><p class='meta' style='margin-top:8px;'>186 study notes available for students.</p>");
-}
-function shareLecture() {
-  openModalSheet("<h3>Share Lecture</h3><p class='meta' style='margin-top:8px;'>IlmConnect - Platform • Founded by Sadoro</p>");
-}
-function openNotifications() {
-  openModalSheet("<h3>Notifications</h3><p class='meta' style='margin-top:8px;'>Class 6–12 &amp; Other feeds are up to date.</p>");
-}
+function playLecturePreview() { openModalSheet("<h3>Preview</h3><p class='meta'>Newton's 3rd Law of Motion — Sindh Board Class 11.</p>"); }
+function openComments() { openModalSheet("<h3>Notes</h3><p class='meta'>186 study notes available.</p>"); }
+function shareLecture() { openModalSheet("<h3>Share</h3><p class='meta'>IlmConnect - Platform • Founded by Sadoro</p>"); }
+function openNotifications() { openModalSheet("<h3>Notifications</h3><p class='meta'>Feed is up to date.</p>"); }
 
 function openModalSheet(html) {
   const sheet = document.getElementById("appModalSheet");
@@ -454,27 +652,22 @@ function closeModalSheet(e) {
   if (!e || e.target === sheet) sheet.style.display = "none";
 }
 
-window.saveAdminScope = saveAdminScope;
-window.switchTab = switchTab;
-window.filterFeed = filterFeed;
-window.toggleFollow = toggleFollow;
-window.toggleLike = toggleLike;
-window.toggleSave = toggleSave;
-window.checkMcq = checkMcq;
-window.toggleTeacherBuilder = toggleTeacherBuilder;
-window.addMcqQuestion = addMcqQuestion;
-window.createTeacherTest = createTeacherTest;
-window.publishTeacherLecture = publishTeacherLecture;
-window.updateBoardProfile = updateBoardProfile;
-window.updateDictionaryPreview = updateDictionaryPreview;
-window.searchOnYouTube = searchOnYouTube;
-window.playLecturePreview = playLecturePreview;
-window.openComments = openComments;
-window.shareLecture = shareLecture;
-window.openNotifications = openNotifications;
-window.openModalSheet = openModalSheet;
-window.closeModalSheet = closeModalSheet;
-window.redirectByRole = redirectByRole;
+window.signOutIlmConnect = async function () {
+  stopLiveCamera();
+  try { await supabase.auth.signOut(); } catch (e) {}
+  localStorage.removeItem(IC_STORAGE.session);
+  window.location.replace("login.html?switch=1");
+};
+
+Object.assign(window, {
+  saveAdminScope, switchTab, filterFeed, toggleFollow, toggleLike, toggleSave, checkMcq,
+  toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
+  followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
+  submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
+  saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
+  updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments,
+  shareLecture, openNotifications, openModalSheet, closeModalSheet
+});
 
 supabase.auth.onAuthStateChange((_event, session) => {
   if (!session) {
@@ -485,22 +678,21 @@ supabase.auth.onAuthStateChange((_event, session) => {
   verifySessionRoleFromSupabase();
 });
 
+window.addEventListener("online", updateNetStatus);
+window.addEventListener("offline", updateNetStatus);
+
 function initApp() {
   applyRolePermissions();
+  renderHomeFeedPosts();
   renderLecturesList();
+  renderTestsList();
   syncLecturesFromSupabase();
   verifySessionRoleFromSupabase();
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initApp);
-} else {
-  initApp();
-}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp);
+else initApp();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
-
