@@ -10,6 +10,18 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml" />
   <title>IlmConnect - Platform — Founded by Sadoro</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .reel-video { width: 100%; max-height: 440px; border-radius: 14px; background: #000; object-fit: cover; }
+    .reel-overlay-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+    .stat-box { background: #0c1724; border: 1px solid #1e354d; border-radius: 12px; padding: 10px 6px; }
+    .stat-box strong { display: block; font-size: 16px; color: #18d2b8; }
+    .stat-box span { font-size: 11px; color: #8ea5bc; }
+    .camera-box { background: #09131e; border: 1px solid #1e354d; border-radius: 14px; padding: 12px; margin-top: 10px; }
+    .profile-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .teacher-link-btn { background: none; border: none; color: #eef6ff; font: inherit; font-weight: 700; cursor: pointer; text-align: left; padding: 0; }
+    .teacher-link-btn:hover { color: #18d2b8; }
+  </style>
 </head>
 <body>
   <div class="app-shell" data-platform="ilmconnect-platform" data-founder="sadoro">
@@ -24,7 +36,7 @@
       <div class="header-actions">
         <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">🔍</button>
         <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">🔔</button>
-        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Founder Console">S</button>
+        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Profile">S</button>
       </div>
     </header>
 
@@ -37,28 +49,39 @@
         <h2 id="consoleHeading">Founder Console • Sadoro</h2>
         <p id="studentBoardBadge">Sindh Board • Class 11</p>
       </div>
-      <div class="streak-pill" id="sessionStatusPill">PWA Ready</div>
+      <div class="status-stack">
+        <div class="streak-pill" id="sessionStatusPill">PWA Ready</div>
+        <span class="online-text" id="netStatusText">Online</span>
+      </div>
     </section>
 
     <nav class="filter-pills" aria-label="Feed Filters">
-      <button type="button" class="pill active" onclick="filterFeed('all', this)">My Feed</button>
+      <button type="button" class="pill active" onclick="filterFeed('all', this)">All / My Feed</button>
       <button type="button" class="pill" onclick="filterFeed('biology', this)">Biology</button>
       <button type="button" class="pill" onclick="filterFeed('physics', this)">Physics</button>
+      <button type="button" class="pill" onclick="filterFeed('chemistry', this)">Chemistry</button>
+      <button type="button" class="pill" onclick="filterFeed('mdcat', this)">MDCAT</button>
+      <button type="button" class="pill" onclick="filterFeed('other', this)">Other</button>
       <button type="button" class="pill" onclick="switchTab('mcqs')">MCQs / Test</button>
       <button type="button" class="pill" onclick="switchTab('scholarships')">Scholarships</button>
     </nav>
 
+    <!-- HOME: TikTok-style continuous vertical feed -->
     <main id="view-home" class="app-view active" data-module="home">
+      <div id="dynamicFeedContainer"></div>
+
       <article class="card lecture-card" data-subject="physics">
         <div class="card-header">
           <div class="teacher-info">
             <div class="teacher-avatar">AR</div>
             <div>
-              <h3>Sir Ahmed Raza (M.Sc Physics) <span class="verified">Verified</span></h3>
+              <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('Sir Ahmed Raza')">
+                Sir Ahmed Raza (M.Sc Physics) <span class="verified">Verified</span>
+              </button>
               <span class="meta">Class 11 Physics • Approved Video Lecture</span>
             </div>
           </div>
-          <button type="button" class="follow-btn" onclick="toggleFollow(this)">+ Follow</button>
+          <button type="button" class="follow-btn" onclick="followTeacher('Sir Ahmed Raza', this)">+ Follow</button>
         </div>
 
         <div class="video-box">
@@ -77,12 +100,8 @@
         </div>
 
         <button type="button" class="download-cta" onclick="openLecturePdfInfo()">
-          📄 Download Lecture &amp; Notes PDF
+          ⬇ Download Lecture &amp; Notes PDF
         </button>
-
-        <p class="card-desc">
-          Complete lecture notes for students and educators on IlmConnect - Platform.
-        </p>
       </article>
 
       <article class="card mcq-card">
@@ -100,6 +119,7 @@
       </article>
     </main>
 
+    <!-- DICTIONARY -->
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
         <h3>Smart Dictionary (EN → Urdu → Sindhi)</h3>
@@ -130,6 +150,7 @@
       </div>
     </section>
 
+    <!-- MCQS & TESTS -->
     <section id="view-mcqs" class="app-view" data-module="mcqs">
       <div class="card mcq-card">
         <div class="mcq-top">Class 11 • Physics</div>
@@ -143,11 +164,16 @@
         </div>
       </div>
 
+      <div id="publishedTestsList" class="card">
+        <h3>Published Tests (Class 6–12, MDCAT, Other)</h3>
+        <div id="testsFeed" class="dict-result"><span class="meta">Loading tests...</span></div>
+      </div>
+
       <div class="card" data-role-upload="teacher-or-founder">
         <div class="card-header">
           <div>
             <h3>Teacher Test Builder</h3>
-            <span class="meta">Only Teacher / Sadoro (Founder) can create &amp; publish MCQs</span>
+            <span class="meta">Post MCQs for Class 6–12, MDCAT, or Other</span>
           </div>
           <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Create Test</button>
         </div>
@@ -158,11 +184,12 @@
               <input type="text" id="testTitle" placeholder="Enter test title" required />
             </div>
             <div class="form-group">
-              <label for="testClass">Class</label>
+              <label for="testClass">Category / Class</label>
               <select id="testClass" class="select-input">
                 <option>Class 6</option><option>Class 7</option><option>Class 8</option>
                 <option>Class 9</option><option>Class 10</option>
-                <option selected>Class 11</option><option>Class 12</option><option>Other</option>
+                <option selected>Class 11</option><option>Class 12</option>
+                <option>MDCAT</option><option>Other</option>
               </select>
             </div>
             <div class="form-group">
@@ -176,86 +203,130 @@
             <div class="form-group"><label for="correctAnswer">Correct Answer</label><input type="text" id="correctAnswer" /></div>
             <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question</button>
             <div id="questionList" class="dict-result"></div>
-            <button type="submit" class="download-cta">Save Test Draft</button>
+            <button type="submit" class="download-cta">Publish Test</button>
             <p id="testStatus" class="meta" style="color:#18d2b8;"></p>
           </form>
         </div>
       </div>
     </section>
 
+    <!-- LECTURES / VIDEO CAMERA POSTING -->
     <section id="view-lectures" class="app-view" data-module="lectures">
       <div class="card">
         <h3>Lectures, Videos &amp; PDFs</h3>
-        <div class="form-group">
-          <label for="lectureClass">Select Class</label>
-          <select id="lectureClass" class="select-input">
-            <option>All Classes</option><option>Class 6</option><option>Class 7</option>
-            <option>Class 8</option><option>Class 9</option><option>Class 10</option>
-            <option>Class 11</option><option>Class 12</option><option>Other</option>
-          </select>
-        </div>
+
         <div id="teacherUploadBox" class="profile-form" style="margin-top:10px;" data-role-upload="teacher-or-founder">
           <div class="form-group">
-            <label for="lectureTitle">Lecture / PDF Title</label>
-            <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Notes & Video" />
+            <label for="lectureTitle">Title</label>
+            <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Video Lecture or Notes" />
           </div>
           <div class="form-group">
-            <label for="lecturePdfFile">Upload PDF File (Optional)</label>
-            <input type="file" id="lecturePdfFile" accept="application/pdf,.pdf" />
+            <label for="lectureClass">Category / Class</label>
+            <select id="lectureClass" class="select-input">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option>Class 10</option>
+              <option selected>Class 11</option><option>Class 12</option>
+              <option>MDCAT</option><option>Other</option>
+            </select>
           </div>
           <div class="form-group">
-            <label for="lecturePdfUrl">PDF / Video Link</label>
-            <input type="text" id="lecturePdfUrl" placeholder="notes/chapter-4.pdf" />
+            <label for="lectureSubject">Subject</label>
+            <select id="lectureSubject" class="select-input">
+              <option value="biology">Biology</option>
+              <option value="physics" selected>Physics</option>
+              <option value="chemistry">Chemistry</option>
+              <option value="mdcat">MDCAT</option>
+              <option value="other">Other</option>
+            </select>
           </div>
-          <button type="button" class="download-cta" onclick="publishTeacherLecture()">
-            Publish Lecture / PDF (Teacher &amp; Founder Only)
+          <div class="form-group">
+            <label for="lecturePdfFile">Upload Video (.mp4) or PDF File</label>
+            <input type="file" id="lecturePdfFile" accept="video/*,application/pdf,.pdf" />
+          </div>
+
+          <div class="camera-box">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="follow-btn" onclick="openLiveCamera()">📷 Open Camera</button>
+              <button type="button" class="follow-btn" onclick="captureCameraVideo()">⏺ Record / Capture</button>
+              <button type="button" class="follow-btn" onclick="stopLiveCamera()">⏹ Stop</button>
+            </div>
+            <video id="cameraPreview" autoplay playsinline muted style="width:100%; display:none; margin-top:10px; border-radius:10px; background:#000;"></video>
+            <p id="cameraStatus" class="meta" style="margin-top:6px;">Camera ready (HTTPS permission required; fallback to file picker).</p>
+          </div>
+
+          <button type="button" class="download-cta" style="margin-top:12px;" onclick="publishTeacherLectureEnhanced()">
+            Post to Home Feed &amp; Profile
           </button>
           <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
         </div>
+
         <div id="lecturesList" class="dict-result"></div>
       </div>
     </section>
 
+    <!-- SCHOLARSHIPS -->
     <section id="view-scholarships" class="app-view" data-module="scholarships">
       <div class="card">
         <h3>Scholarships, Colleges &amp; Universities</h3>
         <p class="meta">Verified programs and admission directories.</p>
-        <div id="scholarshipsList" class="dict-result"></div>
+        <div id="scholarshipsList" class="dict-result">
+          <div class="dict-row"><strong>Sindh Endowment Scholarship</strong> <span class="meta">Intermediate &amp; BS</span></div>
+          <div class="dict-row"><strong>HEC / Ehsaas Need-Based</strong> <span class="meta">Public Universities</span></div>
+          <div class="dict-row"><strong>Pre-Medical / MDCAT Merit</strong> <span class="meta">Medical &amp; Nursing</span></div>
+        </div>
       </div>
     </section>
 
+    <!-- PROFILE (Teacher posts vs Clean Student Profile + Settings + Sign Out) -->
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
-        <h3>Founder &amp; Limited Admin Controls</h3>
-        <p class="meta"><strong>IlmConnect - Platform</strong> • Founded by <strong>Sadoro</strong></p>
-        <p id="activeAccountInfo" class="meta" style="margin-top:6px; color:#18d2b8;"></p>
-        <label class="meta" style="display:block; margin-top:10px;">Default Content View:</label>
-        <select id="boardSelect" class="select-input" onchange="updateBoardProfile()">
-          <option value="Sindh Board • Class 6">Sindh Board • Class 6</option>
-          <option value="Sindh Board • Class 7">Sindh Board • Class 7</option>
-          <option value="Sindh Board • Class 8">Sindh Board • Class 8</option>
-          <option value="Sindh Board • Class 9">Sindh Board • Class 9</option>
-          <option value="Sindh Board • Class 10">Sindh Board • Class 10</option>
-          <option value="Sindh Board • Class 11" selected>Sindh Board • Class 11</option>
-          <option value="Sindh Board • Class 12">Sindh Board • Class 12</option>
-          <option value="MDCAT Pre-Medical">MDCAT Pre-Medical Prep</option>
-          <option value="Other">Other</option>
-        </select>
-        <div id="founderPermissionPanel" style="margin-top:12px;">
-          <div class="form-group">
-            <label for="adminScopeSelect">Limited Admin Permission Scope (Founder Only)</label>
-            <select id="adminScopeSelect" class="select-input" onchange="saveAdminScope()">
-              <option value="approve_only">Approve Lectures Only (No Role/User Edit)</option>
-              <option value="content_only">Manage Lectures &amp; MCQs Only</option>
-              <option value="read_only">View Console Only</option>
-            </select>
+        <div class="profile-top-bar">
+          <div>
+            <h3 id="profileDisplayName">Profile</h3>
+            <p id="activeAccountInfo" class="meta" style="color:#18d2b8;"></p>
           </div>
-          <p id="permissionSummary" class="meta" style="color:#18d2b8;"></p>
+          <button type="button" class="icon-btn" onclick="toggleProfileSettings()" title="Settings">⚙️</button>
         </div>
 
-        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-          <a href="login.html?switch=1" class="follow-btn" style="text-decoration:none; display:inline-block;">Switch / Login Account</a>
-          <button type="button" class="follow-btn" onclick="signOutIlmConnect()">Sign Out</button>
+        <div class="stat-strip">
+          <div class="stat-box"><strong id="statFollowers">0</strong><span>Followers</span></div>
+          <div class="stat-box"><strong id="statFollowing">0</strong><span>Following</span></div>
+          <div class="stat-box"><strong id="statLikes">0</strong><span>Likes</span></div>
+          <div class="stat-box"><strong id="statNotes">0</strong><span>Notes</span></div>
+        </div>
+
+        <div id="profileSettingsPanel" style="display:none; margin-bottom:12px;" class="camera-box">
+          <div class="form-group">
+            <label for="profilePhoneInput">Contact / Phone</label>
+            <input type="text" id="profilePhoneInput" placeholder="+92..." />
+          </div>
+          <div class="form-group">
+            <label for="profilePhotoFile">Profile Picture</label>
+            <input type="file" id="profilePhotoFile" accept="image/*" onchange="saveProfilePhoto(this)" />
+          </div>
+          <div id="founderPermissionPanel" style="display:none;">
+            <label for="adminScopeSelect">Founder Control Scope</label>
+            <select id="adminScopeSelect" class="select-input" onchange="saveAdminScope()">
+              <option value="approve_only">Approve Lectures Only</option>
+              <option value="content_only">Manage Lectures &amp; MCQs</option>
+              <option value="read_only">View Only</option>
+            </select>
+            <p id="permissionSummary" class="meta" style="color:#18d2b8;"></p>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button type="button" class="follow-btn" onclick="saveProfileDetails()">Save Settings</button>
+            <button type="button" class="follow-btn" onclick="signOutIlmConnect()">Sign Out</button>
+          </div>
+        </div>
+
+        <div id="teacherProfileSection" data-role-upload="teacher-or-founder">
+          <h4>My Posted Videos &amp; PDFs</h4>
+          <div id="teacherProfileVideos" class="dict-result"></div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h4>Saved Videos &amp; Notes</h4>
+          <div id="savedItemsList" class="dict-result"></div>
         </div>
       </div>
 
@@ -277,12 +348,13 @@
       <button type="button" class="nav-item active" onclick="switchTab('home', this)">🏠<span>Home</span></button>
       <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">📖<span>Dictionary</span></button>
       <button type="button" class="nav-item" onclick="switchTab('mcqs', this)">📝<span>MCQs</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">🎥<span>Lectures</span></button>
+      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">🎥<span>Video</span></button>
       <button type="button" class="nav-item" onclick="switchTab('scholarships', this)">🎓<span>Scholarships</span></button>
       <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
     </nav>
 
-    <div class="login-strip">
+    <!-- Shown ONLY when logged out; hidden immediately after login -->
+    <div id="bottomLoginStrip" class="login-strip">
       <a href="login.html?switch=1" class="login-strip-btn">
         Login / Register (Student &amp; Teacher) →
       </a>
@@ -291,7 +363,7 @@
 
   <script>
     function openLecturePdfInfo() {
-      const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available for download once uploaded to notes/newtons-3rd-law.pdf. Founded by Sadoro.";
+      const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available once uploaded to notes/newtons-3rd-law.pdf.";
       if (typeof openModalSheet === "function") {
         openModalSheet("<h3>Lecture Notes Download</h3><p class='meta' style='margin-top:8px;'>" + msg + "</p>");
       } else {
@@ -300,57 +372,6 @@
     }
   </script>
   <script type="module" src="script.js"></script>
-  <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
-    const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-    function syncHeaderSessionUI() {
-      let session = null;
-      try {
-        session = JSON.parse(localStorage.getItem("ilmconnect_user_session") || "null");
-      } catch (e) {}
-
-      const heading = document.getElementById("consoleHeading");
-      const pill = document.getElementById("sessionStatusPill");
-      const info = document.getElementById("activeAccountInfo");
-
-      if (session && session.role === "founder") {
-        if (heading) heading.textContent = "Founder Console • Sadoro";
-        if (pill) pill.textContent = "Founder Active";
-        if (info) info.textContent = "Signed in as Founder (verified)";
-      } else if (session && session.role === "teacher") {
-        if (heading) heading.textContent = "Teacher Console";
-        if (pill) pill.textContent = "Teacher Active";
-        if (info) info.textContent = "Signed in as Teacher (verified)";
-      } else if (session) {
-        if (heading) heading.textContent = "Student Console";
-        if (pill) pill.textContent = "Signed In";
-        if (info) info.textContent = `Signed in (${session.displayName || "student"})`;
-      } else {
-        if (pill) pill.textContent = "Guest Mode";
-        if (info) info.textContent = "Not signed in — open Login / Register to sync session.";
-      }
-    }
-
-    window.signOutIlmConnect = async function () {
-      try {
-        await supabase.auth.signOut();
-      } catch (e) {}
-      try {
-        localStorage.removeItem("ilmconnect_user_session");
-      } catch (e) {}
-      window.location.replace("login.html?switch=1");
-    };
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", syncHeaderSessionUI);
-    } else {
-      syncHeaderSessionUI();
-    }
-  </script>
 </body>
 </html>
 
