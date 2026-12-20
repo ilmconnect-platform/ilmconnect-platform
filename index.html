@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,10 +34,10 @@
 
     <section class="greeting-card">
       <div>
-        <h2>Founder Console • Sadoro</h2>
+        <h2 id="consoleHeading">Founder Console • Sadoro</h2>
         <p id="studentBoardBadge">Sindh Board • Class 11</p>
       </div>
-      <div class="streak-pill">PWA Ready</div>
+      <div class="streak-pill" id="sessionStatusPill">PWA Ready</div>
     </section>
 
     <nav class="filter-pills" aria-label="Feed Filters">
@@ -229,6 +228,7 @@
       <div class="card">
         <h3>Founder &amp; Limited Admin Controls</h3>
         <p class="meta"><strong>IlmConnect - Platform</strong> • Founded by <strong>Sadoro</strong></p>
+        <p id="activeAccountInfo" class="meta" style="margin-top:6px; color:#18d2b8;"></p>
         <label class="meta" style="display:block; margin-top:10px;">Default Content View:</label>
         <select id="boardSelect" class="select-input" onchange="updateBoardProfile()">
           <option value="Sindh Board • Class 6">Sindh Board • Class 6</option>
@@ -251,6 +251,11 @@
             </select>
           </div>
           <p id="permissionSummary" class="meta" style="color:#18d2b8;"></p>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="login.html" class="follow-btn" style="text-decoration:none; display:inline-block;">Switch / Login Account</a>
+          <button type="button" class="follow-btn" onclick="signOutIlmConnect()">Sign Out</button>
         </div>
       </div>
 
@@ -295,6 +300,53 @@
     }
   </script>
   <script type="module" src="script.js"></script>
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    function syncHeaderSessionUI() {
+      let session = null;
+      try {
+        session = JSON.parse(localStorage.getItem("ilmconnect_user_session") || "null");
+      } catch (e) {}
+
+      const heading = document.getElementById("consoleHeading");
+      const pill = document.getElementById("sessionStatusPill");
+      const info = document.getElementById("activeAccountInfo");
+
+      if (session && session.role === "founder") {
+        if (heading) heading.textContent = "Founder Console • Sadoro";
+        if (pill) pill.textContent = "Founder Active";
+        if (info) info.textContent = `Signed in as Founder (${session.account || "verified"})`;
+      } else if (session && session.role === "teacher") {
+        if (heading) heading.textContent = "Teacher Console";
+        if (pill) pill.textContent = "Teacher Active";
+        if (info) info.textContent = `Signed in as Teacher (${session.account || "verified"})`;
+      } else if (session) {
+        if (heading) heading.textContent = "Student Console";
+        if (pill) pill.textContent = "Signed In";
+        if (info) info.textContent = `Signed in (${session.account || "student"})`;
+      } else {
+        if (pill) pill.textContent = "Guest Mode";
+        if (info) info.textContent = "Not signed in — open Login / Register to sync session.";
+      }
+    }
+
+    window.signOutIlmConnect = async function () {
+      try {
+        await supabase.auth.signOut();
+      } catch (e) {}
+      try {
+        localStorage.removeItem("ilmconnect_user_session");
+      } catch (e) {}
+      window.location.href = "login.html";
+    };
+
+    document.addEventListener("DOMContentLoaded", syncHeaderSessionUI);
+  </script>
 </body>
 </html>
 
