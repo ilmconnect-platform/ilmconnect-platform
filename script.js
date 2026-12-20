@@ -24,6 +24,7 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
 let activeSubjectFilter = "all";
+let uploadProgressTimer = null;
 
 function isOnlineDataAvailable() {
   return typeof navigator !== "undefined" ? navigator.onLine : true;
@@ -59,6 +60,36 @@ function getSession() {
 function getRole() {
   const s = getSession();
   return (s && s.role) || "student";
+}
+
+function setUploadLoader(active, label = "", percent = 0) {
+  const box = document.getElementById("uploadLoaderBox");
+  const lbl = document.getElementById("uploadLoaderLabel");
+  const pct = document.getElementById("uploadLoaderPercent");
+  const fill = document.getElementById("uploadProgressFill");
+  const btn = document.getElementById("postLectureMainBtn");
+
+  if (box) box.classList.toggle("active", Boolean(active));
+  if (lbl && label) lbl.textContent = label;
+  if (pct) pct.textContent = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
+  if (fill) fill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+  if (btn) btn.disabled = Boolean(active);
+}
+
+function startSimulatedProgress(mediaType) {
+  clearInterval(uploadProgressTimer);
+  let p = 8;
+  setUploadLoader(true, mediaType === "pdf" ? "Uploading PDF..." : "Uploading video (TikTok mode)...", p);
+  uploadProgressTimer = setInterval(() => {
+    p = p < 88 ? p + Math.random() * 11 : 88;
+    setUploadLoader(true, mediaType === "pdf" ? "Uploading PDF..." : "Uploading video (TikTok mode)...", p);
+  }, 260);
+}
+
+function finishSimulatedProgress(mediaType) {
+  clearInterval(uploadProgressTimer);
+  setUploadLoader(true, mediaType === "pdf" ? "PDF ready!" : "Video ready!", 100);
+  setTimeout(() => setUploadLoader(false, "", 0), 900);
 }
 
 async function fetchProfileRole(userId, fallbackRole) {
@@ -120,7 +151,6 @@ function applyRolePermissions() {
   const session = getSession();
   const canUpload = role === "teacher" || role === "founder";
 
-  // Hide bottom login strip once logged in
   const strip = document.getElementById("bottomLoginStrip");
   if (strip) strip.style.display = session?.userId ? "none" : "block";
 
@@ -204,7 +234,7 @@ function saveAdminScope() {
   localStorage.setItem(IC_STORAGE.adminScope, document.getElementById("adminScopeSelect").value);
 }
 
-// Camera controls for video tab
+// Live camera for Video tab only
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
@@ -217,7 +247,7 @@ async function openLiveCamera() {
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
   } catch (e) {
-    if (status) status.textContent = "Camera blocked/unavailable — use file picker above.";
+    if (status) status.textContent = "Camera blocked/unavailable — use video gallery picker above.";
   }
 }
 
@@ -264,30 +294,49 @@ async function publishTeacherLectureEnhanced() {
     return;
   }
 
-  const title = (document.getElementById("lectureTitle")?.value || "").trim();
+  const mode = window.currentLectureMediaMode === "pdf" ? "pdf" : "video";
+  const videoInputFile = document.getElementById("videoOnlyInput")?.files?.[0] || null;
+  const pdfInputFile = document.getElementById("pdfOnlyInput")?.files?.[0] || null;
+  const fallbackInputFile = document.getElementById("lecturePdfFile")?.files?.[0] || null;
+
+  const file = mode === "pdf"
+    ? (pdfInputFile || fallbackInputFile)
+    : (recordedVideoFile || videoInputFile || fallbackInputFile);
+
+  const status = document.getElementById("lectureUploadStatus");
+  let title = (document.getElementById("lectureTitle")?.value || "").trim();
+  if (!title && file) {
+    title = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+  }
+
   const cls = document.getElementById("lectureClass")?.value || "Class 11";
   const subject = (document.getElementById("lectureSubject")?.value || "physics").toLowerCase();
-  const file = recordedVideoFile || document.getElementById("lecturePdfFile")?.files?.[0];
-  const status = document.getElementById("lectureUploadStatus");
 
   if (!title || !file) {
-    if (status) status.textContent = "Enter title and select/record a video or PDF.";
+    if (status) {
+      status.textContent = mode === "pdf"
+        ? "Enter title and select a PDF file."
+        : "Enter title and select/record a video.";
+    }
     return;
   }
 
-  const session = getSession();
-  const teacherName = session?.displayName || (role === "founder" ? "Sadoro (Founder)" : "Teacher");
-  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  const isPdf = mode === "pdf" || file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const mediaType = isPdf ? "pdf" : "video";
   const bucket = isPdf ? "lecture-pdfs" : "lecture-videos";
+
+  const session = getSession();
+  const teacherName = session?.displayName || (role === "founder" ? "Sadoro (Founder)" : "Teacher");
+
+  startSimulatedProgress(mediaType);
 
   let mediaUrl = URL.createObjectURL(file);
   if (isOnlineDataAvailable()) {
     try {
-      if (status) status.textContent = "Uploading to Supabase...";
+      if (status) status.textContent = `Uploading to ${bucket}...`;
       mediaUrl = await uploadMediaToSupabase(file, bucket, cls.replace(/\s+/g, "_"));
     } catch (e) {
-      if (status) status.textContent = "Local preview ready (check Supabase bucket policy).";
+      if (status) status.textContent = `Storage error (${e.message || "check policy"}) — local preview shown.`;
     }
   }
 
@@ -326,10 +375,21 @@ async function publishTeacherLectureEnhanced() {
 
   recordedVideoFile = null;
   stopLiveCamera();
+
+  const titleEl = document.getElementById("lectureTitle");
+  const vidEl = document.getElementById("videoOnlyInput");
+  const pdfEl = document.getElementById("pdfOnlyInput");
+  const hidEl = document.getElementById("lecturePdfFile");
+  if (titleEl) titleEl.value = "";
+  if (vidEl) vidEl.value = "";
+  if (pdfEl) pdfEl.value = "";
+  if (hidEl) hidEl.value = "";
+
+  finishSimulatedProgress(mediaType);
   renderHomeFeedPosts(activeSubjectFilter);
   renderLecturesList();
   renderTeacherProfileVideos();
-  if (status) status.textContent = "Posted to Home Feed & Profile.";
+  if (status) status.textContent = `${mediaType.toUpperCase()} posted to Home Feed & Profile.`;
 }
 
 function renderHomeFeedPosts(subject = "all") {
@@ -346,7 +406,6 @@ function renderHomeFeedPosts(subject = "all") {
     posts = posts.filter((p) => (p.subject || "other") === subject);
   }
 
-  // Followed teachers appear first
   posts.sort((a, b) => {
     const af = followed.has(a.teacherName) ? 1 : 0;
     const bf = followed.has(b.teacherName) ? 1 : 0;
@@ -360,7 +419,7 @@ function renderHomeFeedPosts(subject = "all") {
     const isSaved = savedIds.has(p.id);
     const mediaHtml =
       p.mediaType === "pdf"
-        ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)}</div>`
+        ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)} <a href="${escapeHtml(p.mediaUrl)}" target="_blank" rel="noopener" style="margin-left:8px;color:#18d2b8;">Open PDF</a></div>`
         : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" controls playsinline preload="metadata"></video>`;
 
     return `
@@ -397,10 +456,14 @@ function renderHomeFeedPosts(subject = "all") {
 function followTeacher(teacherName, btn) {
   const list = getJson(IC_STORAGE.following, []);
   const idx = list.indexOf(teacherName);
+  const nowFollowing = idx < 0;
   if (idx >= 0) list.splice(idx, 1);
   else list.unshift(teacherName);
   setJson(IC_STORAGE.following, list);
-  if (btn) btn.textContent = idx >= 0 ? "+ Follow" : "Following";
+  if (btn) {
+    btn.classList.toggle("following", nowFollowing);
+    btn.textContent = nowFollowing ? "Following" : "+ Follow";
+  }
   renderHomeFeedPosts(activeSubjectFilter);
   renderProfileStats();
 }
@@ -517,7 +580,7 @@ function renderLecturesList() {
   if (!box) return;
   const items = getJson(IC_STORAGE.lectures, []);
   box.innerHTML = items.length
-    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)}</span></div>`).join("")
+    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</span></div>`).join("")
     : `<div class="meta">No lectures uploaded yet.</div>`;
 }
 
@@ -526,7 +589,15 @@ function renderTestsList() {
   if (!box) return;
   const tests = getJson(IC_STORAGE.tests, []);
   box.innerHTML = tests.length
-    ? tests.map((t) => `<div class="dict-row"><strong>${escapeHtml(t.title)}</strong> <span class="meta">(${escapeHtml(t.cls)} • ${(t.questions || []).length} Qs)</span></div>`).join("")
+    ? tests.map((t) => {
+        const qs = (t.questions || []).map((q, i) => `
+          <div style="margin-top:6px;">
+            <div><strong>Q${i + 1}.</strong> ${escapeHtml(q.q)}</div>
+            <small class="meta">A) ${escapeHtml(q.a || "")} | B) ${escapeHtml(q.b || "")} | C) ${escapeHtml(q.c || "")} | D) ${escapeHtml(q.d || "")} — Ans: ${escapeHtml(q.ans || "-")}</small>
+          </div>
+        `).join("");
+        return `<div class="dict-row" style="display:block;"><strong>${escapeHtml(t.title)}</strong> <span class="meta">(${escapeHtml(t.cls)} • ${(t.questions || []).length} Qs)</span>${qs}</div>`;
+      }).join("")
     : `<div class="meta">No custom tests published yet.</div>`;
 }
 
@@ -548,7 +619,10 @@ function filterFeed(subject, pillEl) {
   renderHomeFeedPosts(subject);
 }
 
-function toggleFollow(btn) { const f = btn.classList.toggle("following"); btn.textContent = f ? "Following" : "+ Follow"; }
+function toggleFollow(btn) {
+  const f = btn.classList.toggle("following");
+  btn.textContent = f ? "Following" : "+ Follow";
+}
 function toggleLike(btn) { btn.classList.toggle("liked"); }
 function toggleSave(btn) { const s = btn.classList.toggle("saved"); btn.textContent = s ? "✓ Saved" : "🔖 Save"; }
 function checkMcq(btn, ok) {
@@ -566,11 +640,19 @@ function toggleTeacherBuilder() {
 
 function addMcqQuestion() {
   const q = (document.getElementById("questionText")?.value || "").trim();
+  const a = (document.getElementById("optionA")?.value || "").trim();
+  const b = (document.getElementById("optionB")?.value || "").trim();
+  const c = (document.getElementById("optionC")?.value || "").trim();
+  const d = (document.getElementById("optionD")?.value || "").trim();
   const ans = (document.getElementById("correctAnswer")?.value || "").trim().toUpperCase();
   if (!q) return;
-  draftQuestions.push({ q, ans });
+  draftQuestions.push({ q, a, b, c, d, ans });
   const list = document.getElementById("questionList");
-  if (list) list.innerHTML = draftQuestions.map((x, i) => `<div class="dict-row">Q${i + 1}. ${escapeHtml(x.q)} (${escapeHtml(x.ans || "-")})</div>`).join("");
+  if (list) {
+    list.innerHTML = draftQuestions.map((x, i) => `
+      <div class="dict-row">Q${i + 1}. ${escapeHtml(x.q)} (A:${escapeHtml(x.a)} B:${escapeHtml(x.b)} C:${escapeHtml(x.c)} D:${escapeHtml(x.d)} • Ans:${escapeHtml(x.ans || "-")})</div>
+    `).join("");
+  }
 }
 
 async function createTeacherTest(e) {
@@ -582,6 +664,8 @@ async function createTeacherTest(e) {
   tests.unshift({ title, cls, questions: draftQuestions, createdAt: new Date().toISOString() });
   setJson(IC_STORAGE.tests, tests);
   draftQuestions = [];
+  const qList = document.getElementById("questionList");
+  if (qList) qList.innerHTML = "";
   renderTestsList();
   const st = document.getElementById("testStatus");
   if (st) st.textContent = `Published test: ${title} (${cls})`;
