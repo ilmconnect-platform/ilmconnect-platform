@@ -254,7 +254,7 @@
         </div>
 
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-          <a href="login.html" class="follow-btn" style="text-decoration:none; display:inline-block;">Switch / Login Account</a>
+          <a href="login.html?switch=1" class="follow-btn" style="text-decoration:none; display:inline-block;">Switch / Login Account</a>
           <button type="button" class="follow-btn" onclick="signOutIlmConnect()">Sign Out</button>
         </div>
       </div>
@@ -283,7 +283,7 @@
     </nav>
 
     <div class="login-strip">
-      <a href="login.html" class="login-strip-btn">
+      <a href="login.html?switch=1" class="login-strip-btn">
         Login / Register (Student &amp; Teacher) →
       </a>
     </div>
@@ -320,15 +320,15 @@
       if (session && session.role === "founder") {
         if (heading) heading.textContent = "Founder Console • Sadoro";
         if (pill) pill.textContent = "Founder Active";
-        if (info) info.textContent = `Signed in as Founder (${session.account || "verified"})`;
+        if (info) info.textContent = "Signed in as Founder (verified)";
       } else if (session && session.role === "teacher") {
         if (heading) heading.textContent = "Teacher Console";
         if (pill) pill.textContent = "Teacher Active";
-        if (info) info.textContent = `Signed in as Teacher (${session.account || "verified"})`;
+        if (info) info.textContent = "Signed in as Teacher (verified)";
       } else if (session) {
         if (heading) heading.textContent = "Student Console";
         if (pill) pill.textContent = "Signed In";
-        if (info) info.textContent = `Signed in (${session.account || "student"})`;
+        if (info) info.textContent = `Signed in (${session.displayName || "student"})`;
       } else {
         if (pill) pill.textContent = "Guest Mode";
         if (info) info.textContent = "Not signed in — open Login / Register to sync session.";
@@ -342,10 +342,14 @@
       try {
         localStorage.removeItem("ilmconnect_user_session");
       } catch (e) {}
-      window.location.href = "login.html";
+      window.location.replace("login.html?switch=1");
     };
 
-    document.addEventListener("DOMContentLoaded", syncHeaderSessionUI);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", syncHeaderSessionUI);
+    } else {
+      syncHeaderSessionUI();
+    }
   </script>
 </body>
 </html>
