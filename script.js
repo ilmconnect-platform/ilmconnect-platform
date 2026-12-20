@@ -14,7 +14,31 @@ const IC_STORAGE = {
   following: "ilmconnect_followed_teachers",
   likes: "ilmconnect_user_likes",
   notes: "ilmconnect_post_notes",
-  profileMeta: "ilmconnect_profile_meta"
+  profileMeta: "ilmconnect_profile_meta",
+  staticLikes: "ilmconnect_static_likes_count"
+};
+
+const LOCAL_UR_SD_DICT = {
+  nice: {
+    ur: "اچھا، خوشگوار، عمدہ، بہترین",
+    sd: "سٺو، بهترين، سهڻو، عمدو"
+  },
+  photosynthesis: {
+    ur: "وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں",
+    sd: "اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا"
+  },
+  inertia: {
+    ur: "کسی جسم کا اپنی حالت میں تبدیلی کے خلاف روک تھام کا رجحان",
+    sd: "ڪنهن جسم جو پنهنجي حالت ۾ تبديليءَ خلاف لاڙو"
+  },
+  atom: {
+    ur: "مادے کی سب سے چھوٹی اکائی",
+    sd: "مادي جي ننڍي ۾ ننڍي اڪائي"
+  },
+  mitosis: {
+    ur: "خلیے کی تقسیم کا وہ عمل جس سے دو یکساں خلیے بنتے ہیں",
+    sd: "سيل جي ورهاست جو اهو عمل جنهن مان ٻه هڪجهڙا سيل ٺهن ٿا"
+  }
 };
 
 let draftQuestions = [];
@@ -440,7 +464,7 @@ function renderHomeFeedPosts(subject = "all") {
         </div>
         <div class="video-box">${mediaHtml}</div>
         <div class="action-row">
-          <button type="button" class="act-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>${p.likes || 0}</span> Likes</button>
+          <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>${p.likes || 0}</span> Likes</button>
           <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')">💬 <span>${p.notesCount || 0}</span> Notes</button>
           <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
           <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
@@ -545,12 +569,13 @@ function openTeacherProfileModal(teacherName) {
 function renderProfileStats() {
   const posts = getJson(IC_STORAGE.lectures, []);
   const following = getJson(IC_STORAGE.following, []);
-  const totalLikes = posts.reduce((s, p) => s + (p.likes || 0), 0);
+  const postLikes = posts.reduce((s, p) => s + (p.likes || 0), 0);
+  const staticLikes = Number(localStorage.getItem(IC_STORAGE.staticLikes) || 0) || 0;
   const totalNotes = posts.reduce((s, p) => s + (p.notesCount || 0), 0);
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt("statFollowers", posts.length ? posts.length * 12 : 0);
   setTxt("statFollowing", following.length);
-  setTxt("statLikes", totalLikes);
+  setTxt("statLikes", postLikes + staticLikes);
   setTxt("statNotes", totalNotes);
 }
 
@@ -623,7 +648,15 @@ function toggleFollow(btn) {
   const f = btn.classList.toggle("following");
   btn.textContent = f ? "Following" : "+ Follow";
 }
-function toggleLike(btn) { btn.classList.toggle("liked"); }
+
+function toggleLike(btn) {
+  const isLiked = btn.classList.toggle("liked");
+  const current = Number(localStorage.getItem(IC_STORAGE.staticLikes) || 0) || 0;
+  const next = Math.max(0, current + (isLiked ? 1 : -1));
+  localStorage.setItem(IC_STORAGE.staticLikes, String(next));
+  renderProfileStats();
+}
+
 function toggleSave(btn) { const s = btn.classList.toggle("saved"); btn.textContent = s ? "✓ Saved" : "🔖 Save"; }
 function checkMcq(btn, ok) {
   const p = btn.closest(".mcq-options");
@@ -696,20 +729,49 @@ async function syncLecturesFromSupabase() {
   } catch (e) {}
 }
 
+async function translateWordToLang(word, lang) {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const translated = data?.responseData?.translatedText;
+    if (translated && !/MYMEMORY WARNING|INVALID LANGUAGE|QUERY LENGTH LIMIT/i.test(translated)) {
+      return translated.trim();
+    }
+  } catch (e) {}
+  return null;
+}
+
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
-  const word = ((document.getElementById("dictInput")?.value) || "").trim() || "Photosynthesis";
+  const rawWord = ((document.getElementById("dictInput")?.value) || "").trim() || "Nice";
+  const key = rawWord.toLowerCase();
+  const local = LOCAL_UR_SD_DICT[key];
+
   dictDebounceTimer = setTimeout(async () => {
     const box = document.getElementById("dictResult");
     if (!box) return;
-    box.innerHTML = `<div class="dict-row"><strong>Word:</strong> ${escapeHtml(word)}</div><div class="dict-row"><span class="meta">Searching...</span></div>`;
-    try {
-      const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
-      const data = res.ok ? await res.json() : null;
-      const def = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "Definition not found.";
-      box.innerHTML = `<div class="dict-row"><strong>Word:</strong> ${escapeHtml(word)}</div><div class="dict-row"><strong>English:</strong> ${escapeHtml(def)}</div>`;
-    } catch (e) {}
-  }, 350);
+
+    box.innerHTML = `
+      <div class="dict-row"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(local?.ur || "تلاش جاری ہے...")}</span></div>
+      <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
+    `;
+
+    const [urApi, sdApi] = await Promise.all([
+      translateWordToLang(rawWord, "ur"),
+      translateWordToLang(rawWord, "sd")
+    ]);
+
+    const urText = urApi || local?.ur || `${rawWord} کا اردو معنی دستیاب نہیں ہے۔`;
+    const sdText = sdApi || local?.sd || `${rawWord} جي سنڌي معنا دستياب ناهي.`;
+
+    box.innerHTML = `
+      <div class="dict-row"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(urText)}</span></div>
+      <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(sdText)}</span></div>
+    `;
+  }, 300);
 }
 
 function searchOnYouTube() {
