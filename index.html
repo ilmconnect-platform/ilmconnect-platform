@@ -21,6 +21,96 @@
     .profile-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .teacher-link-btn { background: none; border: none; color: #eef6ff; font: inherit; font-weight: 700; cursor: pointer; text-align: left; padding: 0; }
     .teacher-link-btn:hover { color: #18d2b8; }
+
+    /* TikTok-style vertical snap scrolling on Home Feed */
+    #view-home {
+      scroll-snap-type: y mandatory;
+      overflow-y: auto;
+      max-height: 76vh;
+      padding-bottom: 16px;
+    }
+    #view-home .lecture-card {
+      scroll-snap-align: start;
+    }
+
+    /* Follow Button: White before follow -> Blue after following */
+    .follow-btn {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+    .follow-btn.following,
+    .follow-btn.active,
+    .follow-btn.is-following {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+
+    /* Separate Video vs PDF Tabs */
+    .media-switch-tabs { display: flex; gap: 8px; margin: 10px 0 12px; }
+    .media-switch-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #1e354d;
+      background: #09131e;
+      color: #cbd5e1;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .media-switch-btn.active {
+      background: #18d2b8;
+      color: #04131a;
+      border-color: #18d2b8;
+    }
+
+    /* TikTok-style Video & PDF Upload Loader */
+    .upload-loader-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #09131e;
+      border: 1px solid #1e354d;
+    }
+    .upload-loader-box.active { display: block; }
+    .upload-loader-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: #eef6ff;
+      margin-bottom: 8px;
+    }
+    .tiktok-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #18d2b8;
+      border-right-color: #2563eb;
+      animation: icSpin 0.8s linear infinite;
+      display: inline-block;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #132538;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #18d2b8, #2563eb);
+      transition: width 0.25s ease;
+    }
+    @keyframes icSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -81,7 +171,7 @@
               <span class="meta">Class 11 Physics • Approved Video Lecture</span>
             </div>
           </div>
-          <button type="button" class="follow-btn" onclick="followTeacher('Sir Ahmed Raza', this)">+ Follow</button>
+          <button type="button" class="follow-btn" onclick="handleFollowClick('Sir Ahmed Raza', this)">+ Follow</button>
         </div>
 
         <div class="video-box">
@@ -172,16 +262,16 @@
       <div class="card" data-role-upload="teacher-or-founder">
         <div class="card-header">
           <div>
-            <h3>Teacher Test Builder</h3>
-            <span class="meta">Post MCQs for Class 6–12, MDCAT, or Other</span>
+            <h3>Teacher Topic-Wise MCQs Builder</h3>
+            <span class="meta">Write topic &amp; questions below for Class 6–12, MDCAT, or Other</span>
           </div>
-          <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Create Test</button>
+          <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Hide / Show</button>
         </div>
-        <div id="teacherBuilderPanel" style="display:none; margin-top:10px;">
+        <div id="teacherBuilderPanel" style="display:block; margin-top:10px;">
           <form id="testForm" onsubmit="createTeacherTest(event)" class="profile-form">
             <div class="form-group">
-              <label for="testTitle">Test Title</label>
-              <input type="text" id="testTitle" placeholder="Enter test title" required />
+              <label for="testTitle">Topic / Test Title</label>
+              <input type="text" id="testTitle" placeholder="e.g. Chapter 3: Laws of Motion MCQs" required />
             </div>
             <div class="form-group">
               <label for="testClass">Category / Class</label>
@@ -196,30 +286,40 @@
               <label for="questionText">Question</label>
               <textarea id="questionText" rows="2" placeholder="Enter MCQ question"></textarea>
             </div>
-            <div class="form-group"><label for="optionA">Option A</label><input type="text" id="optionA" /></div>
-            <div class="form-group"><label for="optionB">Option B</label><input type="text" id="optionB" /></div>
-            <div class="form-group"><label for="optionC">Option C</label><input type="text" id="optionC" /></div>
-            <div class="form-group"><label for="optionD">Option D</label><input type="text" id="optionD" /></div>
-            <div class="form-group"><label for="correctAnswer">Correct Answer</label><input type="text" id="correctAnswer" /></div>
-            <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question</button>
-            <div id="questionList" class="dict-result"></div>
-            <button type="submit" class="download-cta">Publish Test</button>
+            <div class="form-group"><label for="optionA">Option A</label><input type="text" id="optionA" placeholder="Option A" /></div>
+            <div class="form-group"><label for="optionB">Option B</label><input type="text" id="optionB" placeholder="Option B" /></div>
+            <div class="form-group"><label for="optionC">Option C</label><input type="text" id="optionC" placeholder="Option C" /></div>
+            <div class="form-group"><label for="optionD">Option D</label><input type="text" id="optionD" placeholder="Option D" /></div>
+            <div class="form-group"><label for="correctAnswer">Correct Answer (A / B / C / D or exact text)</label><input type="text" id="correctAnswer" placeholder="e.g. B" /></div>
+            <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question to List</button>
+            <div id="questionList" class="dict-result" style="margin-top:8px;"></div>
+            <button type="submit" class="download-cta" style="margin-top:10px;">Publish Topic MCQs</button>
             <p id="testStatus" class="meta" style="color:#18d2b8;"></p>
           </form>
         </div>
       </div>
     </section>
 
-    <!-- LECTURES / VIDEO CAMERA POSTING -->
+    <!-- LECTURES: SEPARATED VIDEO SECTION VS PDF SECTION -->
     <section id="view-lectures" class="app-view" data-module="lectures">
       <div class="card">
         <h3>Lectures, Videos &amp; PDFs</h3>
 
         <div id="teacherUploadBox" class="profile-form" style="margin-top:10px;" data-role-upload="teacher-or-founder">
-          <div class="form-group">
-            <label for="lectureTitle">Title</label>
-            <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Video Lecture or Notes" />
+          <div class="media-switch-tabs" role="tablist">
+            <button type="button" id="tabVideoMode" class="media-switch-btn active" onclick="switchLectureMediaMode('video')">
+              🎥 Video Lecture
+            </button>
+            <button type="button" id="tabPdfMode" class="media-switch-btn" onclick="switchLectureMediaMode('pdf')">
+              📄 PDF Book / Notes
+            </button>
           </div>
+
+          <div class="form-group">
+            <label for="lectureTitle" id="lectureTitleLabel">Video Title (Required)</label>
+            <input type="text" id="lectureTitle" placeholder="e.g. Chapter 4 Video Lecture" required />
+          </div>
+
           <div class="form-group">
             <label for="lectureClass">Category / Class</label>
             <select id="lectureClass" class="select-input">
@@ -229,6 +329,7 @@
               <option>MDCAT</option><option>Other</option>
             </select>
           </div>
+
           <div class="form-group">
             <label for="lectureSubject">Subject</label>
             <select id="lectureSubject" class="select-input">
@@ -239,24 +340,54 @@
               <option value="other">Other</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="lecturePdfFile">Upload Video (.mp4) or PDF File</label>
-            <input type="file" id="lecturePdfFile" accept="video/*,application/pdf,.pdf" />
-          </div>
 
-          <div class="camera-box">
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="follow-btn" onclick="openLiveCamera()">📷 Open Camera</button>
-              <button type="button" class="follow-btn" onclick="captureCameraVideo()">⏺ Record / Capture</button>
-              <button type="button" class="follow-btn" onclick="stopLiveCamera()">⏹ Stop</button>
+          <input type="file" id="lecturePdfFile" accept="video/mp4,video/*" style="display:none;" />
+
+          <!-- 1. VIDEO ONLY PANEL -->
+          <div id="videoOnlyPanel">
+            <div class="form-group">
+              <label for="videoOnlyInput">Select Video from Gallery (.mp4)</label>
+              <input type="file" id="videoOnlyInput" accept="video/mp4,video/*" onchange="syncMediaFileInput(this, 'video')" />
             </div>
-            <video id="cameraPreview" autoplay playsinline muted style="width:100%; display:none; margin-top:10px; border-radius:10px; background:#000;"></video>
-            <p id="cameraStatus" class="meta" style="margin-top:6px;">Camera ready (HTTPS permission required; fallback to file picker).</p>
+
+            <div class="camera-box">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="follow-btn" onclick="openLiveCamera()">📷 Open Camera</button>
+                <button type="button" class="follow-btn" onclick="captureCameraVideo()">⏺ Record / Capture</button>
+                <button type="button" class="follow-btn" onclick="stopLiveCamera()">⏹ Stop</button>
+              </div>
+              <video id="cameraPreview" autoplay playsinline muted style="width:100%; display:none; margin-top:10px; border-radius:10px; background:#000;"></video>
+              <p id="cameraStatus" class="meta" style="margin-top:6px;">Camera ready for live video recording, or choose a video from gallery above.</p>
+            </div>
           </div>
 
-          <button type="button" class="download-cta" style="margin-top:12px;" onclick="publishTeacherLectureEnhanced()">
-            Post to Home Feed &amp; Profile
+          <!-- 2. PDF ONLY PANEL -->
+          <div id="pdfOnlyPanel" style="display:none;">
+            <div class="form-group">
+              <label for="pdfOnlyInput">Select PDF from Phone / Gallery (.pdf)</label>
+              <input type="file" id="pdfOnlyInput" accept="application/pdf,.pdf" onchange="syncMediaFileInput(this, 'pdf')" />
+              <p class="meta" style="margin-top:6px;">Opens your phone's PDF &amp; document gallery directly (no camera).</p>
+            </div>
+          </div>
+
+          <button type="button" id="postLectureMainBtn" class="download-cta" style="margin-top:12px;" onclick="submitSeparatedLecture()">
+            Post Video to Home Feed &amp; Profile
           </button>
+
+          <!-- TikTok-style loading box for Video & PDF -->
+          <div id="uploadLoaderBox" class="upload-loader-box" aria-live="polite">
+            <div class="upload-loader-head">
+              <span id="uploadLoaderLabel">Uploading video...</span>
+              <span style="display:flex;align-items:center;gap:8px;">
+                <span id="uploadLoaderPercent">0%</span>
+                <span class="tiktok-spinner"></span>
+              </span>
+            </div>
+            <div class="progress-track">
+              <div id="uploadProgressFill" class="progress-fill"></div>
+            </div>
+          </div>
+
           <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
         </div>
 
@@ -277,7 +408,7 @@
       </div>
     </section>
 
-    <!-- PROFILE (Teacher posts vs Clean Student Profile + Settings + Sign Out) -->
+    <!-- PROFILE -->
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
         <div class="profile-top-bar">
@@ -353,7 +484,6 @@
       <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
     </nav>
 
-    <!-- Shown ONLY when logged out; hidden immediately after login -->
     <div id="bottomLoginStrip" class="login-strip">
       <a href="login.html?switch=1" class="login-strip-btn">
         Login / Register (Student &amp; Teacher) →
@@ -362,6 +492,84 @@
   </div>
 
   <script>
+    window.currentLectureMediaMode = "video";
+
+    function switchLectureMediaMode(mode) {
+      window.currentLectureMediaMode = mode;
+      const isVideo = mode === "video";
+
+      document.getElementById("tabVideoMode").classList.toggle("active", isVideo);
+      document.getElementById("tabPdfMode").classList.toggle("active", !isVideo);
+      document.getElementById("videoOnlyPanel").style.display = isVideo ? "block" : "none";
+      document.getElementById("pdfOnlyPanel").style.display = isVideo ? "none" : "block";
+
+      document.getElementById("lectureTitleLabel").textContent = isVideo
+        ? "Video Title (Required)"
+        : "PDF Book / Notes Title (Required)";
+      document.getElementById("lectureTitle").placeholder = isVideo
+        ? "e.g. Chapter 4 Video Lecture"
+        : "e.g. Chapter 4 Physics Notes PDF";
+      document.getElementById("postLectureMainBtn").textContent = isVideo
+        ? "Post Video to Home Feed & Profile"
+        : "Post PDF to Library & Profile";
+
+      const hiddenInput = document.getElementById("lecturePdfFile");
+      hiddenInput.value = "";
+      hiddenInput.accept = isVideo ? "video/mp4,video/*" : "application/pdf,.pdf";
+
+      if (!isVideo && typeof stopLiveCamera === "function") stopLiveCamera();
+    }
+
+    function syncMediaFileInput(sourceInput, mode) {
+      const hiddenInput = document.getElementById("lecturePdfFile");
+      const statusEl = document.getElementById("lectureUploadStatus");
+      if (!sourceInput.files || !sourceInput.files.length) return;
+
+      const file = sourceInput.files[0];
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      hiddenInput.files = dt.files;
+
+      const titleInput = document.getElementById("lectureTitle");
+      if (!titleInput.value.trim()) {
+        titleInput.value = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+      }
+      statusEl.textContent = (mode === "video" ? "Selected Video: " : "Selected PDF: ") + file.name;
+    }
+
+    function submitSeparatedLecture() {
+      const titleInput = document.getElementById("lectureTitle");
+      const hiddenInput = document.getElementById("lecturePdfFile");
+      const statusEl = document.getElementById("lectureUploadStatus");
+
+      if (!titleInput.value.trim() && hiddenInput.files && hiddenInput.files[0]) {
+        titleInput.value = hiddenInput.files[0].name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+      }
+      if (!titleInput.value.trim()) {
+        statusEl.textContent = "Please enter a title first.";
+        titleInput.focus();
+        return;
+      }
+      if (typeof publishTeacherLectureEnhanced === "function") {
+        publishTeacherLectureEnhanced();
+      }
+    }
+
+    function handleFollowClick(teacherName, btn) {
+      if (typeof followTeacher === "function") followTeacher(teacherName, btn);
+      const isNowFollowing = btn.textContent.toLowerCase().includes("following") || btn.classList.contains("following");
+      btn.classList.toggle("following", isNowFollowing);
+    }
+
+    const feedObserver = new MutationObserver(() => {
+      document.querySelectorAll(".follow-btn").forEach((btn) => {
+        const txt = (btn.textContent || "").trim().toLowerCase();
+        if (txt === "following" || txt === "✓ following") btn.classList.add("following");
+        else if (txt === "+ follow" || txt === "follow") btn.classList.remove("following");
+      });
+    });
+    feedObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
     function openLecturePdfInfo() {
       const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available once uploaded to notes/newtons-3rd-law.pdf.";
       if (typeof openModalSheet === "function") {
@@ -374,5 +582,4 @@
   <script type="module" src="script.js"></script>
 </body>
 </html>
-
 
