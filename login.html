@@ -209,18 +209,10 @@
 
     const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
-    const FOUNDER_EMAILS = [
-      "chacharayazali661@gmail.com",
-      "chacharayazali661@gamil.com"
-    ];
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     let selectedRole = "student";
-
-    function isFounderEmail(email) {
-      const normalized = (email || "").trim().toLowerCase();
-      return Boolean(normalized) && FOUNDER_EMAILS.includes(normalized);
-    }
+    let isRedirecting = false;
 
     function getTargetUrl(role) {
       if (role === "founder") return "founder-dashboard.html";
@@ -244,9 +236,13 @@
       } catch (e) {}
     }
 
-    async function resolveServerRole(userId, email, fallbackRole) {
-      if (isFounderEmail(email)) return "founder";
+    function getDisplayLabel(role, fallbackName) {
+      if (role === "founder") return "Founder";
+      if (role === "teacher") return "Teacher";
+      return fallbackName || "Student";
+    }
 
+    async function resolveServerRole(userId, fallbackRole) {
       try {
         if (userId) {
           const { data, error } = await supabase
@@ -258,31 +254,24 @@
             return data.role;
           }
         }
-
-        if (email) {
-          const { data, error } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("email", email.trim().toLowerCase())
-            .maybeSingle();
-          if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
-            return data.role;
-          }
-        }
       } catch (e) {}
 
       return fallbackRole;
     }
 
     async function checkExistingSession() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("switch") === "1" || params.get("no_auto") === "1") {
+        return;
+      }
+
       const msgEl = document.getElementById("loginMsg");
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session || !session.user) return;
 
         const userId = session.user.id || null;
-        const email = session.user.email || "";
-        const role = await resolveServerRole(userId, email, "student");
+        const role = await resolveServerRole(userId, "student");
         const classLevel =
           role === "founder"
             ? "Founder"
@@ -290,15 +279,17 @@
 
         saveLocalSession({
           role,
-          account: email,
+          displayName: getDisplayLabel(role, session.user.user_metadata?.full_name),
           classLevel,
           provider: "Session",
           userId,
           updatedAt: new Date().toISOString()
         });
 
+        if (isRedirecting) return;
+        isRedirecting = true;
         msgEl.textContent = "Session found. Redirecting...";
-        window.location.href = getTargetUrl(role);
+        window.location.replace(getTargetUrl(role));
       } catch (e) {}
     }
 
@@ -309,8 +300,8 @@
       const trimmedId = (idText || "").trim();
 
       let authUserId = null;
-      let authEmail = trimmedId;
-      let effectiveRole = isFounderEmail(trimmedId) ? "founder" : requestedRole;
+      let displayName = getDisplayLabel(requestedRole, trimmedId && !trimmedId.includes("@") ? trimmedId : "");
+      let effectiveRole = requestedRole;
 
       if (trimmedId.includes("@") && passwordText) {
         msgEl.textContent = "Signing in...";
@@ -320,14 +311,13 @@
         });
 
         if (signInRes.error) {
-          const initialRole = isFounderEmail(trimmedId) ? "founder" : requestedRole;
           const signUpRes = await supabase.auth.signUp({
             email: trimmedId,
             password: passwordText,
             options: {
               data: {
-                role: initialRole,
-                class_level: initialRole === "founder" ? "Founder" : (initialRole === "teacher" ? "Teacher" : cls)
+                role: requestedRole,
+                class_level: requestedRole === "teacher" ? "Teacher" : cls
               }
             }
           });
@@ -338,14 +328,14 @@
           }
 
           authUserId = signUpRes.data?.user?.id || null;
-          authEmail = signUpRes.data?.user?.email || trimmedId;
-          effectiveRole = await resolveServerRole(authUserId, authEmail, requestedRole);
+          effectiveRole = await resolveServerRole(authUserId, requestedRole);
+          displayName = getDisplayLabel(effectiveRole, signUpRes.data?.user?.user_metadata?.full_name);
 
           if (!signUpRes.data?.session) {
             const classLevel = effectiveRole === "founder" ? "Founder" : (effectiveRole === "teacher" ? "Teacher" : cls);
             saveLocalSession({
               role: effectiveRole,
-              account: authEmail,
+              displayName,
               classLevel,
               provider,
               userId: authUserId,
@@ -356,8 +346,8 @@
           }
         } else {
           authUserId = signInRes.data?.user?.id || null;
-          authEmail = signInRes.data?.user?.email || trimmedId;
-          effectiveRole = await resolveServerRole(authUserId, authEmail, requestedRole);
+          effectiveRole = await resolveServerRole(authUserId, requestedRole);
+          displayName = getDisplayLabel(effectiveRole, signInRes.data?.user?.user_metadata?.full_name);
         }
       }
 
@@ -368,7 +358,7 @@
 
       const payload = {
         role: effectiveRole,
-        account: authEmail || provider,
+        displayName,
         classLevel,
         provider,
         userId: authUserId,
@@ -377,8 +367,10 @@
 
       saveLocalSession(payload);
       msgEl.textContent = `Signed in via ${provider} (${payload.classLevel}). Opening app...`;
+      if (isRedirecting) return;
+      isRedirecting = true;
       setTimeout(() => {
-        window.location.href = getTargetUrl(effectiveRole);
+        window.location.replace(getTargetUrl(effectiveRole));
       }, 650);
     }
 
