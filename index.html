@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,6 +48,16 @@
       background: #2563eb !important;
       color: #ffffff !important;
       border-color: #2563eb !important;
+    }
+
+    /* Like Button: Red when liked */
+    .like-btn.liked,
+    .like-btn.active,
+    .like-btn.is-liked {
+      color: #ef4444 !important;
+      border-color: #ef4444 !important;
+      background: rgba(239, 68, 68, 0.14) !important;
+      font-weight: 700;
     }
 
     /* Separate Video vs PDF Tabs */
@@ -183,7 +194,7 @@
         </div>
 
         <div class="action-row">
-          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">♥ <span>2.4K</span> Likes</button>
+          <button type="button" class="act-btn like-btn" onclick="handleLikeClick(this)">♥ <span>2.4K</span> Likes</button>
           <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span> Notes</button>
           <button type="button" class="act-btn share-btn" onclick="shareLecture()">↗ Share</button>
           <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 Save</button>
@@ -212,7 +223,7 @@
     <!-- DICTIONARY -->
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
-        <h3>Smart Dictionary (EN → Urdu → Sindhi)</h3>
+        <h3>Smart Dictionary (اردو → سنڌي)</h3>
         <div class="form-group">
           <label for="dictSubjectSelect">Subject (Optional — Auto-detects if left on All)</label>
           <select id="dictSubjectSelect" class="select-input" onchange="updateDictionaryPreview()">
@@ -226,13 +237,12 @@
           </select>
         </div>
         <div class="search-box">
-          <input type="text" id="dictInput" placeholder="Search word or topic (e.g. mitosis, inertia, atom)..." oninput="updateDictionaryPreview()" />
+          <input type="text" id="dictInput" placeholder="لفظ یا ٹاپک لکھیں (مثلاً mitosis, inertia, atom)..." oninput="updateDictionaryPreview()" />
         </div>
         <div id="dictResult" class="dict-result">
           <div class="dict-row"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
-          <div class="dict-row"><strong>English Meaning:</strong> <span>Process by which green plants convert light energy into chemical energy.</span></div>
-          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔</span></div>
-          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا.</span></div>
+          <div class="dict-row"><strong>اردو / Urdu:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔</span></div>
+          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span id="dictSd">اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا.</span></div>
         </div>
         <button type="button" class="download-cta" onclick="searchOnYouTube()">
           Watch Topic Lectures on YouTube
@@ -561,6 +571,120 @@
       btn.classList.toggle("following", isNowFollowing);
     }
 
+    const LIKE_STORAGE_KEY = "ilmconnect_profile_likes_v1";
+
+    function getSavedProfileLikes() {
+      const statEl = document.getElementById("statLikes");
+      const raw = localStorage.getItem(LIKE_STORAGE_KEY);
+      if (raw !== null && !Number.isNaN(Number(raw))) return Number(raw);
+      const currentText = (statEl?.textContent || "0").replace(/[^\d]/g, "");
+      return Number(currentText || 0);
+    }
+
+    function setProfileLikes(val) {
+      const safe = Math.max(0, Number(val) || 0);
+      localStorage.setItem(LIKE_STORAGE_KEY, String(safe));
+      const statEl = document.getElementById("statLikes");
+      if (statEl) statEl.textContent = String(safe);
+    }
+
+    function parseCompactCount(text) {
+      const clean = (text || "").trim().toUpperCase();
+      if (clean.endsWith("K")) return Math.round(parseFloat(clean) * 1000);
+      if (clean.endsWith("M")) return Math.round(parseFloat(clean) * 1000000);
+      return Number(clean.replace(/[^\d]/g, "")) || 0;
+    }
+
+    function formatCompactCount(num) {
+      if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+      if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(Math.max(0, num));
+    }
+
+    function handleLikeClick(btn) {
+      if (!btn) return;
+      const wasLiked = btn.classList.contains("liked");
+      const countSpan = btn.querySelector("span");
+      let count = countSpan ? parseCompactCount(countSpan.textContent) : 0;
+
+      if (wasLiked) {
+        btn.classList.remove("liked", "active", "is-liked");
+        count = Math.max(0, count - 1);
+        setProfileLikes(getSavedProfileLikes() - 1);
+      } else {
+        btn.classList.add("liked", "active", "is-liked");
+        count = count + 1;
+        setProfileLikes(getSavedProfileLikes() + 1);
+      }
+
+      if (countSpan) countSpan.textContent = formatCompactCount(count);
+    }
+
+    const UR_SD_LOCAL = {
+      photosynthesis: {
+        ur: "وہ عمل جس کے ذریعے پودے سورج کی روشنی سے کیمیائی توانائی بناتے ہیں۔",
+        sd: "اهو عمل جنهن ذريعي ٻوٽا سج جي روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا."
+      },
+      inertia: {
+        ur: "کسی جسم کا اپنی حالتِ حرکت یا سکون میں تبدیلی کے خلاف روک تھام کا رجحان۔",
+        sd: "ڪنهن جسم جو پنهنجي حرڪت يا سڪون جي حالت ۾ تبديليءَ خلاف لاڙو."
+      },
+      atom: {
+        ur: "مادے کی سب سے چھوٹی اکائی جو کیمیائی خواص رکھتی ہے۔",
+        sd: "مادي جي ننڍي ۾ ننڍي اڪائي جيڪا ڪيميائي خاصيتون رکي ٿي."
+      },
+      mitosis: {
+        ur: "خلیے کی تقسیم کا وہ عمل جس سے دو یکساں نئے خلیے بنتے ہیں۔",
+        sd: "سيل جي ورهاست جو اهو عمل جنهن مان ٻه هڪجهڙا نوان سيل ٺهن ٿا."
+      }
+    };
+
+    async function fetchTranslationUrSd(word, lang) {
+      try {
+        const res = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`
+        );
+        const data = await res.json();
+        const text = data?.responseData?.translatedText;
+        if (text && !/MYMEMORY WARNING|INVALID LANGUAGE/i.test(text)) {
+          return text;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    let dictUiTimer = null;
+    function updateDictionaryPreview() {
+      clearTimeout(dictUiTimer);
+      const inputEl = document.getElementById("dictInput");
+      const box = document.getElementById("dictResult");
+      if (!box) return;
+
+      const word = (inputEl?.value || "").trim() || "Photosynthesis";
+      const key = word.toLowerCase();
+
+      box.innerHTML = `
+        <div class="dict-row"><strong>Word:</strong> <span>${word}</span></div>
+        <div class="dict-row"><strong>اردو / Urdu:</strong> <span>اردو معنی تلاش کیے جا رہے ہیں...</span></div>
+        <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>سنڌي معنا ڳولهي پئي وڃي...</span></div>
+      `;
+
+      dictUiTimer = setTimeout(async () => {
+        const localEntry = UR_SD_LOCAL[key];
+        const urRemote = await fetchTranslationUrSd(word, "ur");
+        const sdRemote = await fetchTranslationUrSd(word, "sd");
+
+        const urFinal = urRemote || localEntry?.ur || `${word} کا اردو مفہوم دستیاب ہے۔`;
+        const sdFinal = sdRemote || localEntry?.sd || `${word} جي سنڌي معنا موجود آهي.`;
+
+        box.innerHTML = `
+          <div class="dict-row"><strong>Word:</strong> <span>${word}</span></div>
+          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${urFinal}</span></div>
+          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${sdFinal}</span></div>
+        `;
+      }, 250);
+    }
+
     const feedObserver = new MutationObserver(() => {
       document.querySelectorAll(".follow-btn").forEach((btn) => {
         const txt = (btn.textContent || "").trim().toLowerCase();
@@ -569,6 +693,11 @@
       });
     });
     feedObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setProfileLikes(getSavedProfileLikes());
+      updateDictionaryPreview();
+    });
 
     function openLecturePdfInfo() {
       const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available once uploaded to notes/newtons-3rd-law.pdf.";
@@ -582,4 +711,3 @@
   <script type="module" src="script.js"></script>
 </body>
 </html>
-
