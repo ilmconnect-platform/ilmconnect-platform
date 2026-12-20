@@ -2,10 +2,6 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
-const FOUNDER_EMAILS = [
-  "chacharayazali661@gmail.com",
-  "chacharayazali661@gamil.com"
-];
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const IC_STORAGE = {
@@ -48,12 +44,7 @@ function getSession() {
 }
 
 function isFounderAccount(session) {
-  if (!session) return false;
-  const email = (session.account || "").trim().toLowerCase();
-  if (email && FOUNDER_EMAILS.includes(email)) {
-    return true;
-  }
-  return session.role === "founder";
+  return Boolean(session && session.role === "founder");
 }
 
 function getRole() {
@@ -71,33 +62,17 @@ function redirectByRole(role) {
   const target = getDashboardUrlByRole(role);
   const current = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
   if (current !== target.toLowerCase()) {
-    window.location.href = target;
+    window.location.replace(target);
   }
 }
 
-async function fetchProfileRole(userId, email, fallbackRole) {
-  const normalizedEmail = (email || "").trim().toLowerCase();
-  if (normalizedEmail && FOUNDER_EMAILS.includes(normalizedEmail)) {
-    return "founder";
-  }
-
+async function fetchProfileRole(userId, fallbackRole) {
   try {
     if (userId) {
       const { data, error } = await supabase
         .from("profiles")
         .select("role")
         .eq("id", userId)
-        .maybeSingle();
-      if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
-        return data.role;
-      }
-    }
-
-    if (normalizedEmail) {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("email", normalizedEmail)
         .maybeSingle();
       if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
         return data.role;
@@ -121,18 +96,21 @@ async function verifySessionRoleFromSupabase() {
       return;
     }
 
-    const email = (user.email || session?.account || "").trim().toLowerCase();
     const fallbackRole = session?.role || "student";
-    const verifiedRole = await fetchProfileRole(user.id, email, fallbackRole);
+    const verifiedRole = await fetchProfileRole(user.id, fallbackRole);
 
     const updated = {
       ...(session || {}),
       role: verifiedRole,
       userId: user.id,
-      account: user.email || session?.account || "",
+      displayName:
+        verifiedRole === "founder"
+          ? "Founder"
+          : (verifiedRole === "teacher" ? "Teacher" : (session?.displayName || "Student")),
       classLevel: verifiedRole === "founder" ? "Founder" : (session?.classLevel || "Class 11"),
       updatedAt: new Date().toISOString()
     };
+    delete updated.account;
     localStorage.setItem(IC_STORAGE.session, JSON.stringify(updated));
     applyRolePermissions();
   } catch (e) {}
@@ -152,9 +130,9 @@ function applyRolePermissions() {
   const session = getSession();
   if (session && badge) {
     if (role === "founder") {
-      badge.textContent = `Founder Console • ${session.account || "Sadoro"}`;
+      badge.textContent = "Founder Console • Sadoro";
     } else if (role === "teacher") {
-      badge.textContent = `Teacher Account • ${session.account || "Verified"}`;
+      badge.textContent = "Teacher Account • Verified";
     } else {
       badge.textContent = `Sindh Board • ${session.classLevel || "Class 11"}`;
     }
@@ -507,16 +485,22 @@ supabase.auth.onAuthStateChange((_event, session) => {
   verifySessionRoleFromSupabase();
 });
 
-document.addEventListener("DOMContentLoaded", () => {
+function initApp() {
   applyRolePermissions();
   renderLecturesList();
   syncLecturesFromSupabase();
   verifySessionRoleFromSupabase();
+}
 
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-});
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
