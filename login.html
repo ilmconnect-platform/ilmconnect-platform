@@ -222,6 +222,11 @@
       return Boolean(normalized) && FOUNDER_EMAILS.includes(normalized);
     }
 
+    function getTargetUrl(role) {
+      if (role === "founder") return "founder-dashboard.html";
+      return "index.html";
+    }
+
     function switchRole(role) {
       selectedRole = role === "teacher" ? "teacher" : "student";
       const isTeacher = selectedRole === "teacher";
@@ -241,18 +246,60 @@
 
     async function resolveServerRole(userId, email, fallbackRole) {
       if (isFounderEmail(email)) return "founder";
-      if (!userId) return fallbackRole;
+
       try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", userId)
-          .maybeSingle();
-        if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
-          return data.role;
+        if (userId) {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", userId)
+            .maybeSingle();
+          if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
+            return data.role;
+          }
+        }
+
+        if (email) {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("email", email.trim().toLowerCase())
+            .maybeSingle();
+          if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
+            return data.role;
+          }
         }
       } catch (e) {}
+
       return fallbackRole;
+    }
+
+    async function checkExistingSession() {
+      const msgEl = document.getElementById("loginMsg");
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session || !session.user) return;
+
+        const userId = session.user.id || null;
+        const email = session.user.email || "";
+        const role = await resolveServerRole(userId, email, "student");
+        const classLevel =
+          role === "founder"
+            ? "Founder"
+            : (role === "teacher" ? "Teacher" : document.getElementById("studentClass").value);
+
+        saveLocalSession({
+          role,
+          account: email,
+          classLevel,
+          provider: "Session",
+          userId,
+          updatedAt: new Date().toISOString()
+        });
+
+        msgEl.textContent = "Session found. Redirecting...";
+        window.location.href = getTargetUrl(role);
+      } catch (e) {}
     }
 
     async function saveAndGo(idText, provider, passwordText = "") {
@@ -331,7 +378,7 @@
       saveLocalSession(payload);
       msgEl.textContent = `Signed in via ${provider} (${payload.classLevel}). Opening app...`;
       setTimeout(() => {
-        window.location.href = "index.html";
+        window.location.href = getTargetUrl(effectiveRole);
       }, 650);
     }
 
@@ -350,6 +397,8 @@
     window.switchRole = switchRole;
     window.submitLogin = submitLogin;
     window.quickProvider = quickProvider;
+
+    checkExistingSession();
   </script>
 </body>
 </html>
