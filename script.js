@@ -1,4 +1,3 @@
-
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
@@ -23,6 +22,18 @@ const LOCAL_UR_SD_DICT = {
     ur: "اچھا، خوشگوار، عمدہ، بہترین",
     sd: "سٺو، بهترين، سهڻو، عمدو"
   },
+  good: {
+    ur: "اچھا، نیک، عمدہ، مفید",
+    sd: "سٺو، نيڪ، عمدو، فائديمند"
+  },
+  goat: {
+    ur: "بکری، بکرا",
+    sd: "ٻڪري"
+  },
+  god: {
+    ur: "اللہ، رب، خالق",
+    sd: "الله، رب، خالق"
+  },
   photosynthesis: {
     ur: "وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں",
     sd: "اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا"
@@ -38,6 +49,14 @@ const LOCAL_UR_SD_DICT = {
   mitosis: {
     ur: "خلیے کی تقسیم کا وہ عمل جس سے دو یکساں خلیے بنتے ہیں",
     sd: "سيل جي ورهاست جو اهو عمل جنهن مان ٻه هڪجهڙا سيل ٺهن ٿا"
+  },
+  cell: {
+    ur: "جانداروں کی بنیادی اکائی، خلیہ",
+    sd: "جاندارن جي بنيادي اڪائي، گهرڙو"
+  },
+  force: {
+    ur: "قوت، طاقت، دباؤ",
+    sd: "قوت، طاقت، زور"
   }
 };
 
@@ -48,7 +67,6 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
 let activeSubjectFilter = "all";
-let uploadProgressTimer = null;
 
 function isOnlineDataAvailable() {
   return typeof navigator !== "undefined" ? navigator.onLine : true;
@@ -93,27 +111,67 @@ function setUploadLoader(active, label = "", percent = 0) {
   const fill = document.getElementById("uploadProgressFill");
   const btn = document.getElementById("postLectureMainBtn");
 
+  const safePct = Math.max(0, Math.min(100, Math.round(percent)));
+
   if (box) box.classList.toggle("active", Boolean(active));
   if (lbl && label) lbl.textContent = label;
-  if (pct) pct.textContent = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
-  if (fill) fill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+  if (pct) pct.textContent = `${safePct}%`;
+  if (fill) fill.style.width = `${safePct}%`;
   if (btn) btn.disabled = Boolean(active);
 }
 
-function startSimulatedProgress(mediaType) {
-  clearInterval(uploadProgressTimer);
-  let p = 8;
-  setUploadLoader(true, mediaType === "pdf" ? "Uploading PDF..." : "Uploading video (TikTok mode)...", p);
-  uploadProgressTimer = setInterval(() => {
-    p = p < 88 ? p + Math.random() * 11 : 88;
-    setUploadLoader(true, mediaType === "pdf" ? "Uploading PDF..." : "Uploading video (TikTok mode)...", p);
-  }, 260);
+function formatFileSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function finishSimulatedProgress(mediaType) {
-  clearInterval(uploadProgressTimer);
-  setUploadLoader(true, mediaType === "pdf" ? "PDF ready!" : "Video ready!", 100);
-  setTimeout(() => setUploadLoader(false, "", 0), 900);
+async function uploadMediaToSupabaseWithProgress(file, bucket, folder, onProgress) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filePath = `${folder}/${Date.now()}-${safeName}`;
+  const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+  const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
+
+  let authToken = SUPABASE_PUBLISHABLE_KEY;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.access_token) authToken = session.access_token;
+  } catch (e) {}
+
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", uploadUrl, true);
+    xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
+    xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+    xhr.setRequestHeader("x-upsert", "false");
+    if (file.type) xhr.setRequestHeader("Content-Type", file.type);
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && evt.total > 0) {
+        const pct = Math.max(1, Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+        onProgress(pct, evt.loaded, evt.total);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100, file.size, file.size);
+        resolve();
+      } else {
+        let msg = `HTTP ${xhr.status}`;
+        try {
+          const parsed = JSON.parse(xhr.responseText || "{}");
+          if (parsed.message || parsed.error) msg = parsed.message || parsed.error;
+        } catch (e) {}
+        reject(new Error(msg));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.send(file);
+  });
+
+  return supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
 }
 
 async function fetchProfileRole(userId, fallbackRole) {
@@ -258,7 +316,6 @@ function saveAdminScope() {
   localStorage.setItem(IC_STORAGE.adminScope, document.getElementById("adminScopeSelect").value);
 }
 
-// Live camera for Video tab only
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
@@ -303,14 +360,6 @@ function stopLiveCamera() {
   if (video) video.style.display = "none";
 }
 
-async function uploadMediaToSupabase(file, bucket, folder) {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath = `${folder}/${Date.now()}-${safeName}`;
-  const { error } = await supabase.storage.from(bucket).upload(filePath, file, { cacheControl: "3600", upsert: false });
-  if (error) throw error;
-  return supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
-}
-
 async function publishTeacherLectureEnhanced() {
   const role = getRole();
   if (role !== "teacher" && role !== "founder") {
@@ -348,20 +397,38 @@ async function publishTeacherLectureEnhanced() {
   const isPdf = mode === "pdf" || file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const mediaType = isPdf ? "pdf" : "video";
   const bucket = isPdf ? "lecture-pdfs" : "lecture-videos";
+  const sizeText = formatFileSize(file.size);
 
   const session = getSession();
   const teacherName = session?.displayName || (role === "founder" ? "Sadoro (Founder)" : "Teacher");
 
-  startSimulatedProgress(mediaType);
+  setUploadLoader(
+    true,
+    `${mediaType === "pdf" ? "Uploading PDF" : "Uploading Video"} (${sizeText})...`,
+    1
+  );
 
   let mediaUrl = URL.createObjectURL(file);
   if (isOnlineDataAvailable()) {
     try {
-      if (status) status.textContent = `Uploading to ${bucket}...`;
-      mediaUrl = await uploadMediaToSupabase(file, bucket, cls.replace(/\s+/g, "_"));
+      mediaUrl = await uploadMediaToSupabaseWithProgress(
+        file,
+        bucket,
+        cls.replace(/\s+/g, "_"),
+        (pct) => {
+          setUploadLoader(
+            true,
+            `${mediaType === "pdf" ? "Uploading PDF" : "Uploading Video"} (${sizeText})...`,
+            pct
+          );
+        }
+      );
     } catch (e) {
+      setUploadLoader(true, "Local mode ready!", 100);
       if (status) status.textContent = `Storage error (${e.message || "check policy"}) — local preview shown.`;
     }
+  } else {
+    setUploadLoader(true, "Offline preview ready!", 100);
   }
 
   const post = {
@@ -409,10 +476,11 @@ async function publishTeacherLectureEnhanced() {
   if (pdfEl) pdfEl.value = "";
   if (hidEl) hidEl.value = "";
 
-  finishSimulatedProgress(mediaType);
+  setTimeout(() => setUploadLoader(false, "", 0), 450);
   renderHomeFeedPosts(activeSubjectFilter);
   renderLecturesList();
   renderTeacherProfileVideos();
+  renderProfileStats();
   if (status) status.textContent = `${mediaType.toUpperCase()} posted to Home Feed & Profile.`;
 }
 
@@ -475,19 +543,43 @@ function renderHomeFeedPosts(subject = "all") {
       </article>
     `;
   }).join("");
+
+  syncStaticFollowButtons();
+}
+
+function syncStaticFollowButtons() {
+  const followed = new Set(getJson(IC_STORAGE.following, []));
+  document.querySelectorAll(".follow-btn").forEach((btn) => {
+    const onClickAttr = btn.getAttribute("onclick") || "";
+    const match = onClickAttr.match(/handleFollowClick\(\s*'([^']+)'/);
+    if (match && match[1]) {
+      const isF = followed.has(match[1]);
+      btn.classList.toggle("following", isF);
+      btn.textContent = isF ? "Following" : "+ Follow";
+    }
+  });
 }
 
 function followTeacher(teacherName, btn) {
+  const session = getSession();
+  const myName = session?.displayName || "";
+  if (myName && teacherName === myName) {
+    openModalSheet("<h3>Note</h3><p class='meta'>You cannot follow your own profile.</p>");
+    return;
+  }
+
   const list = getJson(IC_STORAGE.following, []);
   const idx = list.indexOf(teacherName);
   const nowFollowing = idx < 0;
   if (idx >= 0) list.splice(idx, 1);
   else list.unshift(teacherName);
   setJson(IC_STORAGE.following, list);
+
   if (btn) {
     btn.classList.toggle("following", nowFollowing);
     btn.textContent = nowFollowing ? "Following" : "+ Follow";
   }
+
   renderHomeFeedPosts(activeSubjectFilter);
   renderProfileStats();
 }
@@ -559,22 +651,33 @@ function submitPostNote(postId) {
 
 function openTeacherProfileModal(teacherName) {
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName);
+  const followed = new Set(getJson(IC_STORAGE.following, []));
+  const isFollowingThisTeacher = followed.has(teacherName);
   const totalLikes = posts.reduce((acc, p) => acc + (p.likes || 0), 0);
+  const followersCount = (posts.length ? posts.length * 12 : 0) + (isFollowingThisTeacher ? 1 : 0);
   const rows = posts.length
     ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ ${p.likes || 0})</span></div>`).join("")
     : `<div class="meta">No uploaded videos yet.</div>`;
-  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
+  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: ${followersCount} • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
 }
 
 function renderProfileStats() {
+  const session = getSession();
   const posts = getJson(IC_STORAGE.lectures, []);
   const following = getJson(IC_STORAGE.following, []);
+  const myName = session?.displayName || "";
+  const myPosts = posts.filter(
+    (p) => (session?.userId && p.teacherId === session.userId) || (myName && p.teacherName === myName)
+  );
   const postLikes = posts.reduce((s, p) => s + (p.likes || 0), 0);
   const staticLikes = Number(localStorage.getItem(IC_STORAGE.staticLikes) || 0) || 0;
   const totalNotes = posts.reduce((s, p) => s + (p.notesCount || 0), 0);
+
+  const validFollowing = following.filter((name) => name && name !== myName);
+
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  setTxt("statFollowers", posts.length ? posts.length * 12 : 0);
-  setTxt("statFollowing", following.length);
+  setTxt("statFollowers", myPosts.length ? myPosts.length * 12 : 0);
+  setTxt("statFollowing", validFollowing.length);
   setTxt("statLikes", postLikes + staticLikes);
   setTxt("statNotes", totalNotes);
 }
@@ -631,6 +734,7 @@ function switchTab(tabName, btnEl) {
   document.getElementById("view-" + tabName)?.classList.add("active");
   document.querySelectorAll(".bottom-nav .nav-item").forEach((n) => n.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
+  if (tabName === "profile") renderProfileStats();
 }
 
 function filterFeed(subject, pillEl) {
@@ -729,13 +833,46 @@ async function syncLecturesFromSupabase() {
   } catch (e) {}
 }
 
-async function translateWordToLang(word, lang) {
+function normalizeForCompare(str) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "")
+    .trim();
+}
+
+function isUselessTranslation(word, translated, lang) {
+  if (!translated) return true;
+  const clean = translated.trim();
+  if (/MYMEMORY WARNING|INVALID LANGUAGE|QUERY LENGTH LIMIT/i.test(clean)) return true;
+
+  const wNorm = normalizeForCompare(word);
+  const tNorm = normalizeForCompare(clean);
+  if (wNorm && tNorm === wNorm) return true;
+
+  if ((lang === "ur" || lang === "sd") && !/[\u0600-\u06FF]/.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+async function fetchEnglishDefinition(word) {
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`;
+    const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function translateWordToLang(queryText, originalWord, lang) {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(queryText)}&langpair=en|${lang}`;
     const res = await fetch(url);
     const data = await res.json();
     const translated = data?.responseData?.translatedText;
-    if (translated && !/MYMEMORY WARNING|INVALID LANGUAGE|QUERY LENGTH LIMIT/i.test(translated)) {
+    if (!isUselessTranslation(originalWord, translated, lang)) {
       return translated.trim();
     }
   } catch (e) {}
@@ -753,25 +890,35 @@ function updateDictionaryPreview() {
     if (!box) return;
 
     box.innerHTML = `
-      <div class="dict-row"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
-      <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(local?.ur || "تلاش جاری ہے...")}</span></div>
-      <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
+      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(local?.ur || "تلاش جاری ہے...")}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
     `;
 
-    const [urApi, sdApi] = await Promise.all([
-      translateWordToLang(rawWord, "ur"),
-      translateWordToLang(rawWord, "sd")
-    ]);
+    let urText = local?.ur || null;
+    let sdText = local?.sd || null;
 
-    const urText = urApi || local?.ur || `${rawWord} کا اردو معنی دستیاب نہیں ہے۔`;
-    const sdText = sdApi || local?.sd || `${rawWord} جي سنڌي معنا دستياب ناهي.`;
+    if (!urText || !sdText) {
+      const def = await fetchEnglishDefinition(rawWord);
+      const sourceForTranslation = def || rawWord;
+
+      if (!urText) {
+        urText = await translateWordToLang(sourceForTranslation, rawWord, "ur");
+      }
+      if (!sdText) {
+        sdText = await translateWordToLang(sourceForTranslation, rawWord, "sd");
+      }
+    }
+
+    urText = urText || `${rawWord} کا اردو معنی دستیاب نہیں ہے۔`;
+    sdText = sdText || `${rawWord} جي سنڌي معنا دستياب ناهي.`;
 
     box.innerHTML = `
-      <div class="dict-row"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
-      <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${escapeHtml(urText)}</span></div>
-      <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${escapeHtml(sdText)}</span></div>
+      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(urText)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(sdText)}</span></div>
     `;
-  }, 300);
+  }, 250);
 }
 
 function searchOnYouTube() {
@@ -834,6 +981,7 @@ function initApp() {
   renderTestsList();
   syncLecturesFromSupabase();
   verifySessionRoleFromSupabase();
+  updateDictionaryPreview();
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp);
