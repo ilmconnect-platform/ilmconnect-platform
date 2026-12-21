@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,7 +22,6 @@
     .teacher-link-btn { background: none; border: none; color: #eef6ff; font: inherit; font-weight: 700; cursor: pointer; text-align: left; padding: 0; }
     .teacher-link-btn:hover { color: #18d2b8; }
 
-    /* TikTok-style vertical snap scrolling on Home Feed */
     #view-home {
       scroll-snap-type: y mandatory;
       overflow-y: auto;
@@ -34,7 +32,6 @@
       scroll-snap-align: start;
     }
 
-    /* Follow Button: White before follow -> Blue after following */
     .follow-btn {
       background: #ffffff !important;
       color: #0f172a !important;
@@ -50,7 +47,6 @@
       border-color: #2563eb !important;
     }
 
-    /* Like Button: Red when liked */
     .like-btn.liked,
     .like-btn.active,
     .like-btn.is-liked {
@@ -60,7 +56,6 @@
       font-weight: 700;
     }
 
-    /* Separate Video vs PDF Tabs */
     .media-switch-tabs { display: flex; gap: 8px; margin: 10px 0 12px; }
     .media-switch-btn {
       flex: 1;
@@ -78,7 +73,6 @@
       border-color: #18d2b8;
     }
 
-    /* TikTok-style Video & PDF Upload Loader */
     .upload-loader-box {
       display: none;
       margin-top: 10px;
@@ -119,7 +113,7 @@
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #18d2b8, #2563eb);
-      transition: width 0.25s ease;
+      transition: width 0.15s ease;
     }
     @keyframes icSpin { to { transform: rotate(360deg); } }
   </style>
@@ -167,7 +161,6 @@
       <button type="button" class="pill" onclick="switchTab('scholarships')">Scholarships</button>
     </nav>
 
-    <!-- HOME: TikTok-style continuous vertical feed -->
     <main id="view-home" class="app-view active" data-module="home">
       <div id="dynamicFeedContainer"></div>
 
@@ -194,7 +187,7 @@
         </div>
 
         <div class="action-row">
-          <button type="button" class="act-btn like-btn" onclick="handleLikeClick(this)">♥ <span>2.4K</span> Likes</button>
+          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">♥ <span>2.4K</span> Likes</button>
           <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span> Notes</button>
           <button type="button" class="act-btn share-btn" onclick="shareLecture()">↗ Share</button>
           <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 Save</button>
@@ -220,7 +213,6 @@
       </article>
     </main>
 
-    <!-- DICTIONARY -->
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
         <h3>Smart Dictionary (اردو → سنڌي)</h3>
@@ -237,12 +229,12 @@
           </select>
         </div>
         <div class="search-box">
-          <input type="text" id="dictInput" placeholder="لفظ یا ٹاپک لکھیں (مثلاً mitosis, inertia, atom)..." oninput="updateDictionaryPreview()" />
+          <input type="text" id="dictInput" placeholder="لفظ یا ٹاپک لکھیں (مثلاً nice, good, goat, mitosis)..." oninput="updateDictionaryPreview()" />
         </div>
         <div id="dictResult" class="dict-result">
-          <div class="dict-row"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
-          <div class="dict-row"><strong>اردو / Urdu:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے خوراک تیار کرتے ہیں۔</span></div>
-          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span id="dictSd">اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان خوراڪ تيار ڪن ٿا.</span></div>
+          <div class="dict-row" dir="ltr"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
+          <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں۔</span></div>
+          <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span id="dictSd">اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا.</span></div>
         </div>
         <button type="button" class="download-cta" onclick="searchOnYouTube()">
           Watch Topic Lectures on YouTube
@@ -250,7 +242,6 @@
       </div>
     </section>
 
-    <!-- MCQS & TESTS -->
     <section id="view-mcqs" class="app-view" data-module="mcqs">
       <div class="card mcq-card">
         <div class="mcq-top">Class 11 • Physics</div>
@@ -310,7 +301,6 @@
       </div>
     </section>
 
-    <!-- LECTURES: SEPARATED VIDEO SECTION VS PDF SECTION -->
     <section id="view-lectures" class="app-view" data-module="lectures">
       <div class="card">
         <h3>Lectures, Videos &amp; PDFs</h3>
@@ -353,7 +343,6 @@
 
           <input type="file" id="lecturePdfFile" accept="video/mp4,video/*" style="display:none;" />
 
-          <!-- 1. VIDEO ONLY PANEL -->
           <div id="videoOnlyPanel">
             <div class="form-group">
               <label for="videoOnlyInput">Select Video from Gallery (.mp4)</label>
@@ -371,7 +360,6 @@
             </div>
           </div>
 
-          <!-- 2. PDF ONLY PANEL -->
           <div id="pdfOnlyPanel" style="display:none;">
             <div class="form-group">
               <label for="pdfOnlyInput">Select PDF from Phone / Gallery (.pdf)</label>
@@ -384,7 +372,6 @@
             Post Video to Home Feed &amp; Profile
           </button>
 
-          <!-- TikTok-style loading box for Video & PDF -->
           <div id="uploadLoaderBox" class="upload-loader-box" aria-live="polite">
             <div class="upload-loader-head">
               <span id="uploadLoaderLabel">Uploading video...</span>
@@ -405,7 +392,6 @@
       </div>
     </section>
 
-    <!-- SCHOLARSHIPS -->
     <section id="view-scholarships" class="app-view" data-module="scholarships">
       <div class="card">
         <h3>Scholarships, Colleges &amp; Universities</h3>
@@ -418,7 +404,6 @@
       </div>
     </section>
 
-    <!-- PROFILE -->
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
         <div class="profile-top-bar">
@@ -567,137 +552,7 @@
 
     function handleFollowClick(teacherName, btn) {
       if (typeof followTeacher === "function") followTeacher(teacherName, btn);
-      const isNowFollowing = btn.textContent.toLowerCase().includes("following") || btn.classList.contains("following");
-      btn.classList.toggle("following", isNowFollowing);
     }
-
-    const LIKE_STORAGE_KEY = "ilmconnect_profile_likes_v1";
-
-    function getSavedProfileLikes() {
-      const statEl = document.getElementById("statLikes");
-      const raw = localStorage.getItem(LIKE_STORAGE_KEY);
-      if (raw !== null && !Number.isNaN(Number(raw))) return Number(raw);
-      const currentText = (statEl?.textContent || "0").replace(/[^\d]/g, "");
-      return Number(currentText || 0);
-    }
-
-    function setProfileLikes(val) {
-      const safe = Math.max(0, Number(val) || 0);
-      localStorage.setItem(LIKE_STORAGE_KEY, String(safe));
-      const statEl = document.getElementById("statLikes");
-      if (statEl) statEl.textContent = String(safe);
-    }
-
-    function parseCompactCount(text) {
-      const clean = (text || "").trim().toUpperCase();
-      if (clean.endsWith("K")) return Math.round(parseFloat(clean) * 1000);
-      if (clean.endsWith("M")) return Math.round(parseFloat(clean) * 1000000);
-      return Number(clean.replace(/[^\d]/g, "")) || 0;
-    }
-
-    function formatCompactCount(num) {
-      if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
-      if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
-      return String(Math.max(0, num));
-    }
-
-    function handleLikeClick(btn) {
-      if (!btn) return;
-      const wasLiked = btn.classList.contains("liked");
-      const countSpan = btn.querySelector("span");
-      let count = countSpan ? parseCompactCount(countSpan.textContent) : 0;
-
-      if (wasLiked) {
-        btn.classList.remove("liked", "active", "is-liked");
-        count = Math.max(0, count - 1);
-        setProfileLikes(getSavedProfileLikes() - 1);
-      } else {
-        btn.classList.add("liked", "active", "is-liked");
-        count = count + 1;
-        setProfileLikes(getSavedProfileLikes() + 1);
-      }
-
-      if (countSpan) countSpan.textContent = formatCompactCount(count);
-    }
-
-    const UR_SD_LOCAL = {
-      photosynthesis: {
-        ur: "وہ عمل جس کے ذریعے پودے سورج کی روشنی سے کیمیائی توانائی بناتے ہیں۔",
-        sd: "اهو عمل جنهن ذريعي ٻوٽا سج جي روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا."
-      },
-      inertia: {
-        ur: "کسی جسم کا اپنی حالتِ حرکت یا سکون میں تبدیلی کے خلاف روک تھام کا رجحان۔",
-        sd: "ڪنهن جسم جو پنهنجي حرڪت يا سڪون جي حالت ۾ تبديليءَ خلاف لاڙو."
-      },
-      atom: {
-        ur: "مادے کی سب سے چھوٹی اکائی جو کیمیائی خواص رکھتی ہے۔",
-        sd: "مادي جي ننڍي ۾ ننڍي اڪائي جيڪا ڪيميائي خاصيتون رکي ٿي."
-      },
-      mitosis: {
-        ur: "خلیے کی تقسیم کا وہ عمل جس سے دو یکساں نئے خلیے بنتے ہیں۔",
-        sd: "سيل جي ورهاست جو اهو عمل جنهن مان ٻه هڪجهڙا نوان سيل ٺهن ٿا."
-      }
-    };
-
-    async function fetchTranslationUrSd(word, lang) {
-      try {
-        const res = await fetch(
-          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`
-        );
-        const data = await res.json();
-        const text = data?.responseData?.translatedText;
-        if (text && !/MYMEMORY WARNING|INVALID LANGUAGE/i.test(text)) {
-          return text;
-        }
-      } catch (e) {}
-      return null;
-    }
-
-    let dictUiTimer = null;
-    function updateDictionaryPreview() {
-      clearTimeout(dictUiTimer);
-      const inputEl = document.getElementById("dictInput");
-      const box = document.getElementById("dictResult");
-      if (!box) return;
-
-      const word = (inputEl?.value || "").trim() || "Photosynthesis";
-      const key = word.toLowerCase();
-
-      box.innerHTML = `
-        <div class="dict-row"><strong>Word:</strong> <span>${word}</span></div>
-        <div class="dict-row"><strong>اردو / Urdu:</strong> <span>اردو معنی تلاش کیے جا رہے ہیں...</span></div>
-        <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>سنڌي معنا ڳولهي پئي وڃي...</span></div>
-      `;
-
-      dictUiTimer = setTimeout(async () => {
-        const localEntry = UR_SD_LOCAL[key];
-        const urRemote = await fetchTranslationUrSd(word, "ur");
-        const sdRemote = await fetchTranslationUrSd(word, "sd");
-
-        const urFinal = urRemote || localEntry?.ur || `${word} کا اردو مفہوم دستیاب ہے۔`;
-        const sdFinal = sdRemote || localEntry?.sd || `${word} جي سنڌي معنا موجود آهي.`;
-
-        box.innerHTML = `
-          <div class="dict-row"><strong>Word:</strong> <span>${word}</span></div>
-          <div class="dict-row"><strong>اردو / Urdu:</strong> <span>${urFinal}</span></div>
-          <div class="dict-row"><strong>سنڌي / Sindhi:</strong> <span>${sdFinal}</span></div>
-        `;
-      }, 250);
-    }
-
-    const feedObserver = new MutationObserver(() => {
-      document.querySelectorAll(".follow-btn").forEach((btn) => {
-        const txt = (btn.textContent || "").trim().toLowerCase();
-        if (txt === "following" || txt === "✓ following") btn.classList.add("following");
-        else if (txt === "+ follow" || txt === "follow") btn.classList.remove("following");
-      });
-    });
-    feedObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      setProfileLikes(getSavedProfileLikes());
-      updateDictionaryPreview();
-    });
 
     function openLecturePdfInfo() {
       const msg = "Lecture Notes PDF (Newton's 3rd Law of Motion) is available once uploaded to notes/newtons-3rd-law.pdf.";
@@ -708,6 +563,6 @@
       }
     }
   </script>
-  <script type="module" src="script.js"></script>
+  <script type="module" src="script.js?v=20261222"></script>
 </body>
 </html>
