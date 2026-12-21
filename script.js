@@ -18,44 +18,48 @@ const IC_STORAGE = {
 };
 
 const LOCAL_UR_SD_DICT = {
+  bad: {
+    ur: "خراب، برا، بیکار، بدکار",
+    sd: "خراب، بڇڙو، بيڪار، بدڪار"
+  },
   nice: {
-    ur: "اچھا، خوشگوار، عمدہ، بہترین",
-    sd: "سٺو، بهترين، سهڻو، عمدو"
+    ur: "اچھا، عمدہ، خوشگوار، بہترین",
+    sd: "سٺو، عمدو، سهڻو، بهترين"
   },
   good: {
-    ur: "اچھا، نیک، عمدہ، مفید",
-    sd: "سٺو، نيڪ، عمدو، فائديمند"
+    ur: "اچھا، نیک، مفید، عمدہ",
+    sd: "سٺو، نيڪ، فائديمند، عمدو"
   },
   goat: {
     ur: "بکری، بکرا",
-    sd: "ٻڪري"
+    sd: "ٻڪري، ٻاگڙ"
   },
   god: {
     ur: "اللہ، رب، خالق",
     sd: "الله، رب، خالق"
   },
   photosynthesis: {
-    ur: "وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں",
-    sd: "اهو عمل جنهن ذريعي ٻوٽا روشنيءَ مان ڪيميائي توانائي ٺاهين ٿا"
+    ur: "ضیائی تالیف، پودوں کا خوراک بنانا",
+    sd: "فوٽو سنٿيسس، ٻوٽن جو خوراڪ ٺاهڻ"
   },
   inertia: {
-    ur: "کسی جسم کا اپنی حالت میں تبدیلی کے خلاف روک تھام کا رجحان",
-    sd: "ڪنهن جسم جو پنهنجي حالت ۾ تبديليءَ خلاف لاڙو"
+    ur: "جمود، سکون یا حرکت برقرار رکھنا",
+    sd: "جمود، حالت برقرار رکڻ"
   },
   atom: {
-    ur: "مادے کی سب سے چھوٹی اکائی",
-    sd: "مادي جي ننڍي ۾ ننڍي اڪائي"
+    ur: "ایٹم، جوہر، ذرہ",
+    sd: "ايٽم، ائٽم، ذرو"
   },
   mitosis: {
-    ur: "خلیے کی تقسیم کا وہ عمل جس سے دو یکساں خلیے بنتے ہیں",
-    sd: "سيل جي ورهاست جو اهو عمل جنهن مان ٻه هڪجهڙا سيل ٺهن ٿا"
+    ur: "خلیاتی تقسیم، مساوی تقسیم",
+    sd: "سيل جي ورهاست، مائيٽوسس"
   },
   cell: {
-    ur: "جانداروں کی بنیادی اکائی، خلیہ",
-    sd: "جاندارن جي بنيادي اڪائي، گهرڙو"
+    ur: "خلیہ، سیل، کمرہ",
+    sd: "گهرڙو، سيل، خانو"
   },
   force: {
-    ur: "قوت، طاقت، دباؤ",
+    ur: "قوت، طاقت، زور",
     sd: "قوت، طاقت، زور"
   }
 };
@@ -316,26 +320,73 @@ function saveAdminScope() {
   localStorage.setItem(IC_STORAGE.adminScope, document.getElementById("adminScopeSelect").value);
 }
 
+function triggerNativeCameraFallback(status) {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "video/*";
+  picker.capture = "environment";
+  picker.onchange = () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    recordedVideoFile = file;
+    const hiddenInput = document.getElementById("lecturePdfFile");
+    if (hiddenInput) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      hiddenInput.files = dt.files;
+    }
+    if (status) status.textContent = `Camera video ready: ${file.name}`;
+  };
+  picker.click();
+}
+
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
   try {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera API unavailable");
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
+    if (!navigator.mediaDevices?.getUserMedia) {
+      if (status) status.textContent = "Opening phone camera...";
+      triggerNativeCameraFallback(status);
+      return;
+    }
+
+    const constraintsList = [
+      { video: { facingMode: { ideal: "environment" } }, audio: true },
+      { video: true, audio: true },
+      { video: true, audio: false }
+    ];
+
+    let stream = null;
+    for (const constraints of constraintsList) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (stream) break;
+      } catch (e) {}
+    }
+
+    if (!stream) {
+      if (status) status.textContent = "Live preview blocked — opening phone camera...";
+      triggerNativeCameraFallback(status);
+      return;
+    }
+
+    cameraStream = stream;
     if (video) {
       video.srcObject = cameraStream;
       video.style.display = "block";
+      await video.play().catch(() => {});
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
   } catch (e) {
-    if (status) status.textContent = "Camera blocked/unavailable — use video gallery picker above.";
+    if (status) status.textContent = "Camera blocked — opening phone camera...";
+    triggerNativeCameraFallback(status);
   }
 }
 
 function captureCameraVideo() {
   const status = document.getElementById("cameraStatus");
   if (!cameraStream || typeof MediaRecorder === "undefined") {
-    if (status) status.textContent = "Start camera first or choose a video file.";
+    triggerNativeCameraFallback(status);
     return;
   }
   recordedChunks = [];
@@ -840,48 +891,45 @@ function normalizeForCompare(str) {
     .trim();
 }
 
-function isUselessTranslation(word, translated, lang) {
-  if (!translated) return true;
-  const clean = translated.trim();
-  if (/MYMEMORY WARNING|INVALID LANGUAGE|QUERY LENGTH LIMIT/i.test(clean)) return true;
+function compactShortMeanings(raw, word) {
+  if (!raw) return "";
+  const cleaned = String(raw)
+    .replace(/\(.*?\)/g, " ")
+    .replace(/MYMEMORY WARNING.*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
-  const wNorm = normalizeForCompare(word);
-  const tNorm = normalizeForCompare(clean);
-  if (wNorm && tNorm === wNorm) return true;
+  if (!cleaned || !/[\u0600-\u06FF]/.test(cleaned)) return "";
+  if (normalizeForCompare(cleaned) === normalizeForCompare(word)) return "";
 
-  if ((lang === "ur" || lang === "sd") && !/[\u0600-\u06FF]/.test(clean)) {
-    return true;
+  const parts = cleaned
+    .split(/[،,؛;|/]+/)
+    .map((p) => p.trim())
+    .filter((p) => p && p.length <= 28 && !/^(کا|کی|کے|جو|جي|ء|مطلب|معنی|معنا)$/.test(p));
+
+  const unique = [];
+  for (const p of parts) {
+    if (!unique.includes(p)) unique.push(p);
+    if (unique.length >= 4) break;
   }
-  return false;
+  return unique.join("، ");
 }
 
-async function fetchEnglishDefinition(word) {
+async function translateWordDirect(word, lang) {
   try {
-    const res = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word));
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || null;
-  } catch (e) {
-    return null;
-  }
-}
-
-async function translateWordToLang(queryText, originalWord, lang) {
-  try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(queryText)}&langpair=en|${lang}`;
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`;
     const res = await fetch(url);
     const data = await res.json();
-    const translated = data?.responseData?.translatedText;
-    if (!isUselessTranslation(originalWord, translated, lang)) {
-      return translated.trim();
-    }
-  } catch (e) {}
-  return null;
+    const raw = data?.responseData?.translatedText || "";
+    return compactShortMeanings(raw, word);
+  } catch (e) {
+    return "";
+  }
 }
 
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
-  const rawWord = ((document.getElementById("dictInput")?.value) || "").trim() || "Nice";
+  const rawWord = ((document.getElementById("dictInput")?.value) || "").trim() || "Bad";
   const key = rawWord.toLowerCase();
   const local = LOCAL_UR_SD_DICT[key];
 
@@ -895,23 +943,14 @@ function updateDictionaryPreview() {
       <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
     `;
 
-    let urText = local?.ur || null;
-    let sdText = local?.sd || null;
+    let urText = local?.ur || "";
+    let sdText = local?.sd || "";
 
-    if (!urText || !sdText) {
-      const def = await fetchEnglishDefinition(rawWord);
-      const sourceForTranslation = def || rawWord;
+    if (!urText) urText = await translateWordDirect(rawWord, "ur");
+    if (!sdText) sdText = await translateWordDirect(rawWord, "sd");
 
-      if (!urText) {
-        urText = await translateWordToLang(sourceForTranslation, rawWord, "ur");
-      }
-      if (!sdText) {
-        sdText = await translateWordToLang(sourceForTranslation, rawWord, "sd");
-      }
-    }
-
-    urText = urText || `${rawWord} کا اردو معنی دستیاب نہیں ہے۔`;
-    sdText = sdText || `${rawWord} جي سنڌي معنا دستياب ناهي.`;
+    urText = urText || "مختصر اردو معنی دستیاب نہیں";
+    sdText = sdText || "مختصر سنڌي معنا دستياب ناهي";
 
     box.innerHTML = `
       <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
