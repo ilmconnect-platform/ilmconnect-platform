@@ -784,3 +784,11 @@ Students can:
 - Each run fetches one listing page and checks no more than ten discovered detail pages sequentially. The result preserves structured evidence or parser rejection reasons; unsafe/failed detail fetches remain rejected.
 - Added three Deno tests for the listing-to-detail path, incomplete detail evidence, and redirect rejection; included the tests in CI. GitHub Actions push run `51116080571` completed successfully with **44 tests passed, 0 failed** and Deno type-check successful; PR check run `51116200027` also completed successfully.
 - This helper is not wired to the active monitor, source registry, PDF retrieval/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published. The parser fixtures have not been validated against live NJP HTML.
+
+
+## Milestone 71 — Bounded NJP original PDF retrieval and SHA-256 (22 December 2026)
+
+- Added `njp-pdf.ts`: exact `www.njp.gov.pk` HTTPS host validation, no redirects, 15-second timeout, 10 MiB streamed body cap, Content-Length pre-check, strict PDF content type, and PDF signature validation.
+- Computes SHA-256 over the exact downloaded bytes and returns the digest with byte count and source URL. This is an integrity fingerprint only; it is not an authenticity or issuer verification result.
+- Added five Deno tests and included them in CI. Run `51117621756` completed successfully with **49 tests passed, 0 failed** and Deno type-check successful.
+- The PDF helper is not yet wired into NJP discovery or candidate persistence. NJP remains inactive; no Edge Function/schedule is deployed, no unattended PDF retrieval is active, and no listing is auto-published.
