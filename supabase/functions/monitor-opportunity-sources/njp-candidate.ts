@@ -1,5 +1,6 @@
 import type { OpportunityCandidate } from "./candidate-gate.ts";
 import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
+import type { NjpEligibilityExtraction } from "./njp-eligibility.ts";
 
 /**
  * Converts NJP evidence into the common candidate shape without inventing
@@ -8,7 +9,9 @@ import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
  */
 export function mapNJPDiscoveryEvidenceToCandidate(
   evidence: NjpVerifiedDocumentEvidence,
+  extraction?: NjpEligibilityExtraction,
 ): OpportunityCandidate {
+  const extractedCriteria = extraction && Object.keys(extraction.criteria).length > 0;
   return {
     opportunityType: evidence.opportunityType,
     title: evidence.title,
@@ -21,10 +24,19 @@ export function mapNJPDiscoveryEvidenceToCandidate(
     publishedOn: evidence.publishedOn,
     applicationOpensOn: null,
     deadline: evidence.deadline,
-    eligibility: {
-      sourceDescription: evidence.eligibility.sourceDescription,
-      requiresManualExtraction: true,
-    },
+    eligibility: extractedCriteria
+      ? {
+        ...extraction!.criteria,
+        eligibilityEvidence: extraction!.evidence,
+        eligibilityConflicts: extraction!.conflicts,
+        requiresManualVerification: true,
+        requiresManualExtraction: false,
+      }
+      : {
+        sourceDescription: evidence.eligibility.sourceDescription,
+        eligibilityConflicts: extraction?.conflicts ?? [],
+        requiresManualExtraction: true,
+      },
   };
 }
 
