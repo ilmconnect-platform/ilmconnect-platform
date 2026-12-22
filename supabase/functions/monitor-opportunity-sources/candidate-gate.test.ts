@@ -98,3 +98,48 @@ Deno.test("rejects raw whitespace and backslashes in candidate URLs", () => {
     );
   }
 });
+
+
+Deno.test("rejects descriptive job text when eligibility still needs manual extraction", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    eligibility: {
+      sourceDescription: "A long job description with no extracted criteria.",
+      requiresManualExtraction: true,
+    },
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(
+    result.reasons.includes("Eligibility still requires extraction from the original advertisement."),
+    true,
+  );
+  assertEquals(
+    result.reasons.includes("No explicit education, age, domicile, or other named eligibility criterion was extracted."),
+    true,
+  );
+});
+
+Deno.test("accepts an explicitly extracted named eligibility criterion for manual review only", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    eligibility: {
+      education: "Bachelor's degree in a relevant subject",
+      age: "18 to 30 years",
+      requiresManualExtraction: false,
+    },
+  });
+  assertEquals(result.acceptedForReview, true);
+  assertEquals(result.status, "verification_pending");
+});
+
+Deno.test("rejects unknown eligibility keys without a recognized criterion", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    eligibility: { description: "Eligibility will be announced later." },
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(
+    result.reasons.includes("No explicit education, age, domicile, or other named eligibility criterion was extracted."),
+    true,
+  );
+});
