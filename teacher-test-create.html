@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Create and submit an IlmConnect assessment for review.">
+<title>Create a Test | IlmConnect</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#17324d;background:#f2f6fb}
+*{box-sizing:border-box}body{margin:0;padding:12px}
+main{max-width:820px;margin:12px auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px #16324d12}
+.brand{text-align:center;color:#0876c9;font-size:24px;font-weight:800}
+h1{font-size:22px;color:#123c78;margin:14px 0 6px}h2{font-size:18px;color:#123c78;margin:20px 0 8px}
+.muted{color:#64748b;font-size:13px;line-height:1.55}
+.status{padding:12px;border-radius:10px;background:#eff6ff;margin:12px 0;line-height:1.5;overflow-wrap:anywhere}
+.status.good{background:#ecfdf5;color:#166534}.status.error{background:#fef2f2;color:#991b1b}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;color:#17324d}
+textarea{min-height:76px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:1px solid #dbe5ef;border-radius:13px;padding:14px;margin:12px 0;background:#fbfdff}
+.question-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button,.link{display:inline-block;border:0;border-radius:10px;padding:12px 15px;background:#0876c9;color:#fff;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;margin:8px 6px 0 0}
+button:disabled{opacity:.55;cursor:wait}.secondary{background:#e8f1fa;color:#17456c}.danger{background:#fee2e2;color:#991b1b}
+.hidden{display:none!important}.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{text-align:center;color:#64748b;font-size:12px;margin-top:22px}
+@media(max-width:560px){body{padding:6px}main{padding:14px;margin:6px auto}.grid,.options{grid-template-columns:1fr}.question-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">📚 IlmConnect</div>
+<h1>استاد کا ٹیسٹ بنانے کا صفحہ</h1>
+<p class="muted">صرف منظور شدہ اساتذہ ٹیسٹ جمع کر سکتے ہیں۔ ہر ٹیسٹ بانی کی منظوری تک طلبہ کو نظر نہیں آئے گا۔ MCQ کے درست جواب طلبہ سے پوشیدہ رہیں گے۔</p>
+<div id="status" class="status" role="status" aria-live="polite">آپ کے اکاؤنٹ کی تصدیق ہو رہی ہے…</div>
+<form id="testForm" class="hidden">
+<section>
+<h2>ٹیسٹ کی بنیادی معلومات</h2>
+<label for="title">ٹیسٹ کا نام</label><input id="title" maxlength="180" required placeholder="مثلاً Biology Chapter 1 Test">
+<label for="description">مختصر تفصیل (اختیاری)</label><textarea id="description" maxlength="1000" placeholder="ٹیسٹ کے بارے میں مختصر معلومات"></textarea>
+<div class="grid">
+<div><label for="board">تعلیمی بورڈ</label><input id="board" required maxlength="100" placeholder="مثلاً Sindh Board"></div>
+<div><label for="classLevel">کلاس</label><select id="classLevel" required><option value="">کلاس منتخب کریں</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>College</option><option>University</option></select></div>
+<div><label for="subject">مضمون</label><input id="subject" required maxlength="100" placeholder="مثلاً Biology"></div>
+<div><label for="chapter">باب / چیپٹر (اختیاری)</label><input id="chapter" maxlength="150" placeholder="مثلاً Chapter 1"></div>
+<div><label for="totalMarks">کل نمبر</label><input id="totalMarks" type="number" min="1" max="10000" step="1" required></div>
+<div><label for="passingMarks">کامیابی کے نمبر</label><input id="passingMarks" type="number" min="0" step="1" required></div>
+<div><label for="duration">وقت (منٹ)</label><input id="duration" type="number" min="1" max="300" value="30" required></div>
+<div><label for="maxAttempts">زیادہ سے زیادہ کوششیں</label><input id="maxAttempts" type="number" min="1" max="20" value="1" required></div>
+<div><label for="availableFrom">ٹیسٹ شروع ہونے کا وقت (اختیاری)</label><input id="availableFrom" type="datetime-local"></div>
+<div><label for="availableUntil">ٹیسٹ بند ہونے کا وقت (اختیاری)</label><input id="availableUntil" type="datetime-local"></div>
+</div>
+<label style="display:flex;gap:9px;align-items:center;font-weight:600"><input id="randomize" type="checkbox" style="width:auto"> سوالات کی ترتیب ہر طالب علم کے لیے بدلیں</label>
+</section>
+<section>
+<div class="question-head"><h2>سوالات</h2><span id="questionCount" class="muted">0 سوال</span></div>
+<p class="muted">MCQ کے لیے چار آپشن اور درست جواب منتخب کریں۔ تحریری سوال استاد خود چیک کرے گا۔ تمام سوالات کے نمبروں کا مجموعہ کل نمبروں کے برابر ہونا چاہیے۔</p>
+<div id="questions"></div>
+<button type="button" id="addMcq">+ MCQ سوال شامل کریں</button>
+<button type="button" id="addWritten" class="secondary">+ تحریری سوال شامل کریں</button>
+</section>
+<div id="summary" class="status">سوالات کے نمبر درج کریں۔</div>
+<button id="submitTest" type="submit">ٹیسٹ منظوری کے لیے جمع کریں</button>
+<a class="link secondary" href="profile.html">پروفائل پر واپس جائیں</a>
+</form>
+<footer>Free Education for Everyone, Everywhere.<br>© IlmConnect</footer>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
+const $=id=>document.getElementById(id);
+let questionNumber=0;
+function setStatus(message,kind=""){const el=$("status");el.textContent=message;el.className="status"+(kind?" "+kind:"");}
+function addQuestion(type){
+ questionNumber++;
+ const card=document.createElement("article");card.className="card";card.dataset.type=type;
+ const head=document.createElement("div");head.className="question-head";
+ const title=document.createElement("strong");title.textContent=(type==="mcq"?"MCQ":"تحریری")+" سوال "+questionNumber;head.appendChild(title);
+ const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="یہ سوال ختم کریں";remove.addEventListener("click",()=>{card.remove();updateSummary();});head.appendChild(remove);card.appendChild(head);
+ const prompt=document.createElement("textarea");prompt.required=true;prompt.maxLength=3000;prompt.placeholder="سوال یہاں لکھیں";prompt.className="question-text";card.appendChild(prompt);
+ const marksLabel=document.createElement("label");marksLabel.textContent="اس سوال کے نمبر";card.appendChild(marksLabel);
+ const marks=document.createElement("input");marks.type="number";marks.min="1";marks.max="10000";marks.step="0.5";marks.required=true;marks.value="1";marks.className="question-marks";marks.addEventListener("input",updateSummary);card.appendChild(marks);
+ if(type==="mcq"){
+  const options=document.createElement("div");options.className="options";
+  for(const key of ["A","B","C","D"]){const wrap=document.createElement("div");const label=document.createElement("label");label.textContent="آپشن "+key;const input=document.createElement("input");input.maxLength=500;input.required=true;input.className="option-"+key;input.placeholder="آپشن "+key;wrap.append(label,input);options.appendChild(wrap);}
+  card.appendChild(options);
+  const label=document.createElement("label");label.textContent="درست جواب";card.appendChild(label);
+  const select=document.createElement("select");select.className="correct-option";select.innerHTML='<option value="">درست جواب منتخب کریں</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>';select.required=true;card.appendChild(select);
+ }
+ $("questions").appendChild(card);updateSummary();card.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function updateSummary(){
+ const cards=[...$("questions").querySelectorAll(".card")];
+ const sum=cards.reduce((n,c)=>n+(Number(c.querySelector(".question-marks").value)||0),0);
+ $("questionCount").textContent=cards.length+" سوال";
+ $("summary").textContent="سوالات: "+cards.length+" | سوالات کے کل نمبر: "+sum+" | ٹیسٹ کے کل نمبر: "+($("totalMarks").value||"—");
+}
+async function init(){
+ const {data,error}=await supabase.auth.getUser();
+ if(error||!data.user){setStatus("ٹیسٹ بنانے کے لیے پہلے لاگ اِن کریں۔","error");return;}
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("role,teacher_public_status").eq("id",data.user.id).maybeSingle();
+ if(profileError||profile?.role!=="teacher"||profile?.teacher_public_status!=="approved"){
+  setStatus("یہ سہولت صرف منظور شدہ استاد کے اکاؤنٹ کے لیے ہے۔ آپ کا اکاؤنٹ ٹیسٹ بنانے کی اجازت نہیں رکھتا۔","error");return;
+ }
+ $("testForm").classList.remove("hidden");setStatus("استاد کا اکاؤنٹ تصدیق شدہ ہے۔ آپ اپنا ٹیسٹ تیار کر سکتے ہیں۔","good");
+ addQuestion("mcq");
+}
+$("addMcq").addEventListener("click",()=>addQuestion("mcq"));
+$("addWritten").addEventListener("click",()=>addQuestion("written"));
+$("totalMarks").addEventListener("input",updateSummary);
+$("testForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const cards=[...$("questions").querySelectorAll(".card")];
+ if(!cards.length){setStatus("کم از کم ایک سوال شامل کریں۔","error");return;}
+ const questions=cards.map(card=>{
+  const item={question_type:card.dataset.type,question_text:card.querySelector(".question-text").value.trim(),marks:Number(card.querySelector(".question-marks").value)};
+  if(item.question_type==="mcq"){
+   item.options={A:card.querySelector(".option-A").value.trim(),B:card.querySelector(".option-B").value.trim(),C:card.querySelector(".option-C").value.trim(),D:card.querySelector(".option-D").value.trim()};
+   item.correct_option=card.querySelector(".correct-option").value;
+  }
+  return item;
+ });
+ const test={
+  title:$("title").value.trim(),description:$("description").value.trim(),
+  board:$("board").value.trim(),class_level:$("classLevel").value,
+  subject:$("subject").value.trim(),chapter:$("chapter").value.trim(),
+  total_marks:Number($("totalMarks").value),passing_marks:Number($("passingMarks").value),
+  duration_minutes:Number($("duration").value),max_attempts:Number($("maxAttempts").value),
+  available_from:$("availableFrom").value?new Date($("availableFrom").value).toISOString():null,
+  available_until:$("availableUntil").value?new Date($("availableUntil").value).toISOString():null,
+  randomize_questions:$("randomize").checked
+ };
+ const questionMarks=questions.reduce((sum,q)=>sum+q.marks,0);
+ if(questionMarks!==test.total_marks){setStatus("تمام سوالات کے نمبروں کا مجموعہ ٹیسٹ کے کل نمبروں کے برابر ہونا چاہیے۔","error");return;}
+ if(test.passing_marks>test.total_marks){setStatus("کامیابی کے نمبر کل نمبروں سے زیادہ نہیں ہو سکتے۔","error");return;}
+ if(test.available_from&&test.available_until&&new Date(test.available_until)<=new Date(test.available_from)){setStatus("ٹیسٹ بند ہونے کا وقت، شروع ہونے کے وقت کے بعد ہونا چاہیے۔","error");return;}
+ const button=$("submitTest");button.disabled=true;setStatus("ٹیسٹ اور سوالات محفوظ کیے جا رہے ہیں…");
+ const {data,error}=await supabase.rpc("create_teacher_test",{p_test:test,p_questions:questions});
+ button.disabled=false;
+ if(error){setStatus("ٹیسٹ جمع نہیں ہو سکا: "+error.message,"error");return;}
+ $("testForm").reset();$("questions").replaceChildren();questionNumber=0;addQuestion("mcq");updateSummary();
+ setStatus("ٹیسٹ کامیابی سے منظوری کے لیے جمع ہو گیا۔ ٹیسٹ شناخت: "+data+"۔ بانی کی منظوری کے بعد ہی طلبہ اسے دیکھ سکیں گے۔","good");
+});
+init().catch(error=>setStatus("صفحہ کھولنے میں مسئلہ: "+error.message,"error"));
+</script>
+</body>
+</html>
