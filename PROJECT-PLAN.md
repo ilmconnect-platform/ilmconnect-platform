@@ -744,3 +744,12 @@ Students can:
 - Added three orchestration tests for review-pending insertion, quarantine insertion, and duplicate handling; included the new test file in the Deno CI workflow.
 - GitHub Actions run `51112437866` completed successfully after correcting a TypeScript narrowing issue in the test capture. All five test files passed, and the Deno type-check step passed.
 - This is still a reusable ingestion layer, not a source parser or active discovery service. No official source has been activated, no Edge Function has been deployed or scheduled, and no opportunity is automatically published.
+
+## Milestone 67 — National Jobs Portal evidence parser (22 December 2026)
+
+- Added a source-specific NJP job-detail parser that accepts exactly one schema.org `JobPosting` JSON-LD record and exactly one clearly labelled same-host original-advertisement PDF link.
+- It rejects wrong-host or HTTP detail pages, ambiguous multiple postings, invalid/missing publication or deadline dates, missing descriptions, and absent/ambiguous original PDF links. Safe HTTPS application destinations are retained separately.
+- Eligibility is not guessed: the description is preserved as evidence and explicitly marked for manual extraction. Parser output is evidence only, not a verified candidate.
+- Added parser tests for valid extraction, missing original PDF, multiple postings, lookalike/HTTP hosts, and invalid dates/missing descriptions; wired the tests into Deno CI.
+- Remaining before ingestion: fetch the original PDF with strict size/time/redirect limits, compute its SHA-256, extract and validate the advertisement text, bind the detail page to the approved source registry row, and only then call the candidate gate/queue workflow.
+- NJP remains inactive; this parser is not connected to scheduled monitoring, and no opportunity is auto-published.
