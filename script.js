@@ -743,13 +743,40 @@ function renderSavedItems() {
     : `<div class="meta">No saved lectures yet.</div>`;
 }
 
+function filterLectureLibrary() { renderLecturesList(); }
+async function refreshLectureLibrary() {
+  const button = document.getElementById("refreshLectureLibrary");
+  if (button) { button.disabled = true; button.textContent = "Refreshing…"; }
+  await syncLecturesFromSupabase();
+  if (button) { button.disabled = false; button.textContent = "↻ Refresh"; }
+}
 function renderLecturesList() {
   const box = document.getElementById("lecturesList");
   if (!box) return;
+  const status = document.getElementById("lectureLibraryStatus");
   const items = getJson(IC_STORAGE.lectures, []);
-  box.innerHTML = items.length
-    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</span></div>`).join("")
-    : `<div class="meta">No lectures uploaded yet.</div>`;
+  const query = (document.getElementById("lectureSearchInput")?.value || "").trim().toLowerCase();
+  const cls = document.getElementById("lectureClassFilter")?.value || "";
+  const subject = document.getElementById("lectureSubjectFilter")?.value || "";
+  const type = document.getElementById("lectureTypeFilter")?.value || "";
+  const filtered = items.filter((p) => {
+    const text = [p.title, p.teacherName].join(" ").toLowerCase();
+    return (!query || text.includes(query)) &&
+      (!cls || p.cls === cls) &&
+      (!subject || String(p.subject || "").toLowerCase() === subject) &&
+      (!type || (p.mediaType || "video") === type);
+  });
+  if (status) status.textContent = filtered.length + " approved resource(s) shown • " + items.length + " available in the library.";
+  box.innerHTML = filtered.length
+    ? filtered.map((p) => `<article class="dict-row">
+        <strong>${escapeHtml(p.title || "Untitled lecture")}</strong>
+        <div class="meta">${escapeHtml(p.cls || "Class not specified")} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</div>
+        <div class="meta">Teacher: ${escapeHtml(p.teacherName || "Verified Teacher")}</div>
+        <div class="actions" style="margin-top:8px;">
+          <button type="button" class="follow-btn" onclick="openLectureMedia(event, '${escapeHtml(p.id)}')">Open ${p.mediaType === "pdf" ? "PDF notes" : "lecture"}</button>
+        </div>
+      </article>`).join("")
+    : `<div class="meta">${items.length ? "No approved lectures match these filters. Try another class, subject or search." : "No approved lectures are available yet. Check again later."}</div>`;
 }
 
 function renderTestsList() {
@@ -1045,7 +1072,7 @@ Object.assign(window, {
   submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
-  shareLecture, openNotifications, openModalSheet, closeModalSheet
+  shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
