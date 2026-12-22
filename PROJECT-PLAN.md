@@ -248,3 +248,19 @@ Students can:
 - The founder review RPC now grants execution only to `authenticated` and the database owner; it still performs an explicit founder-role check internally. Supabase's linter continues to flag this intentional SECURITY DEFINER pattern, so it requires careful owner-only review rather than being described as warning-free.
 - Remaining Auth warning: leaked-password protection is disabled and must be enabled in the Supabase Auth dashboard by the project owner.
 - Remaining performance warnings: multiple permissive policies exist on `lectures` and `teacher_applications`. Do not merge or weaken these policies until the intended student, teacher, and founder access matrix has been regression-tested.
+
+
+## 17. Teacher certificate upload and founder review (22 December 2026)
+- Added a teacher certificate upload section to the signed-in profile page for users with an active teacher application.
+- Uploads are restricted in the browser to PDF, JPEG, or PNG and 10 MB; Supabase enforces the same bucket restrictions server-side.
+- Each object is stored under `<authenticated-user-id>/<teacher-application-id>/<unique-file-name>`, matching the Storage RLS owner-folder rule.
+- Applicants can list only their own submitted certificate files; the bucket remains private.
+- Added a founder-only document viewer to the review console. It lists an applicant's private files and creates short-lived (5-minute) signed URLs on demand.
+- Updated the service worker cache to v4 and included the founder dashboard page.
+- Verified JavaScript syntax in both updated pages and confirmed the private bucket configuration and five Storage policies directly in Supabase.
+
+### Still required before public launch
+- Test upload and founder document review using separate real test accounts in a browser/mobile browser.
+- Enable leaked-password protection in Supabase Auth settings.
+- Review the intentional SECURITY DEFINER RPC warning and multiple-permissive-policy performance warnings. Do not weaken authorization policies to silence warnings.
+- Add teacher content publishing, video/PDF lecture workflows, student assessments, and scheduled verification of official government jobs and scholarships.
