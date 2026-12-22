@@ -520,3 +520,13 @@ Students can:
 - Verified all six reviewed RPCs now have an empty search path; authenticated execution remains enabled and anonymous execution remains disabled.
 - Added migration `20261222150000_harden_test_rpc_search_paths.sql` to the feature branch.
 - The advisor may continue to flag authenticated SECURITY DEFINER functions because they are callable by signed-in users; this is not described as a warning-free security state. Role/ownership checks and real-account negative tests remain required.
+
+
+## Milestone 40 — Student answer-save permission alignment (22 December 2026)
+
+- Compared the student test page's answer-save request with the live column-level privileges and RLS policies on `test_answers`.
+- Confirmed authenticated students may insert answer identity/content fields, but direct updates are intentionally limited to `selected_option` and `answer_text`; attempt/question identifiers and grading fields are not updateable by students.
+- Updated the student autosave flow to insert missing answer rows with conflict-ignore behavior, then update only the two student-editable answer-content columns for existing rows.
+- This preserves the database rule that students cannot reassign an answer to another attempt/question or change awarded marks/reviewer metadata.
+- Re-fetched the committed page and verified the autosave function now sends only the permitted update fields. Browser testing with a real student account is still required to confirm PostgREST behavior and network-reconnect handling.
+- The change remains on `feature/lecture-upload-size-hardening`; it has not been merged or deployed.
