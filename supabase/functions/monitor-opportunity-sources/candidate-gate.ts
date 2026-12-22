@@ -27,7 +27,7 @@ function isRealIsoDate(value: string): boolean {
 
 function isHttpsUrl(value: string): URL | null {
   // Reject raw whitespace and backslashes before URL parsing can normalize them.
-  if (/\\s|\\\\/.test(value)) return null;
+  if (/\s|\\/.test(value)) return null;
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
