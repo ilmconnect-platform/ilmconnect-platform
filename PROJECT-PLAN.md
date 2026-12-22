@@ -461,3 +461,13 @@ Students can:
 - Change committed on branch `feature/lecture-upload-size-hardening`; it has not been merged into `main` or deployed.
 - Remaining release checks: verify the Supabase project's global upload limit, run real mobile uploads and playback with approved-teacher/student/founder accounts, and test private-object denial for pending/rejected lectures and signed URL expiry.
 - This is a configuration and frontend-limit alignment step, not a claim that the complete lecture publishing workflow is production-ready.
+
+## Milestone 34 — Student lecture library discovery (22 December 2026)
+
+- Added search by lecture title or teacher name in the Lectures area.
+- Added filters for class, subject, and media type (video/PDF), plus a manual refresh action.
+- The library is populated from the existing approved/published Supabase lecture sync; pending or rejected submissions are not added to the student list.
+- Each result opens through the existing secure lecture-media handler, which obtains a fresh signed URL after checking the current publication status.
+- Verified the new controls, render/filter functions, global exports, and refresh wiring by re-fetching the branch files.
+- The database currently has no board or chapter columns in `public.lectures`, so those filters are deliberately not shown yet. Add board/chapter metadata only with a coordinated schema migration, uploader update, and RLS/security review.
+- This UI work is committed to `feature/lecture-upload-size-hardening`; it is not merged or deployed. Real-device and multi-role acceptance tests remain required.
