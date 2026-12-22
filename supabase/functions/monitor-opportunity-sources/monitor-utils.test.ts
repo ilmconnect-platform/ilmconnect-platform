@@ -37,12 +37,15 @@ Deno.test("validateSourceUrl accepts exact HTTPS host without credentials or por
   if (url.hostname !== "njp.gov.pk") throw new Error("Unexpected validated hostname.");
 });
 
-Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials and explicit ports", () => {
+Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials, ports and malformed URLs", () => {
   const invalid = [
     "http://njp.gov.pk/jobs",
     "https://njp.gov.pk.attacker.example/jobs",
     "https://user@njp.gov.pk/jobs",
     "https://njp.gov.pk:8443/jobs",
+    " https://njp.gov.pk/jobs",
+    "https://njp.gov.pk./jobs",
+    "not a valid URL",
   ];
   for (const listing_url of invalid) {
     let rejected = false;
