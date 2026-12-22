@@ -705,3 +705,12 @@ Students can:
 - The `Type-check opportunity source monitor` step also passed.
 - This confirms the helper tests and static type check pass in CI; it does not prove live source availability, Edge Function deployment, opportunity parsing, issuer/document verification, or automatic publication.
 - The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no 24/7 monitoring is active.
+
+
+## Milestone 62 — Opportunity candidate review gate and CI validation (22 December 2026)
+- Added a pure pre-review gate for candidate government jobs and scholarships. It checks required title/issuer, exact HTTPS official-domain matching for the canonical page and original advertisement, a SHA-256 document hash, a safe HTTPS application URL, non-empty eligibility details, and calendar-valid publication/opening/deadline dates with consistent ordering.
+- The gate always returns `verification_pending`; passing it means only that a candidate is structurally complete enough for human verification. It does not authenticate the issuer, inspect document contents, independently prove eligibility, or authorize publication.
+- Added eight focused candidate-gate tests and included them in the Edge Function CI workflow alongside the existing monitor helper tests.
+- GitHub Actions run `51107359010` completed successfully for commit `2939436773dde9027e27d8143824a0993e482c6c`: both the helper-test step and Deno type-check step passed. The combined suite ran 17 tests (9 monitor helper tests and 8 candidate-gate tests).
+- A preceding CI run exposed a date-regex escaping defect and an overly broad test expectation; both were corrected, and the later run passed. The duplicate Milestone 61 entry was also removed from this plan.
+- This remains an isolated validation foundation, not a live discovery or publication pipeline. The Edge Function is undeployed and unscheduled; all eight official source rows remain inactive.
