@@ -682,3 +682,11 @@ Students can:
 - Added positive-path tests confirming the bounded response reader accepts a body whose total size is exactly the configured limit and correctly reports an empty response body as zero bytes.
 - The monitor helper-test step and Deno type-check step both passed in GitHub Actions run `51100480444` for code commit `fd2fc6b629b706ebdf919106b9055aa8b1d381ab`.
 - The source monitor remains a health-check scaffold only; no opportunity discovery, issuer verification, or automatic publication is implemented. It remains undeployed and unscheduled; all eight official source records remain inactive.
+
+
+## Milestone 59 — malformed response-header and cancellation-path hardening (22 December 2026)
+- Refined the bounded response reader so an oversized streamed body triggers one cancellation attempt rather than a second cancellation from the generic error handler.
+- Added a regression test asserting the oversized-stream cancellation callback runs exactly once.
+- Added a test showing a malformed `Content-Length` value cannot bypass the streamed 1.5 MB response-size cap; the body is still rejected and cancelled when its actual bytes exceed the limit.
+- These are helper-level regression tests; CI results for the latest commits are pending and will be recorded only after GitHub Actions reports completion.
+- The monitor remains a source-health checker only, is not deployed or scheduled, and all eight official source records remain inactive. No job or scholarship is automatically discovered or published.
