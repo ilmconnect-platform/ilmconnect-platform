@@ -81,3 +81,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Passing remains `verification_pending` only; it is not issuer authentication, independent eligibility verification, or publication authorization.
 - The current NJP parser intentionally marks eligibility for manual extraction, so current NJP evidence is rejected by this gate until an evidence-backed extraction/mapping stage is implemented.
 - CI run `51118893522` succeeded (Deno tests and type-check).
+
+
+## NJP evidence-to-candidate mapping
+- `njp-candidate.ts` maps only the already bounded and hashed NJP discovery evidence into the common candidate shape. It does not invent application-opening dates or eligibility fields.
+- Eligibility remains explicitly marked `requiresManualExtraction: true`, so the shared candidate gate routes the mapped record to `quarantined`.
+- The document SHA-256 is used as a stable deduplication key: identical original PDF bytes share a key; changed bytes produce a new key.
+- Tests verify mapping, source-ID pass-through, quarantine disposition, and deduplication. This adapter does not itself query the registry or persist rows.
