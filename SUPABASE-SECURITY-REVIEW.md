@@ -73,3 +73,16 @@ The earlier storage findings above describe the state observed during the initia
 - The auth-user creation trigger creates every new profile with role `student`. A teacher signup request creates a pending teacher application and pending public status; it does not directly grant teacher role or publishing approval.
 
 Remaining security work includes enabling leaked-password protection in Supabase Auth settings, rerunning the live Security Advisor, and completing real-account negative tests for student, unapproved teacher, approved teacher, and founder roles. No claim of a warning-free security state or production certification is made.
+
+
+## Follow-up — 22 December 2026: opportunity subsystem access baseline
+
+A fresh read-only database check reviewed `opportunity_sources`, `monitoring_runs`, `opportunities`, `founder_notifications`, and `platform_settings`:
+
+- RLS is enabled on all five tables.
+- `opportunity_sources` has one founder-only SELECT policy and grants SELECT only to `authenticated`; it has no browser write grants.
+- The other four tables have no RLS policies and no table privileges granted to `anon` or `authenticated`. They are currently fail-closed to browser roles. Do not add broad client grants just to make the monitor work; the future trusted server workflow must use server-side credentials.
+- Existing database checks constrain source category and check interval; monitoring run status and non-negative counters; opportunity category, lifecycle status, verification confidence, and deadline ordering.
+- The source registry currently contains eight records: six government-job sources and two scholarship sources. All eight are inactive and set to a six-hour check interval. No source monitoring is currently active.
+
+This was a read-only review. No RLS policy, grant, source activation, or opportunity record was changed. The monitor Edge Function remains an undeployed health-check scaffold; source-specific parsing, original-ad verification, eligibility/date extraction, application-link validation, quarantine/review, and scheduling remain incomplete.
