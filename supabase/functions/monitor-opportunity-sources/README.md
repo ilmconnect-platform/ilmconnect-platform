@@ -126,3 +126,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Added a non-blocking GitHub Actions smoke test that attempts to fetch the registered live listing page, parse its detail links, and check up to three live detail pages without downloading PDFs, writing candidates, or publishing anything.
 - In CI run `51125779209`, the official NJP page request failed before HTML was returned. This is a network-access failure from the runner, not evidence that the parser matches or mismatches current NJP markup.
 - Live parser compatibility therefore remains **unconfirmed**. Keep NJP inactive until a successful live fetch and a representative detail-page parse can be verified from an authorized runtime.
+
+
+## NJP exact source-registry lookup
+- Added `njp-source-registry.ts` to perform a read-only PostgREST lookup using the exact source name `National Jobs Portal` and official host `www.njp.gov.pk`.
+- The lookup accepts exactly one row only when its UUID, registered listing URL, official host, and original-document requirement match the approved NJP identity.
+- Missing, duplicate, malformed, or mismatched registry rows are not guessed or used. An inactive source is returned explicitly as `found_inactive`; it does not start discovery, activate the source, or write a candidate.
+- Uses only server-side service credentials and a trusted HTTPS Supabase URL. Added tests for exact lookup, inactive state, missing/duplicate rows, mismatched URL/document requirement, malformed UUID, and unsafe database URLs.
+- This is a lookup helper only. NJP remains inactive; live discovery and ingestion are not automatically triggered.
