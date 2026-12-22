@@ -670,3 +670,10 @@ Students can:
 - The source monitor now cancels the response body when the Content-Length header already exceeds the configured 1.5 MB limit, avoiding an unread response stream on this rejection path.
 - GitHub Actions pull-request run 51093817928 passed both the monitor helper unit tests and Deno type check for the updated pull-request head.
 - This remains a source-health check only. No opportunity extraction, verification, or publication is enabled; the function remains undeployed and unscheduled.
+
+## Milestone 57 — bounded response stream cleanup tests (22 December 2026)
+- Extracted the monitor's bounded response-body reader into a pure helper shared by the Edge Function and Deno tests.
+- The helper cancels oversized bodies when either the Content-Length header or actual streamed bytes exceed the 1.5 MB limit, and attempts cancellation when stream reading fails.
+- Added tests proving both header-based and streamed-size rejections cancel the response body.
+- GitHub Actions run `51099721683` passed the monitor helper tests and Deno type-check for commit `a38f2a409ebf674cc986ea68958991f9a462094a`.
+- This remains source-health checking only. It does not discover, verify, or publish jobs/scholarships; the Edge Function remains undeployed and unscheduled, and all eight official sources remain inactive.
