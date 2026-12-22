@@ -73,3 +73,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - A detail result is now accepted only if the original PDF also passes exact-host, no-redirect, PDF content-type, PDF-signature, timeout, and 10 MiB streamed-size checks. The result includes the document SHA-256 and byte count alongside the parsed listing evidence.
 - Any detail/PDF fetch failure is returned as a rejected outcome; the helper does not create or persist a candidate. A SHA-256 digest is an integrity fingerprint, not issuer authentication or proof of document contents.
 - CI run `51117831880` passed: **50 tests passed, 0 failed**, Deno type-check successful. Tests use fixtures/injected fetchers; no live NJP page or advertisement was fetched to claim production markup compatibility.
+
+
+## Eligibility extraction hardening
+- The candidate gate does not treat a job description, source-description string, or arbitrary non-empty object as eligibility.
+- A candidate marked `requiresManualExtraction: true` is not accepted as structurally complete for manual review. At least one recognized named criterion (for example education, qualification, age, domicile, experience, or another supported criterion) must contain an explicit non-empty value.
+- Passing remains `verification_pending` only; it is not issuer authentication, independent eligibility verification, or publication authorization.
+- The current NJP parser intentionally marks eligibility for manual extraction, so current NJP evidence is rejected by this gate until an evidence-backed extraction/mapping stage is implemented.
+- CI run `51118893522` succeeded (Deno tests and type-check).
