@@ -60,3 +60,16 @@ This is a code/configuration review, not a penetration test or production certif
 - The two current objects have legacy paths and are not referenced by any `public.lectures` rows. They are not feed entries. They were not deleted.
 - Critical remaining issue: both buckets are still public. Supabase serves public-bucket downloads without checking object SELECT policies, so old public URLs may still work. The buckets must be switched to private through Storage bucket configuration before the access policies provide download protection.
 - Bucket MIME allowlists and file-size limits remain unset. Keep the release gate closed until private-bucket configuration, those restrictions, and real student/teacher/founder browser tests are complete.
+
+
+## Current-state correction — 22 December 2026
+
+The earlier storage findings above describe the state observed during the initial review and have since been superseded by later changes. A fresh read-only check on 22 December 2026 confirmed:
+
+- `lecture-pdfs` is private, limited to 25 MiB, and allows only `application/pdf`.
+- `lecture-videos` is private, limited to 50 MiB, and allows MP4, WebM, and QuickTime video MIME types.
+- The broad public `read_media` policy is no longer present. The current lecture-object SELECT policies are the owner-or-approved/published policy and the founder-only policy. SQL policy visibility checks are not a substitute for real HTTP/browser denial tests.
+- Authenticated users cannot update the `profiles.role` or `profiles.teacher_public_status` columns. The `profiles_update_own` row policy is paired with column-level UPDATE grants for profile fields, excluding those privileged columns.
+- The auth-user creation trigger creates every new profile with role `student`. A teacher signup request creates a pending teacher application and pending public status; it does not directly grant teacher role or publishing approval.
+
+Remaining security work includes enabling leaked-password protection in Supabase Auth settings, rerunning the live Security Advisor, and completing real-account negative tests for student, unapproved teacher, approved teacher, and founder roles. No claim of a warning-free security state or production certification is made.
