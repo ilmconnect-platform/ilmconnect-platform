@@ -103,3 +103,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - No semantic inference, wrapped-line joining, OCR, or date extraction is performed. The output is explicitly marked as requiring human verification.
 - The NJP candidate mapper can accept this extraction output. If at least one unambiguous named criterion exists, the candidate can enter `verification_pending` with its page-level evidence; otherwise it remains `quarantined`. This is only a structural intake decision, not eligibility approval or publication.
 - Added unit tests for evidence retention, conflicts, unsupported text, placeholders, and wrapped lines. This remains an offline helper; it is not connected to live discovery or persistence.
+
+
+## NJP original-PDF eligibility evidence review
+- Added `njp-eligibility-review.ts` to cross-check each extracted criterion against the exact page and source line from selectable text re-extracted from the original advertisement PDF.
+- The review requires the expected discovery SHA-256 and the reviewed PDF SHA-256 to match before any evidence item can pass. It separately detects missing pages, missing source lines, changed criterion labels, changed values, malformed evidence, and unresolved repeated-label conflicts.
+- A successful integrity check is only marked `ready_for_human_review`; every result explicitly retains `requiresHumanApproval: true`. It does not authenticate the issuer, decide whether a person is eligible, mark a candidate verified, or publish an opportunity.
+- Added Deno tests for exact matches, changed document hashes, missing pages/lines, altered criteria/values, unresolved conflicts, empty evidence, and malformed hashes. The test is included in the Edge Function CI suite.
+- This is an offline evidence-review helper. It is not yet connected to a founder review screen or live NJP discovery/ingestion. NJP remains inactive; no live monitoring or automatic publishing is enabled.
