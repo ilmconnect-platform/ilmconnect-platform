@@ -299,3 +299,25 @@ Students can:
 - Build the teacher test-authoring workflow so each MCQ question and its private answer key are created safely together.
 - Build the student test-taking UI, visible countdown, reconnect handling, and result display.
 - End-to-end test with separate teacher, student, and founder accounts before launch.
+
+
+## 20. Teacher test authoring and founder moderation workflow (22 December 2026)
+- Added a mobile-friendly Urdu teacher test-creation page with test metadata, board, class, subject, chapter, marks, pass marks, duration, availability window, attempt limit, and question-order preference.
+- Added MCQ question entry with four options and a separate correct-answer selection, plus written questions for teacher marking.
+- Added server-side `create_teacher_test(p_test, p_questions)` so an approved teacher's test, questions, and private MCQ answer keys are inserted as one database transaction.
+- The server validates the signed-in teacher role and approval status, question count, question type, options, positive marks, and that question marks add up to the test total.
+- New tests are submitted as `pending_review`; the teacher page does not publish them directly.
+- Added a founder-only test moderation page showing pending tests, question text, options, and private answer keys for review.
+- Added `founder_review_test` with founder-role verification and recorded review notes, reviewer identity, and review time. Founder decisions can publish, return a test to draft for changes, or archive it.
+- Tightened teacher RLS policies so teachers can edit only draft tests/questions and cannot directly publish a test or alter questions while a test is awaiting founder review.
+- Added a Create a Test link to the profile page only for approved teacher accounts, and a Review Tests link to the founder dashboard.
+- Updated the service worker cache to v6 and included both new test workflow pages.
+- Verified database function privileges: authenticated execution is enabled where required; `anon` and `PUBLIC` execution are disabled for the new RPCs. Verified the moderation audit columns and teacher status restrictions.
+
+### Remaining assessment work
+- Build the student test catalogue and test-taking page with a visible countdown, autosave/reconnect handling, and automatic submission at expiry.
+- Enforce the late-submission rule server-side; the current submit RPC reports late submissions but still accepts them.
+- Apply the configured question randomization in the student delivery layer.
+- Add a teacher results page for reviewing written answers and providing feedback.
+- Test the complete flow using separate approved-teacher, student, and founder accounts, including unauthorized access and concurrent attempt-limit tests.
+- Perform mobile-browser checks for question entry and founder moderation before public launch.
