@@ -25,7 +25,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-import { constantTimeEqual, isSourceDue, validateSourceUrl } from "./monitor-utils.ts";
+import { constantTimeEqual, isSourceDue, readBoundedBody, validateSourceUrl } from "./monitor-utils.ts";
 
 async function db(path: string, init: RequestInit = {}): Promise<Response> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
@@ -36,32 +36,6 @@ async function db(path: string, init: RequestInit = {}): Promise<Response> {
   headers.set("authorization", `Bearer ${SERVICE_ROLE_KEY}`);
   headers.set("content-type", "application/json");
   return await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers });
-}
-
-async function readBoundedBody(response: Response): Promise<number> {
-  const lengthHeader = response.headers.get("content-length");
-  if (lengthHeader && Number(lengthHeader) > MAX_RESPONSE_BYTES) {
-    await response.body?.cancel();
-    throw new Error("Source response exceeds the configured size limit.");
-  }
-  if (!response.body) return 0;
-
-  const reader = response.body.getReader();
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_RESPONSE_BYTES) {
-        await reader.cancel();
-        throw new Error("Source response exceeded the configured size limit.");
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return total;
 }
 
 async function checkSource(source: OpportunitySource) {
@@ -91,7 +65,7 @@ async function checkSource(source: OpportunitySource) {
       throw new Error(`Unexpected content type: ${contentType || "missing"}.`);
     }
 
-    const bytesRead = await readBoundedBody(response);
+    const bytesRead = await readBoundedBody(response, MAX_RESPONSE_BYTES);
     return { ok: true, http_status: response.status, content_type: contentType, bytes_read: bytesRead };
   } finally {
     clearTimeout(timeout);
