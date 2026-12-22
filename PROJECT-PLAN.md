@@ -388,3 +388,12 @@ Students can:
 - Confirmed the broad authenticated upload policy has been removed and the remaining upload policy restricts storage paths to the authenticated user's own folder and approved teacher/founder roles.
 - The lecture storage buckets are still public and a broad public object-read policy remains. No change was made to bucket visibility in this step because the frontend's existing file URL handling must first be updated to use authorization-checked signed URLs; changing bucket visibility prematurely could break existing media links.
 - Do not upload sensitive, private, or unpublished material until private buckets, object-read RLS, and frontend signed-URL handling are implemented and tested.
+
+## Milestone 27 — Lecture upload frontend/backend integration audit
+
+- Reviewed the current lecture upload and feed code against the live Supabase schema and RLS policies.
+- Recorded verified mismatches in `LECTURE-UPLOAD-FRONTEND-AUDIT.md`: the frontend uses public URLs and the wrong database field name (`pdf_url` instead of `file_url`), omits the required pending publication status, suppresses insert errors, and can present a local-only preview as though it were posted.
+- Confirmed the database insert policy requires the authenticated user's own ID, pending status, and an approved teacher profile (or founder).
+- Confirmed lecture reads need a coordinated `file_url` + signed URL change before storage buckets can safely become private.
+- No storage privacy settings were changed in this milestone; doing so before the frontend migration would break existing media links.
+- Release gate remains: authenticated approved-role checks, UUID-prefixed object paths, pending inserts, correct error handling, signed URL reads, private buckets, and role-based mobile/desktop acceptance tests.
