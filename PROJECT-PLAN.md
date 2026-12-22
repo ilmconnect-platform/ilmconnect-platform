@@ -699,13 +699,6 @@ Students can:
 - The corrected source file was re-fetched from GitHub and the regular expression was verified. A fresh GitHub Actions run for this fix has not yet appeared; no passing CI result is claimed.
 - The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no opportunity discovery, verification, or publication is active.
 
-
-## Milestone 61 — Source URL whitespace regression tests passed (22 December 2026)
-- GitHub Actions run `51105337344` completed successfully for the latest source-monitor helper changes.
-- The `Test opportunity source monitor helpers` step and `Type-check opportunity source monitor` step both passed. The regression coverage includes raw URL whitespace, including an embedded space and a tab.
-- This verifies the helper tests and static type-check in CI; it does not prove live network behavior, deployed Edge Function behavior, source parsing, opportunity verification, or production readiness.
-- The source monitor remains undeployed and unscheduled. All eight official source records remain inactive; no job or scholarship discovery or publication is active.
-
 ### Milestone 61 — Source URL whitespace regression tests passed (22 December 2026)
 - GitHub Actions run `51105337344` completed with conclusion `success` for the whitespace-validation regression tests.
 - The `Test opportunity source monitor helpers` step passed, including the new cases for embedded spaces and tab characters in source URLs.
