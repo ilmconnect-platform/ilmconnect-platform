@@ -41,6 +41,7 @@ async function db(path: string, init: RequestInit = {}): Promise<Response> {
 async function readBoundedBody(response: Response): Promise<number> {
   const lengthHeader = response.headers.get("content-length");
   if (lengthHeader && Number(lengthHeader) > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel();
     throw new Error("Source response exceeds the configured size limit.");
   }
   if (!response.body) return 0;
