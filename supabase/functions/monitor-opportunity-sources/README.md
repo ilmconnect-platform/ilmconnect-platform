@@ -66,3 +66,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Returns the source URL, bytes, byte count, and SHA-256 digest. The hash identifies the downloaded bytes; it does not prove the issuer, authenticity, eligibility, or document contents.
 - Five Deno tests cover successful hashing, redirect/status/content-type rejection, declared and streamed size limits, lookalike hosts, invalid signatures/options, and timeout abort. CI run `51117621756` completed successfully: **49 tests passed, 0 failed**, Deno type-check successful.
 - PDF retrieval/hash is a standalone helper only. It is not yet called by the NJP discovery flow or candidate ingestion. No document is currently being fetched unattended and no opportunity is verified or published.
+
+
+## NJP discovery with original-document integrity evidence
+- Updated `njp-discovery.ts` to download the original PDF only after a detail page yields one unambiguous structured posting and exactly one clearly labelled same-host advertisement PDF link.
+- A detail result is now accepted only if the original PDF also passes exact-host, no-redirect, PDF content-type, PDF-signature, timeout, and 10 MiB streamed-size checks. The result includes the document SHA-256 and byte count alongside the parsed listing evidence.
+- Any detail/PDF fetch failure is returned as a rejected outcome; the helper does not create or persist a candidate. A SHA-256 digest is an integrity fingerprint, not issuer authentication or proof of document contents.
+- CI run `51117831880` passed: **50 tests passed, 0 failed**, Deno type-check successful. Tests use fixtures/injected fetchers; no live NJP page or advertisement was fetched to claim production markup compatibility.
