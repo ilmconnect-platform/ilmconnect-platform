@@ -72,6 +72,10 @@ function renderApplication(item){
  addText(card,"div","detail","Subjects: "+(Array.isArray(item.subjects)?item.subjects.join(", "):"Not provided"));
  addText(card,"div","detail","Experience: "+(item.experience||"Not provided"));
  addText(card,"div","meta","Submitted: "+(item.requested_at?new Date(item.requested_at).toLocaleString():"Date unavailable"));
+ const docsPanel=document.createElement("section");docsPanel.className="detail";card.appendChild(docsPanel);
+ const docsButton=document.createElement("button");docsButton.type="button";docsButton.className="btn review";docsButton.textContent="View private certificates";docsPanel.appendChild(docsButton);
+ const docsList=document.createElement("div");docsList.className="muted";docsPanel.appendChild(docsList);
+ docsButton.addEventListener("click",()=>loadApplicantCredentials(item.user_id,item.id,docsList,docsButton));
  const noteLabel=addText(card,"label","","Review note (required for this decision)");
  const note=document.createElement("textarea");note.maxLength=1500;note.placeholder="Record what was checked and why you chose this decision.";noteLabel.appendChild(note);
  const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
@@ -89,6 +93,27 @@ function renderApplication(item){
   actions.appendChild(button);
  }
  return card;
+}
+async function loadApplicantCredentials(userId,applicationId,target,button){
+ target.textContent="Loading private certificate files…";
+ button.disabled=true;
+ const folder=userId+"/"+applicationId;
+ const {data,error}=await supabase.storage.from("teacher-credentials").list(folder,{limit:50,sortBy:{column:"created_at",order:"desc"}});
+ button.disabled=false;
+ if(error){target.textContent="Could not list private files: "+error.message;return;}
+ const files=(data||[]).filter(file=>file.name&&file.id);
+ if(!files.length){target.textContent="No certificates have been uploaded for this application.";return;}
+ target.replaceChildren();
+ for(const file of files){
+  const path=folder+"/"+file.name;
+  const {data:signed,error:signedError}=await supabase.storage.from("teacher-credentials").createSignedUrl(path,300);
+  const row=document.createElement("p");
+  if(signedError){row.textContent=file.name+": "+signedError.message;target.appendChild(row);continue;}
+  const link=document.createElement("a");
+  link.href=signed.signedUrl;link.target="_blank";link.rel="noopener noreferrer";
+  link.textContent="Open private certificate: "+file.name;
+  row.appendChild(link);target.appendChild(row);
+ }
 }
 async function reviewApplication(id,decision,note,button){
  const reason=note.value.trim();
