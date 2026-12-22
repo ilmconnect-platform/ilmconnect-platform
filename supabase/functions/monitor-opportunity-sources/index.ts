@@ -124,6 +124,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Unauthorized monitor request." }, 401);
   }
 
+  let activeRunId: string | null = null;
   try {
     const sourcesResponse = await db(
       "opportunity_sources?select=id,source_name,source_type,official_domain,listing_url,check_interval_minutes,last_checked_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst",
@@ -154,6 +155,7 @@ Deno.serve(async (req: Request) => {
     const runRows = await runInsert.json();
     const runId = runRows?.[0]?.id;
     if (!runId) throw new Error("Monitoring run record did not return an ID.");
+    activeRunId = runId;
 
     const results: Array<Record<string, unknown>> = [];
     for (const source of dueSources) {
@@ -168,13 +170,18 @@ Deno.serve(async (req: Request) => {
         results.push({ source_id: source.id, source_name: source.source_name, ...result });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown source check error.";
-        const errorUpdate = await db(`opportunity_sources?id=eq.${encodeURIComponent(source.id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ last_checked_at: checkedAt, last_error: message.slice(0, 500), updated_at: checkedAt }),
-        });
-        const recordedError = errorUpdate.ok
-          ? message.slice(0, 500)
-          : `${message.slice(0, 400)} Source error status could not be saved (HTTP ${errorUpdate.status}).`;
+        let recordedError = message.slice(0, 500);
+        try {
+          const errorUpdate = await db(`opportunity_sources?id=eq.${encodeURIComponent(source.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ last_checked_at: checkedAt, last_error: message.slice(0, 500), updated_at: checkedAt }),
+          });
+          if (!errorUpdate.ok) {
+            recordedError = `${message.slice(0, 400)} Source error status could not be saved (HTTP ${errorUpdate.status}).`;
+          }
+        } catch {
+          recordedError = `${message.slice(0, 400)} Source error status could not be saved because the database request failed.`;
+        }
         results.push({ source_id: source.id, source_name: source.source_name, ok: false, error: recordedError });
       }
     }
@@ -192,6 +199,7 @@ Deno.serve(async (req: Request) => {
       }),
     });
     if (!runUpdate.ok) throw new Error("Could not finalize the monitoring run record.");
+    activeRunId = null;
 
     return json({
       ok: true,
@@ -205,6 +213,22 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
+    if (activeRunId) {
+      try {
+        const failedRun = await db(`monitoring_runs?id=eq.${encodeURIComponent(activeRunId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            status: "failed",
+            finished_at: new Date().toISOString(),
+            error_summary: message.slice(0, 500),
+            details: { fatal_error: message.slice(0, 1000), note: "Run failed before normal finalization. No opportunities were published." },
+          }),
+        });
+        if (!failedRun.ok) console.error("could not mark monitoring run failed", failedRun.status);
+      } catch (auditError) {
+        console.error("could not persist failed monitoring run", auditError);
+      }
+    }
     console.error("opportunity source monitor failed", message);
     return json({ error: message }, 500);
   }
