@@ -126,3 +126,32 @@ Deno.test("readBoundedBody accepts an empty response body", async () => {
     throw new Error(`Expected 0 bytes for an empty body, received ${bytesRead}.`);
   }
 });
+
+
+Deno.test("readBoundedBody still enforces streamed limit with malformed Content-Length", async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(8));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  let rejected = false;
+  try {
+    await readBoundedBody(
+      new Response(body, { headers: { "content-length": "not-a-number" } }),
+      4,
+    );
+  } catch (error) {
+    rejected = error instanceof Error &&
+      error.message.includes("exceeded the configured size limit");
+  }
+  if (!rejected) {
+    throw new Error("Malformed Content-Length must not bypass the streamed byte limit.");
+  }
+  if (!cancelled) {
+    throw new Error("Expected malformed-header oversized stream to be cancelled.");
+  }
+});
