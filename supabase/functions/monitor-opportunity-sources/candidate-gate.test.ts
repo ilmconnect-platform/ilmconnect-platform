@@ -80,3 +80,21 @@ Deno.test("rejects missing title and issuer", () => {
   assertEquals(result.reasons.includes("Missing opportunity title."), true);
   assertEquals(result.reasons.includes("Missing issuing authority."), true);
 });
+
+Deno.test("rejects raw whitespace and backslashes in candidate URLs", () => {
+  for (const unsafeUrl of [
+    "https://example.gov.pk/jobs with space",
+    "https://example.gov.pk\\\\@attacker.invalid/jobs",
+    "https://apply.example.com/form\\t?x=1",
+  ]) {
+    const result = assessCandidateForReview({
+      ...validCandidate,
+      applicationUrl: unsafeUrl,
+    });
+    assertEquals(result.acceptedForReview, false);
+    assertEquals(
+      result.reasons.includes("Application URL must be a valid HTTPS URL without credentials or a custom port."),
+      true,
+    );
+  }
+});
