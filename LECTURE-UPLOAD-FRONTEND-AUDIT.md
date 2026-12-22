@@ -41,3 +41,16 @@ Reviewed `script.js` and `index.html` on the default branch.
 ## Release gate
 
 Do not mark lecture/PDF publishing secure or complete until the frontend and database use the same `file_url` + pending-review contract, private buckets and object-read policies are active, signed URL handling works, and the role-based acceptance tests pass.
+
+## Follow-up implementation (Milestone 28)
+
+The frontend has since been updated to address the first integration gaps:
+
+- Require a real Supabase user and verify the live profile role/teacher approval before upload.
+- Use the authenticated user's UUID as the storage path prefix.
+- Validate basic file extension, MIME type, and size limits.
+- Save the storage object path to `lectures.file_url` and insert with pending status.
+- Surface database insert errors and avoid treating local-only previews as published uploads.
+- Load only approved/published rows and generate short-lived signed media URLs.
+
+These are code changes with a JavaScript syntax check, not end-to-end proof. The buckets are still public, the broad public read policy remains, and signed URL expiry/refresh plus role-based acceptance tests are still release blockers.
