@@ -714,3 +714,11 @@ Students can:
 - GitHub Actions run `51107359010` completed successfully for commit `2939436773dde9027e27d8143824a0993e482c6c`: both the helper-test step and Deno type-check step passed. The combined suite ran 17 tests (9 monitor helper tests and 8 candidate-gate tests).
 - A preceding CI run exposed a date-regex escaping defect and an overly broad test expectation; both were corrected, and the later run passed. The duplicate Milestone 61 entry was also removed from this plan.
 - This remains an isolated validation foundation, not a live discovery or publication pipeline. The Edge Function is undeployed and unscheduled; all eight official source rows remain inactive.
+
+## Milestone 63 — Private opportunity candidate intake queue (22 December 2026)
+
+- Added `public.opportunity_candidates` as a separate private intake table for government-job and scholarship candidates. It stores the source reference, official domain, canonical listing URL, original-document URL and SHA-256, dates, eligibility payload, candidate snapshot, deduplication key, gate reasons, and review metadata.
+- The database enforces required fields, supported opportunity types, non-empty eligibility objects, 64-character SHA-256 hashes, and date ordering.
+- RLS is enabled. No browser-facing RLS policies exist; `anon` and `authenticated` have no table privileges. The server-side `service_role` has the required table privileges.
+- Verified live: RLS enabled; anon SELECT false; authenticated SELECT false; service_role SELECT/INSERT true; zero RLS policies; zero candidate rows.
+- This is storage groundwork only. Candidate discovery, candidate-gate persistence, evidence inspection, human review UI, and publication workflow are not yet wired. No candidate is verified or published by this milestone.
