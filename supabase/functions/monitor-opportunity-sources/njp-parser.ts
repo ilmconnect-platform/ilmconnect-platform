@@ -96,6 +96,17 @@ function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
   }
 }
 
+function safeApplicationUrl(raw: string, baseUrl: URL): string | null {
+  if (/\s|\\/.test(raw)) return null;
+  try {
+    const url = new URL(raw, baseUrl);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 function findAdvertisementPdf(html: string, baseUrl: URL): string | null {
   const matches = new Set<string>();
   const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi);
@@ -170,7 +181,7 @@ export function parseNJPJobDetail(
     : "";
   const sourceDocumentUrl = findAdvertisementPdf(html, page);
   const applicationUrl = typeof posting.applicationUrl === "string"
-    ? safeSameHostUrl(posting.applicationUrl, page)
+    ? safeApplicationUrl(posting.applicationUrl, page)
     : null;
 
   if (!title) reasons.push("The structured job title is missing.");
