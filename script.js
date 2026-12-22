@@ -439,7 +439,7 @@ async function publishTeacherLectureEnhanced() {
   const extensionOk = isPdf
     ? /\.pdf$/i.test(file.name)
     : /\.(mp4|webm|mov)$/i.test(file.name);
-  const sizeLimit = isPdf ? 25 * 1024 * 1024 : 200 * 1024 * 1024;
+  const sizeLimit = isPdf ? 25 * 1024 * 1024 : 50 * 1024 * 1024;
   if (!extensionOk || (file.type && !allowedTypes.includes(file.type))) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
@@ -447,7 +447,7 @@ async function publishTeacherLectureEnhanced() {
     return;
   }
   if (file.size > sizeLimit) {
-    if (status) status.textContent = `File is too large. Maximum allowed: ${isPdf ? "25 MB" : "200 MB"}.`;
+    if (status) status.textContent = `File is too large. Maximum allowed: ${isPdf ? "25 MB" : "50 MB"}.`;
     return;
   }
 
