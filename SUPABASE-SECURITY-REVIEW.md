@@ -51,3 +51,12 @@ The public `read_media` policy and public bucket flags mean signed URLs do not c
 ## Verification note
 
 This is a code/configuration review, not a penetration test or production certification. The live findings above were observed on 22 December 2026. Re-run Supabase Security Advisor and role-based acceptance tests before public launch.
+
+## Follow-up — 22 December 2026: lecture storage read policies
+
+- Removed the broad `read_media` SELECT policy from `storage.objects`.
+- Added `lecture_media_owner_or_published_read` for anon/authenticated roles and `lecture_media_founder_read_all` for authenticated founders.
+- Database-role verification: anon could see 0 of the 2 current lecture-bucket objects; the current object's owner could see both. This test checks SQL RLS visibility only, not direct HTTP downloads.
+- The two current objects have legacy paths and are not referenced by any `public.lectures` rows. They are not feed entries. They were not deleted.
+- Critical remaining issue: both buckets are still public. Supabase serves public-bucket downloads without checking object SELECT policies, so old public URLs may still work. The buckets must be switched to private through Storage bucket configuration before the access policies provide download protection.
+- Bucket MIME allowlists and file-size limits remain unset. Keep the release gate closed until private-bucket configuration, those restrictions, and real student/teacher/founder browser tests are complete.
