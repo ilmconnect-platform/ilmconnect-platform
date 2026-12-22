@@ -1,4 +1,4 @@
-const CACHE_NAME = "ilmconnect-v9";
+const CACHE_NAME = "ilmconnect-v10";
 const ASSETS = [
   "./",
   "./index.html",
