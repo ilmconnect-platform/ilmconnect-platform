@@ -47,14 +47,19 @@ Deno.test("rejects missing or malformed original document hash", () => {
   assertEquals(result.reasons.includes("Original document SHA-256 hash is missing or malformed."), true);
 });
 
-Deno.test("rejects invalid calendar dates and reversed deadline", () => {
+Deno.test("rejects invalid calendar dates", () => {
+  const result = assessCandidateForReview({ ...validCandidate, publishedOn: "2026-02-30" });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Publication date is missing or invalid."), true);
+});
+
+Deno.test("rejects a deadline earlier than the publication date", () => {
   const result = assessCandidateForReview({
     ...validCandidate,
-    publishedOn: "2026-02-30",
+    publishedOn: "2026-12-01",
     deadline: "2026-11-30",
   });
   assertEquals(result.acceptedForReview, false);
-  assertEquals(result.reasons.includes("Publication date is missing or invalid."), true);
   assertEquals(result.reasons.includes("Deadline cannot be earlier than the publication date."), true);
 });
 
