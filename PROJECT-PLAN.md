@@ -606,3 +606,5 @@ Students can:
 - The function intentionally does not parse, verify, or publish jobs/scholarships. Source-specific parsers, original-ad verification, eligibility/date extraction, and review logic remain required.
 - The function has not been deployed and no cron schedule has been activated. No 24/7 monitoring claim is made.
 - Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, and SEEF official sites.
+
+- Follow-up correction: normalized three source host allowlist values to the exact hostnames used in their HTTPS listing URLs (`www.fpsc.gov.pk`, `www.bpsc.gob.pk`, `www.hec.gov.pk`); scanner rejects hostname mismatches by design.
