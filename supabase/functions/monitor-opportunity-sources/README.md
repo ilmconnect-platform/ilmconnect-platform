@@ -46,3 +46,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - It preserves the structured job description as source evidence and marks eligibility for manual extraction. It does not infer qualifications or prove the hiring organization is authentic.
 - The parser is not wired to the source monitor or candidate persistence worker. A separate bounded PDF fetch, SHA-256 calculation, document-content extraction, source-to-registry binding, and manual verification are still required before a candidate can be queued.
 - NJP source remains inactive; no scheduled discovery or automatic publication is enabled.
+
+
+## NJP bounded HTML fetch
+- Added `njp-fetch.ts` for server-side retrieval of NJP listing/detail HTML only. It validates the exact registered `www.njp.gov.pk` HTTPS host, rejects credentials, ports, whitespace and backslashes through the shared source URL validator, uses manual redirect handling, accepts only HTML/XHTML, and enforces a streamed byte limit plus an abort timeout.
+- The helper returns the HTML bytes as UTF-8 text and source URL only; it does not parse or trust opportunity fields. It rejects redirects, non-success responses, unexpected content types, invalid/oversized Content-Length values, oversized streamed bodies, invalid UTF-8, and timed-out requests.
+- Deno tests cover success/request settings, redirects/status/content type, declared and streamed size limits, lookalike hosts, invalid options, and abort timeout. CI includes the new test file.
+- This helper is not yet wired to listing/detail parsing or candidate persistence. NJP remains inactive; no scheduled fetching, PDF retrieval, hashing, or publication is enabled.
