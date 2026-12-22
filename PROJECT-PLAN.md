@@ -641,3 +641,10 @@ Students can:
 - Added a best-effort final failure update for a monitoring run when a fatal error occurs after the run record has been created.
 - Re-fetched the monitor source and README to verify both failure paths and the documentation are present.
 - GitHub Actions has no workflow run for the current PR head, so no automated Edge Function build/test result is available. The function remains undeployed and unscheduled; runtime validation is still required before activation.
+
+
+### Milestone 53 — Edge Function CI type-check gate (22 December 2026)
+- Added a GitHub Actions workflow that runs Deno's type checker for the opportunity source monitor when Edge Function files or the workflow itself change in a pull request or push to the tracked branches.
+- The workflow uses read-only repository permissions and does not deploy functions, access project secrets, activate sources, or schedule monitoring.
+- Workflow execution is pending GitHub Actions processing; no passing result is claimed yet.
+- Supabase currently reports no deployed Edge Functions. Deployment and scheduling remain blocked pending secure secret configuration and runtime tests.
