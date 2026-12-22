@@ -76,3 +76,13 @@ Implemented in the current feature branch:
 Verification performed: fetched the updated `index.html` and `script.js` from the branch and confirmed all filter controls, filter/render functions, refresh action, and global function exports are present. The library uses the already-synced approved/published lecture cache; it does not make pending or rejected submissions visible.
 
 Limitations: `public.lectures` currently has no board or chapter metadata columns, so no board/chapter filter is exposed. End-to-end mobile/desktop testing with student, approved teacher, and founder accounts remains outstanding. The branch is not merged or deployed.
+
+
+## Board and chapter metadata follow-up — 22 December 2026
+
+- Added nullable lecture metadata columns: `board_name`, `chapter_title`, `medium`, and `language_code`.
+- Teacher upload form now captures board, chapter/topic, and teaching language; submission persists these values.
+- Approved lecture sync maps the new values into the student library; students can filter by board and chapter and see the metadata on each resource.
+- Verified the columns exist in Supabase and re-fetched frontend files to confirm controls, insert fields, mapping, filters, and display are present.
+- No old records were backfilled with guessed metadata. Existing rows remain valid and show unspecified values until updated.
+- Real account/browser/mobile acceptance testing is still outstanding; feature branch is not merged or deployed.
