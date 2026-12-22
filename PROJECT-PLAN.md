@@ -537,3 +537,11 @@ Students can:
 - Manual submission is blocked when the latest answer save fails before the attempt deadline; the student is asked to retry after checking connectivity.
 - Automatic submission at the configured expiry remains available even when the network is unavailable, preserving the server-side deadline behavior.
 - Verified the updated frontend file on the feature branch after commit. Real student-account browser testing is still required before release.
+
+### Milestone 42 — Final-answer freeze during test submission
+- Re-reviewed the student test autosave and submission flow after Milestone 41.
+- Found a remaining race: students could continue editing answers while the final save request was in flight, so the submission RPC could run after a stale snapshot had been saved.
+- Updated `take-test.html` to disable answer inputs before the final save, restore them if a manual save fails while time remains, and restore them after a submission RPC error only while the attempt is still within its deadline.
+- Re-fetched the committed file and verified the input-freeze and recovery paths are present.
+- Database baseline checked: no student or teacher profiles and no tests, questions, attempts, or answers currently exist; only one founder profile exists. Real student/teacher/founder end-to-end testing therefore remains outstanding.
+- This is a code-level reliability improvement, not a claim of completed browser or real-account testing.
