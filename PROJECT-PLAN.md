@@ -690,3 +690,11 @@ Students can:
 - Added a test showing a malformed `Content-Length` value cannot bypass the streamed 1.5 MB response-size cap; the body is still rejected and cancelled when its actual bytes exceed the limit.
 - These are helper-level regression tests; CI results for the latest commits are pending and will be recorded only after GitHub Actions reports completion.
 - The monitor remains a source-health checker only, is not deployed or scheduled, and all eight official source records remain inactive. No job or scholarship is automatically discovered or published.
+
+
+## Milestone 60 — Source URL whitespace validation regression fix (22 December 2026)
+- Reviewed the failed Deno helper-test logs for the source URL validator. The whitespace guard used an incorrectly escaped regular expression, so a URL with leading whitespace was accepted by the URL parser.
+- Corrected the guard to reject raw whitespace before URL parsing; retained exact HTTPS-host matching, credential/port rejection, malformed-URL checks, and parser-confusion regression coverage.
+- Fix committed as `999b1642fc0c25e9664d31256e7ddbcc89744ce6`.
+- The corrected source file was re-fetched from GitHub and the regular expression was verified. A fresh GitHub Actions run for this fix has not yet appeared; no passing CI result is claimed.
+- The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no opportunity discovery, verification, or publication is active.
