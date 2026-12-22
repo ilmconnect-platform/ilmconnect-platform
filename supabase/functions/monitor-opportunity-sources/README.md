@@ -36,3 +36,6 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 
 - Added a pure queue-row mapper for the private `public.opportunity_candidates` table. Structurally complete candidates map to `verification_pending`; candidates that fail the gate map to `quarantined` with the gate reasons preserved. The mapper requires a non-empty deduplication key and normalizes display/domain/hash fields.
 - The mapper is not yet called by a discovery or persistence worker; no candidate ingestion is active.
+
+- Added a server-side candidate persistence helper that writes only to the private candidate queue using the Supabase service-role credential. It rejects non-HTTPS database URLs, never exposes the credential to browser code, and uses `resolution=ignore-duplicates` so repeat discoveries cannot overwrite an existing review decision.
+- Persistence has unit tests for successful inserts, duplicate keys, rejected database URLs, and sanitized database errors. This helper is not yet invoked by a source parser or deployed Edge Function.
