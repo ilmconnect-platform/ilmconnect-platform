@@ -111,3 +111,12 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - A successful integrity check is only marked `ready_for_human_review`; every result explicitly retains `requiresHumanApproval: true`. It does not authenticate the issuer, decide whether a person is eligible, mark a candidate verified, or publish an opportunity.
 - Added Deno tests for exact matches, changed document hashes, missing pages/lines, altered criteria/values, unresolved conflicts, empty evidence, and malformed hashes. The test is included in the Edge Function CI suite.
 - This is an offline evidence-review helper. It is not yet connected to a founder review screen or live NJP discovery/ingestion. NJP remains inactive; no live monitoring or automatic publishing is enabled.
+
+
+## NJP safe private candidate ingestion
+- Added `njp-ingestion.ts` to process one already-discovered NJP advertisement with its original PDF bytes and the source-registry UUID supplied by the registry lookup.
+- The helper validates the source UUID and PDF signature, computes SHA-256 from the exact supplied PDF bytes, extracts selectable page text, and cross-checks every extracted eligibility item against the original page and the discovery-time document hash.
+- If extraction fails, the PDF hash differs, evidence is missing/conflicting, or a line/value does not match, the candidate is routed to the private queue as `quarantined`. A successful evidence check is routed only as `verification_pending`.
+- Queue persistence continues to use the server-only service-role credential, exact source ID, document-hash deduplication, and duplicate-ignore behavior. No service-role secret is exposed to browser code.
+- Added tests for successful evidence-backed intake, hash mismatch quarantine, extraction-failure quarantine, and rejection of invalid source-registry identity. CI includes the new tests.
+- This is a tested orchestration helper, not an active NJP crawler. It is not yet called by the source monitor or a deployed Edge Function. NJP remains inactive; no monitoring schedule or automatic publishing is enabled.
