@@ -759,7 +759,7 @@ Students can:
 - Added a conservative listing-page parser that extracts only unique same-host links under the NJP jobs path. It strips script/style blocks before scanning, rejects unsafe schemes, credentials, custom ports, lookalike hosts, and unrelated paths, and does not infer issuer, dates, eligibility, or advertisement documents from link text.
 - Added tests for unique links, duplicate fragments, external/protocol-relative links, unsafe schemes, invalid page hosts, and script-embedded anchors.
 - Checked the connected Supabase registry: the National Jobs Portal row is inactive and uses the exact host `www.njp.gov.pk` with listing URL `https://www.njp.gov.pk/jobs/live`. The listing parser and detail parser are aligned to this registered host.
-- Included both NJP parser test files in the Deno CI workflow. CI result will be recorded after the latest workflow run completes.
+- Included both NJP parser test files in the Deno CI workflow. GitHub Actions run `51114530979` completed successfully: 36 tests passed, 0 failed, and the Deno type-check step passed.
 - The listing and detail parsers remain evidence-only helpers; they are not connected to a network fetcher or candidate persistence worker. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunities are automatically published.
 
 ## Milestone 68 — NJP listing discovery and exact-host alignment (22 December 2026)
