@@ -471,3 +471,14 @@ Students can:
 - Verified the new controls, render/filter functions, global exports, and refresh wiring by re-fetching the branch files.
 - The database currently has no board or chapter columns in `public.lectures`, so those filters are deliberately not shown yet. Add board/chapter metadata only with a coordinated schema migration, uploader update, and RLS/security review.
 - This UI work is committed to `feature/lecture-upload-size-hardening`; it is not merged or deployed. Real-device and multi-role acceptance tests remain required.
+
+
+## Milestone 35 — Board, chapter, and teaching-language metadata (22 December 2026)
+
+- Applied a non-destructive Supabase migration adding nullable `board_name`, `chapter_title`, `medium`, and `language_code` columns to `public.lectures`.
+- Added board, chapter/topic, and teaching-language fields to the teacher lecture submission form.
+- Updated lecture submission to persist the new metadata, and the approved lecture sync to carry it into the student library.
+- Added student library filters for education board and chapter/topic; lecture cards show board, chapter, and teaching language.
+- Re-fetched the changed files and confirmed the UI controls, insert fields, mapper, filter predicates, and display fields; re-queried Supabase to confirm all four columns exist.
+- Existing records remain valid because the new columns are nullable. Historical lectures have no inferred board/chapter/language values and display as unspecified until their owners update them.
+- This remains on the feature branch and is not merged/deployed. End-to-end tests with real teacher, founder, and student accounts remain required.
