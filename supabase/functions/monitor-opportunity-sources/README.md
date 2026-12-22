@@ -33,3 +33,6 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - It checks calendar-valid ISO dates and rejects deadlines earlier than publication/opening dates.
 - Passing this gate only means a record is structurally complete enough to enter manual verification. It does **not** authenticate the issuing authority, prove the document contents, verify eligibility, or authorize publication. Every candidate remains `verification_pending`.
 - Dedicated Deno tests cover accepted and rejected cases; CI runs these alongside the monitor helper tests.
+
+- Added a pure queue-row mapper for the private `public.opportunity_candidates` table. Structurally complete candidates map to `verification_pending`; candidates that fail the gate map to `quarantined` with the gate reasons preserved. The mapper requires a non-empty deduplication key and normalizes display/domain/hash fields.
+- The mapper is not yet called by a discovery or persistence worker; no candidate ingestion is active.
