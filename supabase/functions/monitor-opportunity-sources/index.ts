@@ -133,10 +133,14 @@ Deno.serve(async (req: Request) => {
     const allSources = (await sourcesResponse.json()) as OpportunitySource[];
     const now = Date.now();
     const dueSources = allSources
-      .filter((source) =>
-        !source.last_checked_at ||
-        now - Date.parse(source.last_checked_at) >= source.check_interval_minutes * 60_000
-      )
+      .filter((source) => {
+        if (!source.last_checked_at) return true;
+        const lastChecked = Date.parse(source.last_checked_at);
+        // Treat malformed timestamps as due so a bad registry value cannot
+        // silently prevent a source from ever being checked again.
+        return !Number.isFinite(lastChecked) ||
+          now - lastChecked >= source.check_interval_minutes * 60_000;
+      })
       .slice(0, MAX_SOURCES_PER_RUN);
 
     const runInsert = await db("monitoring_runs", {
