@@ -389,6 +389,30 @@
           <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
         </div>
 
+        <div class="form-group" style="margin-top:16px;">
+          <label for="lectureSearchInput">Find a lecture</label>
+          <input id="lectureSearchInput" type="search" class="select-input" placeholder="Search title or teacher…" oninput="filterLectureLibrary()" />
+        </div>
+        <div class="media-switch-tabs" aria-label="Filter lecture library">
+          <select id="lectureClassFilter" class="select-input" aria-label="Filter by class" onchange="filterLectureLibrary()">
+            <option value="">All classes</option>
+            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option>Class 10</option><option>Class 11</option>
+            <option>Class 12</option><option>MDCAT</option><option>Other</option>
+          </select>
+          <select id="lectureSubjectFilter" class="select-input" aria-label="Filter by subject" onchange="filterLectureLibrary()">
+            <option value="">All subjects</option>
+            <option value="biology">Biology</option><option value="physics">Physics</option>
+            <option value="chemistry">Chemistry</option><option value="mdcat">MDCAT</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="media-switch-tabs">
+          <select id="lectureTypeFilter" class="select-input" aria-label="Filter by file type" onchange="filterLectureLibrary()">
+            <option value="">Videos and PDFs</option><option value="video">Videos only</option><option value="pdf">PDF notes only</option>
+          </select>
+          <button type="button" class="follow-btn" id="refreshLectureLibrary" onclick="refreshLectureLibrary()">↻ Refresh</button>
+        </div>
+        <p id="lectureLibraryStatus" class="meta" role="status" aria-live="polite">Loading approved learning resources…</p>
         <div id="lecturesList" class="dict-result"></div>
       </div>
     </section>
