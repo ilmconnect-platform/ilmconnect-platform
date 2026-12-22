@@ -336,3 +336,16 @@ Students can:
 - Test autosave, offline/reconnect, timer expiry, random order, maximum attempts, and result visibility in separate real student/teacher/founder accounts.
 - Check all pages on a mobile browser and run a complete security review before public launch.
 - A browser timer cannot execute while a device is fully offline or its browser is closed; when the student reconnects, the server-side expiry check completes the submission. A scheduled server cleanup can be added later if reporting needs attempts to be finalized without the student returning.
+
+
+## 22. Teacher results and written-answer grading (22 December 2026)
+- Added `teacher-results.html`, restricted in the page to the signed-in, approved teacher, to list their own tests and student attempts.
+- Teachers can inspect attempt status, objective marks, and each student's written responses, then enter marks within the question's maximum and provide feedback.
+- Written grading is submitted through the existing server-side `grade_written_test_answer` RPC, which checks teacher ownership and mark limits and completes the final result after all written questions are reviewed.
+- Hardened `submit_test_attempt` to create a blank answer row for every unanswered question before grading. This ensures unanswered written questions can still be reviewed and awarded zero rather than leaving an attempt permanently pending.
+- Added the teacher results link to the profile page and cached the page in service worker version 8.
+
+### Remaining assessment validation
+- Test complete student-to-teacher flow with separate approved teacher, student and founder accounts.
+- Confirm unanswered written questions, partial marks, feedback, duplicate submissions, expiry/reconnect, and unauthorized teacher access.
+- Review whether the teacher should be able to edit a written grade after final grading; if allowed, preserve an audit trail of every change.
