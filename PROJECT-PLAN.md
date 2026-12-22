@@ -419,3 +419,13 @@ Students can:
 - Commits: `455563fb0828b95ccea96c4217d38ffeace4ac23` (script.js), `1c4b6e49759e4d563657c34f74a536bc5058b892` (sw.js).
 - Remaining validation: browser/mobile checks with separate student and approved-teacher accounts; verify signed-link playback and expiry/refresh behavior; migrate any legacy `file_url` public URLs to object paths before private-bucket rollout.
 - Security limitation remains: both lecture buckets are still public and the broad `read_media` SELECT policy remains. Signed URLs do not make a public bucket private. Do not treat lecture storage as fully secured or production-ready until private-bucket policies and the full acceptance tests are completed.
+
+## Milestone 30 — Supabase security advisor review
+
+- Reviewed live Supabase security advisor findings and inspected the six flagged SECURITY DEFINER RPC definitions and grants.
+- Confirmed all six are callable by authenticated users but not anon, and each contains role/ownership authorization checks with an explicit search path. Their authenticated grants appear intentional for current app workflows; no grants were changed. Continue regression-testing unauthorized calls after changes.
+- Reviewed ten RLS-enabled tables flagged as having no policies. Live privilege checks show no anon SELECT and no authenticated table CRUD grants on those tables, consistent with fail-closed internal-only access; do not expose them without narrowly scoped policies.
+- Confirmed Supabase Auth leaked-password protection is disabled. This requires the project owner to enable it in dashboard settings; no dashboard setting was changed.
+- Reconfirmed lecture buckets remain public, broad public `read_media` SELECT remains, and bucket MIME/size limits are unset. Private-storage migration remains a release blocker.
+- Added `SUPABASE-SECURITY-REVIEW.md` with findings, limitations, and release checklist.
+- No database schema, RLS policy, bucket, or Auth setting was modified in this milestone.
