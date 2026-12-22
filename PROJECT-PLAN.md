@@ -768,3 +768,11 @@ Students can:
 - Aligned the National Jobs Portal registry row with the official `www.njp.gov.pk` host and `https://www.njp.gov.pk/jobs/live` listing page. The migration was applied to Supabase and verified; the source remains inactive.
 - The listing-link extractor and detail-evidence parser are both covered by Deno CI. Latest PR run `51114373161` succeeded: 36 tests passed, 0 failed, and Deno type-check passed.
 - The parser chain is still not wired into scheduled discovery or candidate persistence. Original PDF retrieval, SHA-256 hashing, document text review, and source-row binding remain before ingestion. No source is active and no opportunity is auto-published.
+
+
+## Milestone 69 — Bounded official NJP HTML fetch helper (22 December 2026)
+
+- Added `njp-fetch.ts`, a dependency-injected server-side fetch helper restricted to the exact registered `https://www.njp.gov.pk` host. It refuses credentials, custom ports, raw whitespace/backslashes, redirects, non-success HTTP responses, and non-HTML/XHTML content.
+- Enforces a 15-second abort timeout and a 1.5 MiB streamed response cap (with Content-Length pre-check); decodes UTF-8 strictly and returns source HTML only, without interpreting job metadata.
+- Added five Deno tests covering safe request settings, redirects/status/content type, declared and streamed oversize responses, exact-host rejection, invalid options, and timeout abort. Added the test to the CI command.
+- The fetch helper is not yet wired to NJP listing/detail parsers, original-PDF download/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published.
