@@ -600,12 +600,12 @@ Students can:
 
 
 ## 48. Official opportunity source registry and monitor scaffold (22 December 2026)
-- Seeded eight manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, and Sindh Educational Endowment Fund.
-- All six source rows are deliberately inactive with a six-hour proposed check interval; no public opportunity listings are created from this seed.
+- Seeded eight manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, Sindh Educational Endowment Fund, PPSC, and KPPSC.
+- All eight source rows are deliberately inactive with a six-hour proposed check interval; no public opportunity listings are created from this seed.
 - Added `supabase/functions/monitor-opportunity-sources/index.ts` as a source-health-check scaffold. It requires a separate server secret, uses server-side credentials, checks exact HTTPS host allowlists, refuses redirects, caps response size, applies request timeouts, and records monitoring runs.
 - The function intentionally does not parse, verify, or publish jobs/scholarships. Source-specific parsers, original-ad verification, eligibility/date extraction, and review logic remain required.
 - The function has not been deployed and no cron schedule has been activated. No 24/7 monitoring claim is made.
-- Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, and SEEF official sites.
+- Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, SEEF, PPSC, and KPPSC official sites.
 
 - Follow-up correction: normalized three source host allowlist values to the exact hostnames used in their HTTPS listing URLs (`www.fpsc.gov.pk`, `www.bpsc.gob.pk`, `www.hec.gov.pk`); scanner rejects hostname mismatches by design.
 
@@ -618,3 +618,10 @@ Students can:
 - Confirmed browser RLS exposes only founder SELECT on `opportunity_sources`; no browser policies are present for `monitoring_runs` or `opportunities`. The future Edge Function must use server-side credentials and must not expose them to the browser.
 - Confirmed there are no deployed Edge Functions and no `pg_cron` schedule table in this project at the time of review. The monitor remains an undeployed scaffold, not an active service.
 - Checked the PR again: open, draft, unmerged; the latest GitHub response reports it as mergeable. It remains intentionally unmerged pending end-to-end testing and release review.
+
+
+### Milestone 50 — Monitor failure-audit reliability review (22 December 2026)
+- Reviewed the source-health monitor's per-source success and failure paths.
+- Corrected the failure path so a failed database update of a source's `last_error` is reflected in the run result instead of being silently ignored.
+- Confirmed the monitor still performs health checks only and never inserts or updates opportunity listings.
+- Re-fetched the updated function and project plan from the feature branch. No Edge Function deployment or schedule was created; inactive source records remain inactive.
