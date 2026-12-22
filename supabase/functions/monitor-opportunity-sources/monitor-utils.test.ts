@@ -100,3 +100,25 @@ Deno.test("readBoundedBody cancels a body when Content-Length exceeds the limit"
   if (!rejected) throw new Error("Expected oversized Content-Length to be rejected.");
   if (!cancelled) throw new Error("Expected Content-Length rejection to cancel the body.");
 });
+
+
+Deno.test("readBoundedBody accepts a body at the exact byte limit", async () => {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(2));
+      controller.enqueue(new Uint8Array(2));
+      controller.close();
+    },
+  });
+  const bytesRead = await readBoundedBody(new Response(body), 4);
+  if (bytesRead !== 4) {
+    throw new Error(`Expected 4 bytes to be accepted, received ${bytesRead}.`);
+  }
+});
+
+Deno.test("readBoundedBody accepts an empty response body", async () => {
+  const bytesRead = await readBoundedBody(new Response(null), 4);
+  if (bytesRead !== 0) {
+    throw new Error(`Expected 0 bytes for an empty body, received ${bytesRead}.`);
+  }
+});
