@@ -1,0 +1,73 @@
+import parsePdf from "jsr:@lino/pdf-parse@0.3.3";
+
+export const NJP_PDF_MAX_PAGES = 30;
+export const NJP_PDF_MAX_EXTRACTED_CHARS = 120_000;
+
+export type ExtractedNjpPdfText = {
+  pageCount: number;
+  pages: Array<{ pageNumber: number; text: string }>;
+  combinedText: string;
+};
+
+type PdfParserResult = { numPages: number; text: string[] };
+type PdfParser = (
+  bytes: Uint8Array,
+  options: { maxPages: number },
+) => Promise<PdfParserResult>;
+
+/**
+ * Extracts selectable text as untrusted source evidence only.
+ * It never derives eligibility, dates, issuer identity, or publication status.
+ * Scanned/image-only PDFs and documents over configured limits are rejected.
+ */
+export async function extractNJPAdvertisementText(
+  bytes: Uint8Array,
+  parser: PdfParser = parsePdf,
+  limits: { maxPages?: number; maxChars?: number } = {},
+): Promise<ExtractedNjpPdfText> {
+  const maxPages = limits.maxPages ?? NJP_PDF_MAX_PAGES;
+  const maxChars = limits.maxChars ?? NJP_PDF_MAX_EXTRACTED_CHARS;
+  if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 100) {
+    throw new Error("NJP PDF page limit must be between 1 and 100.");
+  }
+  if (!Number.isSafeInteger(maxChars) || maxChars < 1 || maxChars > 500_000) {
+    throw new Error("NJP PDF text limit must be between 1 and 500000 characters.");
+  }
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 5) {
+    throw new Error("NJP PDF bytes are missing or truncated.");
+  }
+  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+    throw new Error("NJP document does not have a valid PDF signature.");
+  }
+
+  let parsed: PdfParserResult;
+  try {
+    parsed = await parser(bytes, { maxPages });
+  } catch {
+    throw new Error("NJP PDF text extraction failed; manual document review is required.");
+  }
+
+  if (!Number.isSafeInteger(parsed.numPages) || parsed.numPages < 1) {
+    throw new Error("NJP PDF page count is invalid.");
+  }
+  if (parsed.numPages > maxPages) {
+    throw new Error("NJP PDF exceeds the configured page limit; manual review is required.");
+  }
+  if (!Array.isArray(parsed.text) || parsed.text.length !== parsed.numPages) {
+    throw new Error("NJP PDF parser returned incomplete page text.");
+  }
+
+  const pages = parsed.text.map((value, index) => ({
+    pageNumber: index + 1,
+    text: typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "",
+  }));
+  const combinedText = pages.map((page) => page.text).filter(Boolean).join("\n\n");
+  if (!combinedText) {
+    throw new Error("NJP PDF contains no selectable text; manual review or OCR is required.");
+  }
+  if (combinedText.length > maxChars) {
+    throw new Error("NJP PDF extracted text exceeds the configured character limit.");
+  }
+
+  return { pageCount: parsed.numPages, pages, combinedText };
+}
