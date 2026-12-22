@@ -120,3 +120,9 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Queue persistence continues to use the server-only service-role credential, exact source ID, document-hash deduplication, and duplicate-ignore behavior. No service-role secret is exposed to browser code.
 - Added tests for successful evidence-backed intake, hash mismatch quarantine, extraction-failure quarantine, and rejection of invalid source-registry identity. CI includes the new tests.
 - This is a tested orchestration helper, not an active NJP crawler. It is not yet called by the source monitor or a deployed Edge Function. NJP remains inactive; no monitoring schedule or automatic publishing is enabled.
+
+
+## Live NJP parser compatibility status — 22 December 2026
+- Added a non-blocking GitHub Actions smoke test that attempts to fetch the registered live listing page, parse its detail links, and check up to three live detail pages without downloading PDFs, writing candidates, or publishing anything.
+- In CI run `51125779209`, the official NJP page request failed before HTML was returned. This is a network-access failure from the runner, not evidence that the parser matches or mismatches current NJP markup.
+- Live parser compatibility therefore remains **unconfirmed**. Keep NJP inactive until a successful live fetch and a representative detail-page parse can be verified from an authorized runtime.
