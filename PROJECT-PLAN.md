@@ -677,3 +677,8 @@ Students can:
 - Added tests proving both header-based and streamed-size rejections cancel the response body.
 - GitHub Actions run `51099721683` passed the monitor helper tests and Deno type-check for commit `a38f2a409ebf674cc986ea68958991f9a462094a`.
 - This remains source-health checking only. It does not discover, verify, or publish jobs/scholarships; the Edge Function remains undeployed and unscheduled, and all eight official sources remain inactive.
+
+## Milestone 58 — exact-limit response-body tests (22 December 2026)
+- Added positive-path tests confirming the bounded response reader accepts a body whose total size is exactly the configured limit and correctly reports an empty response body as zero bytes.
+- The monitor helper-test step and Deno type-check step both passed in GitHub Actions run `51100480444` for code commit `fd2fc6b629b706ebdf919106b9055aa8b1d381ab`.
+- The source monitor remains a health-check scaffold only; no opportunity discovery, issuer verification, or automatic publication is implemented. It remains undeployed and unscheduled; all eight official source records remain inactive.
