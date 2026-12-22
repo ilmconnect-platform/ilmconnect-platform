@@ -853,3 +853,11 @@ Students can:
 ## Milestone 78 — Exact NJP source-registry lookup (22 December 2026)
 - Added a read-only source registry lookup helper and Deno tests. It queries the exact National Jobs Portal name and `www.njp.gov.pk` host, then validates the single returned UUID, registered listing URL, and original-PDF requirement.
 - Missing, duplicate, or mismatched records are rejected; the existing inactive status is preserved and cannot trigger discovery. No source activation, live crawl, candidate insert, or publication occurs.
+
+
+## Milestone 79 — Registry-gated NJP discovery orchestration (22 December 2026)
+- Added a small orchestration layer that performs the exact source-registry lookup before invoking bounded NJP listing/detail discovery.
+- Inactive, missing, duplicate, or mismatched registry states stop before any NJP network request. The active path uses only the listing URL returned by the validated registry row.
+- Added tests proving inactive and invalid states do not call discovery, and the active state passes the registered listing URL. Included the new test in the Deno CI workflow.
+- This remains an isolated helper and is not wired into the deployed monitor or a scheduler. It does not persist candidates, verify, or publish. NJP remains inactive.
+- CI run 51126736578 completed successfully for the preceding registry lookup milestone: unit/type-check job succeeded. Its non-blocking live NJP smoke-test step failed to fetch the official site, so live parser compatibility is still unconfirmed. The newly added orchestration test has been added to the workflow but its own run has not yet been observed.
