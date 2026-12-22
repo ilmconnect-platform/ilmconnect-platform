@@ -35,7 +35,7 @@ const extractedPdf: ExtractedNjpPdfText = {
 
 Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_pending", async () => {
   const hash = await sha256Hex(pdfBytes);
-  let inserted: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   const result = await ingestNJPDocumentIntoPrivateQueue(
     evidence(hash),
     sourceId,
@@ -44,7 +44,7 @@ Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_p
     {
       extractor: async () => extractedPdf,
       fetcher: async (_input, init) => {
-        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return new Response(JSON.stringify([{ id: "candidate-1" }]), { status: 201 });
       },
     },
@@ -54,8 +54,8 @@ Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_p
   assertEquals(result.evidenceReview?.evidenceIntegrityPassed, true);
   assertEquals(result.evidenceReview?.requiresHumanApproval, true);
   assertEquals(result.ingestion.candidateStatus, "verification_pending");
-  assertEquals(inserted?.source_id, sourceId);
-  assertEquals(inserted?.status, "verification_pending");
+  assertEquals(insertedRows[0]?.source_id, sourceId);
+  assertEquals(insertedRows[0]?.status, "verification_pending");
 });
 
 Deno.test("quarantines the candidate when the reviewed PDF hash differs", async () => {
@@ -76,7 +76,7 @@ Deno.test("quarantines the candidate when the reviewed PDF hash differs", async 
 
   assertEquals(result.evidenceReview?.documentHashMatches, false);
   assertEquals(result.ingestion.candidateStatus, "quarantined");
-  assertEquals(inserted?.status, "quarantined");
+  assertEquals(insertedRows[0]?.status, "quarantined");
 });
 
 Deno.test("quarantines when PDF text extraction fails", async () => {
