@@ -168,11 +168,14 @@ Deno.serve(async (req: Request) => {
         results.push({ source_id: source.id, source_name: source.source_name, ...result });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown source check error.";
-        await db(`opportunity_sources?id=eq.${encodeURIComponent(source.id)}`, {
+        const errorUpdate = await db(`opportunity_sources?id=eq.${encodeURIComponent(source.id)}`, {
           method: "PATCH",
           body: JSON.stringify({ last_checked_at: checkedAt, last_error: message.slice(0, 500), updated_at: checkedAt }),
         });
-        results.push({ source_id: source.id, source_name: source.source_name, ok: false, error: message.slice(0, 500) });
+        const recordedError = errorUpdate.ok
+          ? message.slice(0, 500)
+          : `${message.slice(0, 400)} Source error status could not be saved (HTTP ${errorUpdate.status}).`;
+        results.push({ source_id: source.id, source_name: source.source_name, ok: false, error: recordedError });
       }
     }
 
