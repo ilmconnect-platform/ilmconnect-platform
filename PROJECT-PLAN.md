@@ -282,3 +282,20 @@ Students can:
 - Build student test-taking UI with a visible countdown and automatic submission handling.
 - Add founder moderation/approval before tests become public.
 - Run end-to-end tests with separate teacher, student, and founder accounts, including expired attempts and unauthorized access tests.
+
+
+## 19. Assessment attempt-limit concurrency hardening (22 December 2026)
+- Reviewed the live definitions of the three assessment RPCs and the RLS policies for tests, questions, answer keys, attempts, and answers.
+- Identified a race condition: two simultaneous start requests from the same student could both count attempts before either inserted a new attempt.
+- Updated `start_test` to lock the student's profile row before checking the attempt count, serializing concurrent starts for that student.
+- Re-applied explicit function privileges: authenticated users can execute the student start RPC; `anon` and `PUBLIC` cannot.
+- Verified the deployed function definition and checked database privileges: authenticated execution is enabled, anonymous and PUBLIC execution are disabled.
+- The intentional SECURITY DEFINER RPC remains guarded by an explicit signed-in student-role check and a fixed search_path.
+
+### Remaining assessment security and product checks
+- Test concurrent start requests with a real student account and confirm the configured attempt limit cannot be exceeded.
+- Confirm student answer-update column grants prevent changing `attempt_id` or `question_id`; the RLS update policy must continue enforcing that each answer belongs to the active attempt's test.
+- Decide and test the late-submission policy. The current submit RPC accepts a late request as a submission and returns a `was_late` flag; the student UI must explain the rule and auto-submit at the deadline.
+- Build the teacher test-authoring workflow so each MCQ question and its private answer key are created safely together.
+- Build the student test-taking UI, visible countdown, reconnect handling, and result display.
+- End-to-end test with separate teacher, student, and founder accounts before launch.
