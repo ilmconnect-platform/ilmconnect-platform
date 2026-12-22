@@ -380,3 +380,11 @@ Students can:
 - Removed the broad `upload_media` policy and verified it is no longer present; the approved-teacher/founder upload policy remains.
 - Important remaining issue: both lecture media buckets are currently configured as public and a public read policy exists. Before collecting real student or teacher files, review and redesign media visibility so unpublished/pending content is not publicly accessible. Do not treat the content workflow as production-ready yet.
 - End-to-end upload, approval, and student viewing still require separate real teacher/student/founder accounts and mobile-browser testing.
+
+
+## 26. Lecture and PDF content security design (22 December 2026)
+- Added `LECTURE-CONTENT-SECURITY.md` documenting the verified backend state, safe private-storage architecture, teacher approval flow, student discovery, moderation, and release acceptance tests.
+- Confirmed lecture-row RLS is already structured around pending submissions, creator ownership, founder review, and public approved/published metadata.
+- Confirmed the broad authenticated upload policy has been removed and the remaining upload policy restricts storage paths to the authenticated user's own folder and approved teacher/founder roles.
+- The lecture storage buckets are still public and a broad public object-read policy remains. No change was made to bucket visibility in this step because the frontend's existing file URL handling must first be updated to use authorization-checked signed URLs; changing bucket visibility prematurely could break existing media links.
+- Do not upload sensitive, private, or unpublished material until private buckets, object-read RLS, and frontend signed-URL handling are implemented and tested.
