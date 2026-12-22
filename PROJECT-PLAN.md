@@ -742,4 +742,5 @@ Students can:
 - Added `candidate-ingestion.ts` to connect the structural review gate, queue-row mapper, and private Supabase persistence helper in one dependency-injected workflow.
 - Structurally complete candidates are stored as `verification_pending`; candidates failing the gate are still stored as `quarantined` with their gate reasons retained. Duplicate discoveries are reported without overwriting existing review state.
 - Added three orchestration tests for review-pending insertion, quarantine insertion, and duplicate handling; included the new test file in the Deno CI workflow.
+- GitHub Actions run `51112437866` completed successfully after correcting a TypeScript narrowing issue in the test capture. All five test files passed, and the Deno type-check step passed.
 - This is still a reusable ingestion layer, not a source parser or active discovery service. No official source has been activated, no Edge Function has been deployed or scheduled, and no opportunity is automatically published.
