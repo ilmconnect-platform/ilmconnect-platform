@@ -242,3 +242,9 @@ Students can:
 - Use authenticated Storage downloads or short-lived signed URLs; never turn this bucket public.
 - Enable Supabase leaked-password protection in the Auth dashboard.
 - Re-run security and performance checks after the upload workflow is implemented.
+
+
+### Security review notes (22 December 2026)
+- The founder review RPC now grants execution only to `authenticated` and the database owner; it still performs an explicit founder-role check internally. Supabase's linter continues to flag this intentional SECURITY DEFINER pattern, so it requires careful owner-only review rather than being described as warning-free.
+- Remaining Auth warning: leaked-password protection is disabled and must be enabled in the Supabase Auth dashboard by the project owner.
+- Remaining performance warnings: multiple permissive policies exist on `lectures` and `teacher_applications`. Do not merge or weaken these policies until the intended student, teacher, and founder access matrix has been regression-tested.
