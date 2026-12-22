@@ -664,3 +664,9 @@ Students can:
 - This is still a source-health checker only: no job or scholarship discovery, document verification, or publication is implemented.
 - GitHub Actions run `51093694718` completed successfully: `Test opportunity source monitor helpers` and `Type-check opportunity source monitor` both passed for the code and workflow changes.
 - The Edge Function remains undeployed and unscheduled; all eight registered official sources remain inactive.
+
+
+## Milestone 56 — Oversized response cleanup (22 December 2026)
+- The source monitor now cancels the response body when the Content-Length header already exceeds the configured 1.5 MB limit, avoiding an unread response stream on this rejection path.
+- GitHub Actions pull-request run 51093817928 passed both the monitor helper unit tests and Deno type check for the updated pull-request head.
+- This remains a source-health check only. No opportunity extraction, verification, or publication is enabled; the function remains undeployed and unscheduled.
