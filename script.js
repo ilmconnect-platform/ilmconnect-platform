@@ -851,7 +851,7 @@ async function createTeacherTest(e) {
 async function syncLecturesFromSupabase() {
   if (!isOnlineDataAvailable()) return;
   try {
-    const { data, error } = await supabase.from("lectures").select("*").order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
     if (error || !Array.isArray(data) || !data.length) return;
     const mapped = await Promise.all(data.map(async (r) => {
       const mediaType = r.media_type || (/\.pdf$/i.test(r.file_url || "") ? "pdf" : "video");
