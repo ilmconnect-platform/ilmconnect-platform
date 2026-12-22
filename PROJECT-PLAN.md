@@ -705,3 +705,10 @@ Students can:
 - The `Test opportunity source monitor helpers` step and `Type-check opportunity source monitor` step both passed. The regression coverage includes raw URL whitespace, including an embedded space and a tab.
 - This verifies the helper tests and static type-check in CI; it does not prove live network behavior, deployed Edge Function behavior, source parsing, opportunity verification, or production readiness.
 - The source monitor remains undeployed and unscheduled. All eight official source records remain inactive; no job or scholarship discovery or publication is active.
+
+### Milestone 61 — Source URL whitespace regression tests passed (22 December 2026)
+- GitHub Actions run `51105337344` completed with conclusion `success` for the whitespace-validation regression tests.
+- The `Test opportunity source monitor helpers` step passed, including the new cases for embedded spaces and tab characters in source URLs.
+- The `Type-check opportunity source monitor` step also passed.
+- This confirms the helper tests and static type check pass in CI; it does not prove live source availability, Edge Function deployment, opportunity parsing, issuer/document verification, or automatic publication.
+- The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no 24/7 monitoring is active.
