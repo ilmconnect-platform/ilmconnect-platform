@@ -492,3 +492,12 @@ Students can:
 - Rechecked the live `start_test` RPC: it verifies student role, publication status, availability window, and attempt limit, and serializes concurrent starts by locking the student's profile row.
 - Important release gap: the current student catalogue lets a student change board/class filters, and the server-side `start_test` RPC does not yet compare a test's board/class with the student's profile. The live profiles table currently has no student profile rows, so the canonical stored values and normalization rules cannot be validated safely. Do not claim class-restricted access is complete; define and test canonical profile board/class values with real test accounts before adding this enforcement.
 - No database or frontend behavior was changed in this review. End-to-end testing remains outstanding for separate approved-teacher, student, and founder accounts, including concurrent attempts, timeout/reconnect behavior, written grading, and unauthorized access.
+
+
+## Milestone 37 — Foreign-key query performance hardening (22 December 2026)
+
+- Supabase's performance advisor identified 19 public-schema foreign keys without a covering index.
+- Added a non-destructive migration with one index for each reported foreign-key column. No RLS policies, grants, or row visibility rules were changed.
+- Applied the migration to the connected Supabase project and verified that the number of public-schema foreign keys without a covering index is now zero.
+- The advisor may still report unrelated multiple-permissive-policy or unused-index notices; those require query-pattern and access-matrix review rather than blind policy changes or index removal.
+- The feature remains on feature/lecture-upload-size-hardening; it is not merged or deployed.
