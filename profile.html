@@ -98,6 +98,18 @@
       </form>
     </section>
 
+    <section id="credentialSection" class="hidden">
+      <h2>Teacher certificate documents</h2>
+      <p class="muted">Upload qualification certificates only (PDF, JPG or PNG; maximum 10 MB each). Files are private and can be viewed only by you and the approved IlmConnect founder reviewer. Do not upload unrelated personal documents.</p>
+      <form id="credentialForm">
+        <label for="credentialFile">Choose certificate file</label>
+        <input id="credentialFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+        <button id="uploadCredential" type="submit">Upload private certificate</button>
+      </form>
+      <div id="credentialStatus" class="status" role="status" aria-live="polite">Your submitted certificates will appear here.</div>
+      <ul id="credentialList" class="muted"></ul>
+    </section>
+
     <div class="actions">
       <a id="founderLink" class="linkbtn secondary hidden" href="founder-dashboard.html">Founder Dashboard</a>
       <a class="linkbtn secondary" href="index.html">Back to IlmConnect</a>
@@ -188,6 +200,12 @@
         return;
       }
       currentApplication = data;
+      if (data && (currentRole === "student" || currentRole === "teacher")) {
+        $("credentialSection").classList.remove("hidden");
+        await loadCredentialFiles();
+      } else {
+        $("credentialSection").classList.add("hidden");
+      }
       if (!data) {
         appStatus("No teacher application has been submitted yet.");
         return;
@@ -203,6 +221,65 @@
       $("applyExperience").value = data.experience || "";
       if (data.status === "approved") appStatus("Your teacher application is approved. Your account has teacher access.", "success");
     }
+
+    function credentialStatus(message, kind = "") {
+      const el = $("credentialStatus");
+      el.textContent = message;
+      el.className = "status" + (kind ? " " + kind : "");
+    }
+
+    async function loadCredentialFiles() {
+      if (!currentUser || !currentApplication) return;
+      const list = $("credentialList");
+      list.replaceChildren();
+      const folder = currentUser.id + "/" + currentApplication.id;
+      const { data, error } = await supabase.storage.from("teacher-credentials").list(folder, {
+        limit: 50, sortBy: { column: "created_at", order: "desc" }
+      });
+      if (error) {
+        credentialStatus("Could not load private certificates: " + error.message, "error");
+        return;
+      }
+      const files = (data || []).filter(item => item.name && item.id);
+      if (!files.length) {
+        credentialStatus("No certificates uploaded yet.");
+        return;
+      }
+      credentialStatus(files.length + " private certificate file(s) uploaded.", "success");
+      for (const file of files) {
+        const li = document.createElement("li");
+        li.textContent = file.name + (file.metadata?.size ? " (" + Math.ceil(file.metadata.size / 1024) + " KB)" : "");
+        list.appendChild(li);
+      }
+    }
+
+    $("credentialForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!currentUser || !currentApplication || !["pending", "under_review", "needs_information"].includes(currentApplication.status)) {
+        credentialStatus("Certificates can be added only to an active application under review.", "error");
+        return;
+      }
+      const file = $("credentialFile").files?.[0];
+      if (!file) { credentialStatus("Please choose a PDF, JPG or PNG certificate.", "error"); return; }
+      const allowed = ["application/pdf", "image/jpeg", "image/png"];
+      if (!allowed.includes(file.type) || file.size > 10 * 1024 * 1024) {
+        credentialStatus("File type or size is not allowed. Use PDF/JPG/PNG up to 10 MB.", "error");
+        return;
+      }
+      const button = $("uploadCredential");
+      button.disabled = true;
+      credentialStatus("Uploading your certificate securely…");
+      const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "certificate";
+      const path = currentUser.id + "/" + currentApplication.id + "/" + crypto.randomUUID() + "-" + safeName;
+      const { error } = await supabase.storage.from("teacher-credentials").upload(path, file, {
+        contentType: file.type, cacheControl: "3600", upsert: false
+      });
+      button.disabled = false;
+      if (error) { credentialStatus("Upload failed: " + error.message, "error"); return; }
+      $("credentialFile").value = "";
+      credentialStatus("Certificate uploaded privately.", "success");
+      await loadCredentialFiles();
+    });
 
     $("profileForm").addEventListener("submit", async (event) => {
       event.preventDefault();
