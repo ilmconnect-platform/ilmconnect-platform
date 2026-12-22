@@ -134,3 +134,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Missing, duplicate, malformed, or mismatched registry rows are not guessed or used. An inactive source is returned explicitly as `found_inactive`; it does not start discovery, activate the source, or write a candidate.
 - Uses only server-side service credentials and a trusted HTTPS Supabase URL. Added tests for exact lookup, inactive state, missing/duplicate rows, mismatched URL/document requirement, malformed UUID, and unsafe database URLs.
 - This is a lookup helper only. NJP remains inactive; live discovery and ingestion are not automatically triggered.
+
+
+## NJP registry-gated discovery orchestration
+- Added `njp-monitor-orchestration.ts` to connect the exact source-registry lookup to the existing bounded NJP discovery helper.
+- Discovery is blocked unless exactly one matching registry row is active. Inactive, missing, ambiguous, and mismatched registry results return without making any request to NJP.
+- Even on an active source, this stage only collects listing/detail evidence. It does not persist candidates, verify or publish opportunities, or activate a source.
+- Added tests for inactive and invalid registry states blocking discovery, and for the active path using only the registry's registered listing URL. The test is included in the Edge Function CI workflow.
+- This helper is not yet wired into the deployed scheduled monitor. NJP remains inactive, and live parser compatibility remains unconfirmed because the CI runner could not fetch the official site.
