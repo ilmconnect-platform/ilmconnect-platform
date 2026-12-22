@@ -23,14 +23,14 @@ const config = {
 };
 
 Deno.test("orchestrates gate, mapping, and persistence for a review-pending candidate", async () => {
-  let insertedRow: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   const result = await ingestCandidateIntoPrivateQueue(
     validCandidate,
     "source-123",
     "candidate-digest",
     config,
     async (_input, init) => {
-      insertedRow = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return new Response(JSON.stringify([{ id: "candidate-123" }]), { status: 201 });
     },
   );
@@ -38,27 +38,27 @@ Deno.test("orchestrates gate, mapping, and persistence for a review-pending cand
   assertEquals(result.candidateStatus, "verification_pending");
   assertEquals(result.gateReasons, []);
   assertEquals(result.persistence, { inserted: true, candidateId: "candidate-123" });
-  assertEquals(insertedRow?.source_id, "source-123");
-  assertEquals(insertedRow?.status, "verification_pending");
+  assertEquals(insertedRows[0]?.source_id, "source-123");
+  assertEquals(insertedRows[0]?.status, "verification_pending");
 });
 
 Deno.test("persists structurally incomplete candidates in quarantine", async () => {
-  let insertedRow: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   const result = await ingestCandidateIntoPrivateQueue(
     { ...validCandidate, sourceDocumentSha256: "invalid" },
     null,
     "quarantined-candidate",
     config,
     async (_input, init) => {
-      insertedRow = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return new Response(JSON.stringify([{ id: "candidate-quarantined" }]), { status: 201 });
     },
   );
 
   assertEquals(result.candidateStatus, "quarantined");
   assertEquals(result.gateReasons.length > 0, true);
-  assertEquals(insertedRow?.status, "quarantined");
-  assertEquals(insertedRow?.gate_reasons, result.gateReasons);
+  assertEquals(insertedRows[0]?.status, "quarantined");
+  assertEquals(insertedRows[0]?.gate_reasons, result.gateReasons);
 });
 
 Deno.test("reports duplicate ingestion without changing the candidate disposition", async () => {
