@@ -349,3 +349,19 @@ Students can:
 - Test complete student-to-teacher flow with separate approved teacher, student and founder accounts.
 - Confirm unanswered written questions, partial marks, feedback, duplicate submissions, expiry/reconnect, and unauthorized teacher access.
 - Review whether the teacher should be able to edit a written grade after final grading; if allowed, preserve an audit trail of every change.
+
+
+## 23. Assessment quality and grading audit hardening (22 December 2026)
+- Corrected displayed numbering for randomized questions so students see a clean 1, 2, 3 sequence in the actual shuffled order.
+- Added `test_answer_review_audit` as an append-only record of written-answer grading changes, including prior/new marks and feedback, reviewer identity, and timestamp.
+- Authenticated users can read audit history only when they are the assigned test teacher or a founder; they cannot insert audit rows directly. Anonymous users cannot read the table.
+- Updated the written-answer grading RPC to write the audit entry in the same transaction as the grade change, lock the attempt during grading, and reject missing/out-of-range marks.
+- Teacher results page now displays the grading change history for each written response.
+- Refreshed service-worker cache to version 9.
+- Verified JavaScript syntax for the updated student test, teacher results, and profile pages. Verified audit-table grants and RPC execution privileges: authenticated execution only; anon and PUBLIC denied.
+
+### Still required before calling assessments production-ready
+- Run end-to-end tests with separate student, approved teacher, and founder accounts on real mobile browsers.
+- Verify the teacher can only see their own tests and student responses, students cannot see answer keys or another student's answers, and no one can bypass expiry or attempt limits.
+- Confirm push/offline edge cases and inspect live deployment after GitHub Pages/hosting is configured.
+- Security warnings remain: leaked-password protection is disabled in Supabase Auth and six intentionally exposed SECURITY DEFINER RPCs are flagged for manual review. These warnings have not been declared resolved.
