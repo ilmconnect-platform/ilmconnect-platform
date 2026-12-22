@@ -510,3 +510,13 @@ Students can:
 - Preserved the student profile row lock and maximum-attempt check. Hardened the function with an empty search path and fully qualified public-schema table references.
 - Verified the deployed function contains both eligibility checks, has an empty search path, and remains executable by authenticated users and postgres only.
 - No student profiles currently exist in the live project, so real-account positive and negative end-to-end tests are still required before release.
+
+
+## Milestone 39 — Assessment RPC search-path hardening (22 December 2026)
+
+- Reviewed the six assessment/teacher-review SECURITY DEFINER RPCs reported by the Supabase security advisor.
+- Confirmed each function contains a role or ownership check and that authenticated execution is intentional for the current app workflow; anonymous execution is disabled.
+- Changed the four remaining assessment RPCs that used `search_path = public` to an empty search path. Their application table references are schema-qualified.
+- Verified all six reviewed RPCs now have an empty search path; authenticated execution remains enabled and anonymous execution remains disabled.
+- Added migration `20261222150000_harden_test_rpc_search_paths.sql` to the feature branch.
+- The advisor may continue to flag authenticated SECURITY DEFINER functions because they are callable by signed-in users; this is not described as a warning-free security state. Role/ownership checks and real-account negative tests remain required.
