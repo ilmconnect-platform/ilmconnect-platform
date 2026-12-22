@@ -852,19 +852,31 @@ async function syncLecturesFromSupabase() {
   if (!isOnlineDataAvailable()) return;
   try {
     const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
-    if (error || !Array.isArray(data) || !data.length) return;
-    const mapped = await Promise.all(data.map(async (r) => {
+    if (error || !Array.isArray(data)) return;
+
+    // A successful server response is authoritative, including an empty result.
+    // This prevents old locally cached pending/unpublished lectures lingering in the feed.
+    const mappedResults = await Promise.all(data.map(async (r) => {
       const mediaType = r.media_type || (/\.pdf$/i.test(r.file_url || "") ? "pdf" : "video");
       const bucket = mediaType === "pdf" ? "lecture-pdfs" : "lecture-videos";
       const filePath = r.file_url || "";
-      const { data: urlData } = await supabase.storage.from(bucket).createSignedUrl(filePath, 60 * 30);
+
+      // Only object paths are valid for signed-URL generation. Legacy public URLs
+      // must be migrated to storage object paths before they can use private buckets.
+      if (!filePath || /^https?:\/\//i.test(filePath)) return null;
+
+      const { data: urlData, error: urlError } = await supabase.storage
+        .from(bucket)
+        .createSignedUrl(filePath, 60 * 30);
+      if (urlError || !urlData?.signedUrl) return null;
+
       return {
-        id: r.id || "sb_" + Math.random().toString(36).slice(2),
+        id: r.id,
         title: r.title,
         cls: r.class_level || r.category || "Class 11",
         subject: (r.subject || "physics").toLowerCase(),
         mediaType,
-        mediaUrl: urlData?.signedUrl || "",
+        mediaUrl: urlData.signedUrl,
         teacherName: r.teacher_name || "Verified Teacher",
         teacherId: r.created_by || "",
         likes: 0,
@@ -872,6 +884,7 @@ async function syncLecturesFromSupabase() {
         createdAt: r.created_at || new Date().toISOString()
       };
     }));
+    const mapped = mappedResults.filter(Boolean);
     setJson(IC_STORAGE.lectures, mapped);
     renderHomeFeedPosts(activeSubjectFilter);
     renderLecturesList();
