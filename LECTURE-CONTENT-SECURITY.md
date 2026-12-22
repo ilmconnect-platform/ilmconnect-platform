@@ -17,11 +17,11 @@ Status: design and implementation checklist; not yet production-ready.
 - Founder can review all lecture rows; creators can read their own rows; public lecture-row reads are limited to approved/published status.
 - Storage uploads to `lecture-pdfs` and `lecture-videos` are restricted to a folder named with the uploader's auth user ID and an approved teacher/founder.
 - The old broad authenticated upload policy was removed.
-- **Important:** both lecture buckets were still configured public at last inspection, and a broad public read policy named `read_media` remained. Do not upload private, student, or unpublished material until this is fixed.
+- Both lecture buckets are still configured public. The former broad public `read_media` policy has been removed and replaced by scoped object SELECT policies, but public-bucket downloads still bypass those policies. Do not treat lecture storage as private or fully secured until both buckets are switched to private.
 
 ## Required storage hardening before real uploads
 1. Change both lecture buckets to private.
-2. Remove the broad `read_media` policy.
+2. Keep the broad `read_media` policy removed; the scoped policies are now in place.
 3. Add narrowly scoped object-read authorization tied to the corresponding lecture row:
    - founder can access all objects;
    - creator can access their own pending/rejected submissions;
@@ -73,3 +73,15 @@ Use migrations with safe defaults and constraints. Preserve existing records and
 
 ## Release gate
 Do not describe the lecture/PDF workflow as complete until storage is private, frontend signed-URL handling is implemented, and the acceptance tests pass with separate teacher, student, and founder accounts.
+
+
+## Storage policy implementation update — 22 December 2026
+
+- Applied database migration `scope_lecture_storage_object_reads`, then refined it with `split_lecture_storage_founder_read_policy` after a role test exposed that an anon-facing policy must not query the protected `profiles` table.
+- Removed the broad `read_media` policy.
+- Added `lecture_media_owner_or_published_read` for anon/authenticated roles: an object's owner can read their own object, and any visitor can read an object only when its path is attached to a lecture row whose status is approved/published.
+- Added `lecture_media_founder_read_all` for authenticated founder accounts.
+- Verified policy rows exist. Simulated database-role checks returned 0 lecture objects visible to anon and 2 objects visible to the current object owner. These are SQL/RLS checks, not full Storage HTTP/download tests.
+- Live data inspection found two existing lecture-bucket objects, both with legacy paths that do not begin with a user UUID; neither is currently referenced by a row in `public.lectures`. The owner_id rule preserves owner access; these orphan objects are not discoverable as published lectures. Do not delete them without confirming whether they are disposable test uploads.
+- **Still a critical limitation:** both buckets remain `public = true`. Public URL downloads bypass object SELECT policies, so the policy changes alone do not prevent someone with an old public URL from fetching an object. Switch both buckets to private before claiming storage security is complete.
+- Bucket MIME allowlists and file-size limits also remain unset. The existing frontend checks are not a substitute for server-side bucket limits.
