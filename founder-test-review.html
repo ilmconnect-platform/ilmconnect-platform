@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Moderation | IlmConnect</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#eaf2f7;background:#07131a}*{box-sizing:border-box}
+body{margin:0}header{padding:15px;background:#0d212c;border-bottom:1px solid #29404c;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+a,button{font:inherit}a,.btn{padding:9px 12px;border-radius:9px;background:#173342;color:#eaf2f7;border:1px solid #31515e;text-decoration:none;font-size:13px}
+main{max-width:900px;margin:0 auto;padding:16px;display:grid;gap:14px}.panel,.test{background:#0d212c;border:1px solid #29404c;border-radius:15px;padding:16px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:0 0 7px}
+.muted{color:#a8bdc8;font-size:13px;line-height:1.5}.status{padding:12px;border-radius:10px;background:#142d3a;line-height:1.5}.error{background:#451f27;color:#fecaca}.good{background:#123b2a;color:#bbf7d0}
+.question{padding:12px;margin:9px 0;background:#102936;border-radius:10px}.meta{font-size:12px;color:#a8bdc8}
+textarea{width:100%;min-height:70px;background:#081922;color:#eaf2f7;border:1px solid #36515e;border-radius:9px;padding:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btn{cursor:pointer}.approve{background:#14532d;border-color:#166534}.reject{background:#54252b;border-color:#7f1d1d}.changes{background:#164e63;border-color:#155e75}.btn:disabled{opacity:.5}
+@media(max-width:520px){header{align-items:flex-start}main{padding:10px}}
+</style></head>
+<body>
+<header><strong>IlmConnect • Founder Test Review</strong><nav><a href="founder-dashboard.html">Teacher Review</a> <a href="profile.html">Profile</a> <button class="btn" id="signOut">Sign out</button></nav></header>
+<main>
+<section class="panel"><h1>Tests awaiting approval</h1><p class="muted">Review the test details, questions, marks and private MCQ answer keys. Only the founder account can see this page. Approving publishes the test to students; requesting changes returns it to the teacher's draft area; rejection archives it.</p><div id="status" class="status">Checking founder access…</div></section>
+<section id="list" class="muted">Loading…</section>
+</main>
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
+const $=id=>document.getElementById(id);
+function status(message,kind=""){const e=$("status");e.textContent=message;e.className="status"+(kind?" "+kind:"");}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+async function load(){
+ const {data,error}=await supabase.from("tests").select("id,teacher_id,title,description,board,class_level,subject,chapter,total_marks,passing_marks,duration_minutes,max_attempts,available_from,available_until,randomize_questions,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(50);
+ if(error){$("list").textContent="Could not load pending tests: "+error.message;return;}
+ const root=$("list");root.replaceChildren();
+ if(!data?.length){root.appendChild(el("section","panel","No tests are waiting for review."));return;}
+ for(const test of data){
+  const card=el("article","test");card.appendChild(el("h2", "", test.title));
+  card.appendChild(el("p","meta","Test ID: "+test.id+" • Teacher account: "+test.teacher_id));
+  card.appendChild(el("p","muted",[test.board,test.class_level,test.subject,test.chapter].filter(Boolean).join(" • ")));
+  card.appendChild(el("p","muted","Marks: "+test.total_marks+" (pass "+test.passing_marks+") • Duration: "+test.duration_minutes+" minutes • Max attempts: "+test.max_attempts));
+  if(test.description)card.appendChild(el("p","muted",test.description));
+  const {data:questions,error:qError}=await supabase.from("test_questions").select("id,question_type,question_text,options,marks,display_order").eq("test_id",test.id).order("display_order");
+  if(qError){card.appendChild(el("p","status error","Could not load questions: "+qError.message));root.appendChild(card);continue;}
+  const ids=(questions||[]).filter(q=>q.question_type==="mcq").map(q=>q.id);
+  let keys=[];
+  if(ids.length){const result=await supabase.from("test_question_keys").select("question_id,correct_option").in("question_id",ids);if(result.error){card.appendChild(el("p","status error","Could not load private answer keys: "+result.error.message));root.appendChild(card);continue;}keys=result.data||[];}
+  const keyMap=new Map(keys.map(k=>[k.question_id,k.correct_option]));
+  for(const q of questions||[]){
+   const item=el("div","question");
+   item.appendChild(el("strong","","Q"+q.display_order+" • "+q.question_type.toUpperCase()+" • "+q.marks+" marks"));
+   item.appendChild(el("p","",q.question_text));
+   if(q.question_type==="mcq"){
+    for(const letter of ["A","B","C","D"])item.appendChild(el("p","meta",letter+". "+(q.options?.[letter]||"Missing option")));
+    item.appendChild(el("p","meta","Correct answer: "+(keyMap.get(q.id)||"MISSING")));
+   }
+   card.appendChild(item);
+  }
+  const noteLabel=el("label","muted","Founder review note (required)");card.appendChild(noteLabel);
+  const note=el("textarea","");note.maxLength=2000;note.placeholder="Record what you checked and why you chose this decision.";noteLabel.appendChild(note);
+  const actions=el("div","actions");
+  for(const [decision,label,cls] of [["approve","Approve & publish","approve"],["request_changes","Request changes","changes"],["reject","Reject & archive","reject"]]){
+   const btn=el("button","btn "+cls,label);btn.type="button";
+   btn.addEventListener("click",async()=>{
+    if(note.value.trim().length<5){status("Please write a meaningful review note first.","error");note.focus();return;}
+    const confirmText=decision==="approve"?"This will publish the test to students.":decision==="reject"?"This will archive the test.":"This will return the test to the teacher's draft.";
+    if(!confirm(confirmText+" Continue?"))return;
+    btn.disabled=true;status("Saving test review…");
+    const {data,error}=await supabase.rpc("founder_review_test",{p_test_id:test.id,p_decision:decision,p_notes:note.value.trim()});
+    btn.disabled=false;
+    if(error){status("Review was not saved: "+error.message,"error");return;}
+    status("Review saved. Test status: "+data.status,"good");await load();
+   });
+   actions.appendChild(btn);
+  }
+  card.appendChild(actions);root.appendChild(card);
+ }
+}
+async function init(){
+ const {data,error}=await supabase.auth.getUser();
+ if(error||!data.user){status("Sign in with the founder account.","error");return;}
+ const {data:profile,error:pError}=await supabase.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
+ if(pError||profile?.role!=="founder"){status("Access denied. No test data was loaded.","error");return;}
+ status("Founder identity verified. Pending tests are ready for review.","good");await load();
+}
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("login.html?switch=1");});
+init().catch(e=>status("Page error: "+e.message,"error"));
+</script></body></html>
