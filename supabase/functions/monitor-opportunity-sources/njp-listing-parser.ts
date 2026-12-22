@@ -56,8 +56,9 @@ export function parseNjpListingLinks(
   }
 
   const found = new Map<string, NjpListingLink>();
+  const markup = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ").replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ");
   const anchorPattern = /<a\b([^>]*?)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))([^>]*)>([\s\S]*?)<\/a\s*>/gi;
-  for (const match of html.matchAll(anchorPattern)) {
+  for (const match of markup.matchAll(anchorPattern)) {
     const href = match[2] ?? match[3] ?? match[4] ?? "";
     if (!href || /[\\\u0000-\u0020\u007f]/.test(href)) continue;
 
