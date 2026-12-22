@@ -1,0 +1,76 @@
+import { assertEquals } from "jsr:@std/assert";
+import {
+  lookupNJPSourceRegistry,
+  NJP_OFFICIAL_DOMAIN,
+  NJP_REGISTERED_LISTING_URL,
+  NJP_SOURCE_NAME,
+} from "./njp-source-registry.ts";
+
+const config = {
+  supabaseUrl: "https://project.supabase.co",
+  serviceRoleKey: "server-only-secret",
+};
+const source = {
+  id: "116936c1-91ab-44d6-8b3a-167d9127d26c",
+  source_name: NJP_SOURCE_NAME,
+  official_domain: NJP_OFFICIAL_DOMAIN,
+  listing_url: NJP_REGISTERED_LISTING_URL,
+  original_document_required: true,
+  is_active: false,
+};
+
+Deno.test("looks up the exact NJP registry row and preserves inactive state", async () => {
+  let requestUrl = "";
+  let requestInit: RequestInit | undefined;
+  const result = await lookupNJPSourceRegistry(config, async (input, init) => {
+    requestUrl = String(input);
+    requestInit = init;
+    return Response.json([source]);
+  });
+
+  const url = new URL(requestUrl);
+  assertEquals(url.pathname, "/rest/v1/opportunity_sources");
+  assertEquals(url.searchParams.get("source_name"), `eq.${NJP_SOURCE_NAME}`);
+  assertEquals(url.searchParams.get("official_domain"), `eq.${NJP_OFFICIAL_DOMAIN}`);
+  assertEquals(requestInit?.method, "GET");
+  assertEquals(new Headers(requestInit?.headers).get("authorization"), "Bearer server-only-secret");
+  assertEquals(result.status, "found_inactive");
+  if (result.status === "found_inactive") assertEquals(result.source.id, source.id);
+});
+
+Deno.test("reports missing or duplicate source rows without guessing an ID", async () => {
+  const missing = await lookupNJPSourceRegistry(config, async () => Response.json([]));
+  const duplicate = await lookupNJPSourceRegistry(config, async () => Response.json([source, source]));
+  assertEquals(missing.status, "not_found");
+  assertEquals(duplicate.status, "ambiguous_registry");
+  if (duplicate.status === "ambiguous_registry") assertEquals(duplicate.matches, 2);
+});
+
+Deno.test("rejects a registry row with wrong listing URL or missing PDF requirement", async () => {
+  const wrongUrl = await lookupNJPSourceRegistry(config, async () =>
+    Response.json([{ ...source, listing_url: "https://evil.example/jobs" }])
+  );
+  const noPdfRequirement = await lookupNJPSourceRegistry(config, async () =>
+    Response.json([{ ...source, original_document_required: false }])
+  );
+  assertEquals(wrongUrl.status, "registry_mismatch");
+  assertEquals(noPdfRequirement.status, "registry_mismatch");
+});
+
+Deno.test("does not accept malformed source IDs or unsafe database URLs", async () => {
+  const malformedId = await lookupNJPSourceRegistry(config, async () =>
+    Response.json([{ ...source, id: "not-a-uuid" }])
+  );
+  assertEquals(malformedId.status, "registry_mismatch");
+
+  let called = false;
+  try {
+    await lookupNJPSourceRegistry({ ...config, supabaseUrl: "http://project.supabase.co" }, async () => {
+      called = true;
+      return Response.json([source]);
+    });
+  } catch {
+    // Expected: no HTTP request to an untrusted database endpoint.
+  }
+  assertEquals(called, false);
+});
