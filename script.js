@@ -882,6 +882,7 @@ async function refreshLectureMedia(element, lectureId) {
     element.dataset.refreshed = "1";
     element.src = freshUrl;
     if (typeof element.load === "function") element.load();
+    element.addEventListener("loadedmetadata", () => { delete element.dataset.refreshed; }, { once: true });
   } catch (e) {
     element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
   } finally { delete element.dataset.refreshing; }
