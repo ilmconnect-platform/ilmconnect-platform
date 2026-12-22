@@ -10,6 +10,8 @@ This function is a **source-health checker only**. It does not scrape job listin
 - Does not follow redirects, rejects unexpected content types, limits responses to 1.5 MB, and times out each request after 15 seconds.
 - Checks at most 10 due sources per invocation.
 - Records source health and a `monitoring_runs` audit row.
+- Pure URL, due-time, and secret-comparison helpers have Deno unit tests; CI runs those tests before the type check.
+- Rejected redirects, non-success responses, and unexpected content types have their response bodies cancelled rather than left unread.
 - Never writes to `public.opportunities`.
 
 - If a source error cannot be written to the registry, the run result explicitly reports that audit-write failure rather than silently treating it as recorded.
