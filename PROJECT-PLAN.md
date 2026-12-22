@@ -530,3 +530,10 @@ Students can:
 - This preserves the database rule that students cannot reassign an answer to another attempt/question or change awarded marks/reviewer metadata.
 - Re-fetched the committed page and verified the autosave function now sends only the permitted update fields. Browser testing with a real student account is still required to confirm PostgREST behavior and network-reconnect handling.
 - The change remains on `feature/lecture-upload-size-hardening`; it has not been merged or deployed.
+
+## 41. Reliable test-answer autosave and submission
+- Serialized answer-save requests so autosave, visibility-change, reconnect and manual-submit saves do not overlap.
+- Answer-save operations now return an explicit success/failure result.
+- Manual submission is blocked when the latest answer save fails before the attempt deadline; the student is asked to retry after checking connectivity.
+- Automatic submission at the configured expiry remains available even when the network is unavailable, preserving the server-side deadline behavior.
+- Verified the updated frontend file on the feature branch after commit. Real student-account browser testing is still required before release.
