@@ -242,21 +242,15 @@
       return fallbackName || "Student";
     }
 
-    async function resolveServerRole(userId, fallbackRole) {
-      try {
-        if (userId) {
-          const { data, error } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", userId)
-            .maybeSingle();
-          if (!error && data && (data.role === "founder" || data.role === "teacher" || data.role === "student")) {
-            return data.role;
-          }
-        }
-      } catch (e) {}
-
-      return fallbackRole;
+    async function resolveServerRole(userId) {
+      if (!userId) return null;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data && ["founder", "teacher", "student"].includes(data.role) ? data.role : null;
     }
 
     async function checkExistingSession() {
@@ -271,7 +265,17 @@
         if (!session || !session.user) return;
 
         const userId = session.user.id || null;
-        const role = await resolveServerRole(userId, "student");
+        let role;
+        try {
+          role = await resolveServerRole(userId);
+        } catch (error) {
+          msgEl.textContent = "Could not verify your account role. Please try again.";
+          return;
+        }
+        if (!role) {
+          msgEl.textContent = "Your IlmConnect profile is not ready. Please contact support.";
+          return;
+        }
         const classLevel =
           role === "founder"
             ? "Founder"
@@ -299,79 +303,78 @@
       const msgEl = document.getElementById("loginMsg");
       const trimmedId = (idText || "").trim();
 
-      let authUserId = null;
-      let displayName = getDisplayLabel(requestedRole, trimmedId && !trimmedId.includes("@") ? trimmedId : "");
-      let effectiveRole = requestedRole;
-
-      if (trimmedId.includes("@") && passwordText) {
-        msgEl.textContent = "Signing in...";
-        const signInRes = await supabase.auth.signInWithPassword({
-          email: trimmedId,
-          password: passwordText
-        });
-
-        if (signInRes.error) {
-          const signUpRes = await supabase.auth.signUp({
-            email: trimmedId,
-            password: passwordText,
-            options: {
-              data: {
-                requested_role: requestedRole,
-                class_level: requestedRole === "teacher" ? "Teacher" : cls
-              }
-            }
-          });
-
-          if (signUpRes.error) {
-            msgEl.textContent = signInRes.error.message || "Authentication failed.";
-            return;
-          }
-
-          authUserId = signUpRes.data?.user?.id || null;
-          effectiveRole = await resolveServerRole(authUserId, requestedRole);
-          displayName = getDisplayLabel(effectiveRole, signUpRes.data?.user?.user_metadata?.full_name);
-
-          if (!signUpRes.data?.session) {
-            const classLevel = effectiveRole === "founder" ? "Founder" : (effectiveRole === "teacher" ? "Teacher" : cls);
-            saveLocalSession({
-              role: effectiveRole,
-              displayName,
-              classLevel,
-              provider,
-              userId: authUserId,
-              updatedAt: new Date().toISOString()
-            });
-            msgEl.textContent = "Account created. Check your email to confirm.";
-            return;
-          }
-        } else {
-          authUserId = signInRes.data?.user?.id || null;
-          effectiveRole = await resolveServerRole(authUserId, requestedRole);
-          displayName = getDisplayLabel(effectiveRole, signInRes.data?.user?.user_metadata?.full_name);
-        }
+      if (!trimmedId.includes("@") || !passwordText) {
+        msgEl.textContent = "Use your registered email and password. Other sign-in methods are not configured yet.";
+        return;
       }
 
-      const classLevel =
-        effectiveRole === "founder"
-          ? "Founder"
-          : (effectiveRole === "teacher" ? "Teacher" : cls);
+      msgEl.textContent = "Signing in...";
+      let authResult = await supabase.auth.signInWithPassword({
+        email: trimmedId,
+        password: passwordText
+      });
 
+      if (authResult.error) {
+        const signUpRes = await supabase.auth.signUp({
+          email: trimmedId,
+          password: passwordText,
+          options: {
+            data: {
+              requested_role: requestedRole,
+              class_level: requestedRole === "teacher" ? "Teacher" : cls
+            }
+          }
+        });
+
+        if (signUpRes.error) {
+          msgEl.textContent = authResult.error.message || "Authentication failed.";
+          return;
+        }
+
+        if (!signUpRes.data?.session) {
+          msgEl.textContent = "Account request received. Confirm your email, then sign in. No local session was created.";
+          return;
+        }
+        authResult = signUpRes;
+      }
+
+      const authUser = authResult.data?.user;
+      if (!authUser?.id || !authResult.data?.session) {
+        msgEl.textContent = "Authentication did not return an active session. Please sign in again.";
+        return;
+      }
+
+      let effectiveRole;
+      try {
+        effectiveRole = await resolveServerRole(authUser.id);
+      } catch (error) {
+        msgEl.textContent = "Could not verify your IlmConnect profile. Please try again.";
+        return;
+      }
+      if (!effectiveRole) {
+        msgEl.textContent = "Your IlmConnect profile is not ready. Please contact support.";
+        await supabase.auth.signOut();
+        return;
+      }
+
+      const classLevel = effectiveRole === "founder"
+        ? "Founder"
+        : (effectiveRole === "teacher" ? "Teacher" : cls);
       const payload = {
         role: effectiveRole,
-        displayName,
+        displayName: getDisplayLabel(effectiveRole, authUser.user_metadata?.full_name),
         classLevel,
-        provider,
-        userId: authUserId,
+        provider: "Email",
+        userId: authUser.id,
+        email: authUser.email || trimmedId,
         updatedAt: new Date().toISOString()
       };
 
       saveLocalSession(payload);
-      msgEl.textContent = `Signed in via ${provider} (${payload.classLevel}). Opening app...`;
+      msgEl.textContent = "Account verified. Opening IlmConnect...";
       if (isRedirecting) return;
       isRedirecting = true;
-      setTimeout(() => {
-        window.location.replace(getTargetUrl(effectiveRole));
-      }, 650);
+      window.location.replace(getTargetUrl(effectiveRole));
     }
 
     async function submitLogin(e) {
@@ -382,8 +385,8 @@
     }
 
     async function quickProvider(provider) {
-      const idText = document.getElementById("userId").value.trim();
-      await saveAndGo(idText, provider);
+      document.getElementById("loginMsg").textContent =
+        provider + " sign-in is not configured yet. Please use your registered email and password.";
     }
 
     window.switchRole = switchRole;
