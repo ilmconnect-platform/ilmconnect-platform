@@ -57,13 +57,13 @@ Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials and expl
 
 
 Deno.test("readBoundedBody cancels a stream that exceeds the byte limit", async () => {
-  let cancelled = false;
+  let cancellationCount = 0;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(new Uint8Array(8));
     },
     cancel() {
-      cancelled = true;
+      cancellationCount++;
     },
   });
   let rejected = false;
@@ -74,7 +74,11 @@ Deno.test("readBoundedBody cancels a stream that exceeds the byte limit", async 
       error.message.includes("exceeded the configured size limit");
   }
   if (!rejected) throw new Error("Expected oversized streamed body to be rejected.");
-  if (!cancelled) throw new Error("Expected oversized stream to be cancelled.");
+  if (cancellationCount !== 1) {
+    throw new Error(
+      `Expected one cancellation for oversized stream, received ${cancellationCount}.`,
+    );
+  }
 });
 
 Deno.test("readBoundedBody cancels a body when Content-Length exceeds the limit", async () => {
