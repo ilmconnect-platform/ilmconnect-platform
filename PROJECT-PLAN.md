@@ -662,5 +662,5 @@ Students can:
 - Updated GitHub Actions to run the helper unit tests before the Deno type check.
 - Rejected redirects, non-success responses, and unexpected content types now have their response bodies cancelled before the source check exits.
 - This is still a source-health checker only: no job or scholarship discovery, document verification, or publication is implemented.
-- CI execution for the new tests and the refactored monitor is pending; no passing result is claimed until GitHub Actions completes.
+- GitHub Actions run `51093694718` completed successfully: `Test opportunity source monitor helpers` and `Type-check opportunity source monitor` both passed for the code and workflow changes.
 - The Edge Function remains undeployed and unscheduled; all eight registered official sources remain inactive.
