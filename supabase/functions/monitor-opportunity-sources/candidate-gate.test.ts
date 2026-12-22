@@ -1,0 +1,77 @@
+import { assertEquals } from "jsr:@std/assert";
+import { assessCandidateForReview, type OpportunityCandidate } from "./candidate-gate.ts";
+
+const validCandidate: OpportunityCandidate = {
+  opportunityType: "government_job",
+  title: "Sample official vacancy",
+  issuer: "Example Public Service Commission",
+  officialDomain: "example.gov.pk",
+  canonicalUrl: "https://example.gov.pk/jobs/123",
+  sourceDocumentUrl: "https://example.gov.pk/files/advertisement.pdf",
+  sourceDocumentSha256: "a".repeat(64),
+  applicationUrl: "https://apply.example.com/form",
+  publishedOn: "2026-12-01",
+  applicationOpensOn: "2026-12-02",
+  deadline: "2026-12-31",
+  eligibility: { education: "As stated in original advertisement" },
+};
+
+Deno.test("accepts complete candidate for review but never marks it verified", () => {
+  const result = assessCandidateForReview(validCandidate);
+  assertEquals(result.acceptedForReview, true);
+  assertEquals(result.status, "verification_pending");
+  assertEquals(result.reasons, []);
+});
+
+Deno.test("rejects non-HTTPS and lookalike canonical domains", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    canonicalUrl: "https://example.gov.pk.attacker.invalid/jobs",
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Canonical page must use HTTPS on the exact official source domain."), true);
+});
+
+Deno.test("rejects document hosted outside the exact issuing domain", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    sourceDocumentUrl: "https://files.example-cdn.invalid/ad.pdf",
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Original advertisement/document must be HTTPS on the exact official source domain."), true);
+});
+
+Deno.test("rejects missing or malformed original document hash", () => {
+  const result = assessCandidateForReview({ ...validCandidate, sourceDocumentSha256: "not-a-hash" });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Original document SHA-256 hash is missing or malformed."), true);
+});
+
+Deno.test("rejects invalid calendar dates and reversed deadline", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    publishedOn: "2026-02-30",
+    deadline: "2026-11-30",
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Publication date is missing or invalid."), true);
+  assertEquals(result.reasons.includes("Deadline cannot be earlier than the publication date."), true);
+});
+
+Deno.test("rejects unsafe application URL and empty eligibility", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    applicationUrl: "http://apply.example.com/form",
+    eligibility: {},
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Application URL must be a valid HTTPS URL without credentials or a custom port."), true);
+  assertEquals(result.reasons.includes("Eligibility details are missing."), true);
+});
+
+Deno.test("rejects missing title and issuer", () => {
+  const result = assessCandidateForReview({ ...validCandidate, title: "  ", issuer: "" });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons.includes("Missing opportunity title."), true);
+  assertEquals(result.reasons.includes("Missing issuing authority."), true);
+});
