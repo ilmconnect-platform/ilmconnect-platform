@@ -1,324 +1,126 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Founder Dashboard | IlmConnect Platform</title>
-  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-  <link rel="stylesheet" href="./style.css" />
-  <style>
-    :root {
-      --bg: #07131a;
-      --card: #0d212c;
-      --card-border: rgba(255, 255, 255, 0.08);
-      --text: #eef7fb;
-      --muted: #98b3c2;
-      --accent: #14b8a6;
-      --accent-soft: rgba(20, 184, 166, 0.14);
-      --ok: #22c55e;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 84px;
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
-      background: rgba(7, 19, 26, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--card-border);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-    }
-
-    .brand img {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      padding: 4px;
-    }
-
-    .brand-title {
-      font-weight: 700;
-      font-size: 15px;
-      line-height: 1.1;
-    }
-
-    .brand-sub {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      text-transform: uppercase;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      white-space: nowrap;
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 18px 16px;
-      display: grid;
-      gap: 14px;
-    }
-
-    .hero {
-      background: linear-gradient(135deg, rgba(20, 184, 166, 0.18), rgba(13, 33, 44, 0.95));
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      border-radius: 18px;
-      padding: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .hero h1 {
-      margin: 0 0 4px;
-      font-size: 20px;
-    }
-
-    .hero p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 15px;
-    }
-
-    .card p {
-      margin: 0 0 12px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.45;
-    }
-
-    .metric {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #041316;
-      border-color: transparent;
-    }
-
-    .status-box {
-      font-size: 12px;
-      color: var(--muted);
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 12px;
-      word-break: break-word;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: rgba(7, 19, 26, 0.96);
-      border-top: 1px solid var(--card-border);
-      padding: 8px 6px;
-    }
-
-    .bottom-nav a {
-      text-align: center;
-      text-decoration: none;
-      color: var(--muted);
-      font-size: 12px;
-      padding: 6px 4px;
-      border-radius: 10px;
-    }
-
-    .bottom-nav a.active {
-      color: var(--accent);
-      background: var(--accent-soft);
-      font-weight: 700;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Secure IlmConnect founder review dashboard">
+<title>Founder Dashboard | IlmConnect</title>
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#eaf2f7;background:#07131a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}
+header{padding:16px;background:#0d212c;border-bottom:1px solid #29404c;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:19px;color:#fff;text-decoration:none}.brand span{color:#14b8a6}
+nav{display:flex;gap:8px;flex-wrap:wrap}a,button{font:inherit}
+nav a,.btn{padding:9px 12px;border-radius:10px;text-decoration:none;color:#eaf2f7;background:#173342;border:1px solid #31515e;font-size:13px}
+main{max-width:960px;margin:0 auto;padding:18px 14px 60px;display:grid;gap:15px}
+.hero,.panel,.application{background:#0d212c;border:1px solid #29404c;border-radius:16px;padding:17px}
+h1{font-size:22px;margin:0 0 5px}h2{font-size:17px;margin:0 0 12px}
+.muted{color:#a8bdc8;font-size:13px;line-height:1.5;margin:4px 0}
+.status{padding:12px;border-radius:10px;background:#142d3a;color:#d5e8f2;line-height:1.5;overflow-wrap:anywhere}
+.status.error{background:#451f27;color:#fecaca}.status.good{background:#123b2a;color:#bbf7d0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.metric{background:#102936;padding:13px;border-radius:12px}.metric strong{display:block;font-size:24px;color:#2dd4bf}
+.application{display:grid;gap:10px}.application h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+.meta{color:#a8bdc8;font-size:12px}.detail{line-height:1.5;overflow-wrap:anywhere}
+label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:vertical;background:#081922;color:#eaf2f7;border:1px solid #36515e;border-radius:9px;padding:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{cursor:pointer}.btn:disabled{opacity:.5;cursor:wait}
+.btn.approve{background:#14532d;border-color:#166534}.btn.reject{background:#54252b;border-color:#7f1d1d}.btn.review{background:#164e63;border-color:#155e75}
+.hidden{display:none!important}
+@media(max-width:520px){header{align-items:flex-start}nav{width:100%}nav a{flex:1;text-align:center}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./index.html">
-      <img src="./logo.svg" alt="IlmConnect Logo" />
-      <div>
-        <div class="brand-title">IlmConnect - Platform</div>
-        <div class="brand-sub">Founded by Sadoro</div>
-      </div>
-    </a>
-    <span class="pill" id="roleBadge">Founder Active</span>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <div>
-        <h1>Founder Console • Sadoro</h1>
-        <p id="sessionInfo">Checking live session status...</p>
-      </div>
-      <div class="actions">
-        <a class="btn btn-primary" href="./index.html">Open Feed</a>
-        <a class="btn" href="./profile.html">Profile</a>
-        <a class="btn" href="./login.html">Auth / Switch Account</a>
-      </div>
-    </section>
-
-    <section class="grid">
-      <div class="card">
-        <div class="metric">LIVE</div>
-        <h2>GitHub Pages Route</h2>
-        <p><code>founder-dashboard.html</code> is now mapped properly without 404.</p>
-      </div>
-      <div class="card">
-        <div class="metric">AUTH</div>
-        <h2>Role Verification</h2>
-        <p>Displays active founder status and lets you switch or test student/teacher login.</p>
-      </div>
-      <div class="card">
-        <div class="metric">READY</div>
-        <h2>Content Modules</h2>
-        <p>Manage Sindh Board notes, MCQs, lectures, and scholarship listings.</p>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Quick Navigation & Diagnostics</h2>
-      <p>Use these relative links so GitHub Pages always keeps <code>/ilmconnect-platform/</code> intact.</p>
-      <div class="actions" style="margin-bottom: 12px;">
-        <a class="btn" href="./index.html">Home (index.html)</a>
-        <a class="btn" href="./login.html">Login (login.html)</a>
-        <a class="btn" href="./profile.html">Profile (profile.html)</a>
-        <button class="btn" type="button" id="copyUrlBtn">Copy Dashboard URL</button>
-      </div>
-      <div class="status-box" id="diagBox">Current URL: loading...</div>
-    </section>
-  </main>
-
-  <nav class="bottom-nav">
-    <a href="./index.html">Home</a>
-    <a class="active" href="./founder-dashboard.html">Founder</a>
-    <a href="./login.html">Login</a>
-    <a href="./profile.html">Profile</a>
-  </nav>
-
-  <script src="./script.js"></script>
-  <script>
-    (function () {
-      const diagBox = document.getElementById("diagBox");
-      const sessionInfo = document.getElementById("sessionInfo");
-      const copyBtn = document.getElementById("copyUrlBtn");
-
-      if (diagBox) {
-        diagBox.textContent = "Current URL: " + window.location.href;
-      }
-
-      let foundAuthKey = null;
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && (key.includes("supabase") || key.startsWith("sb-"))) {
-            foundAuthKey = key;
-            break;
-          }
-        }
-      } catch (e) {}
-
-      if (sessionInfo) {
-        sessionInfo.textContent = foundAuthKey
-          ? "Browser session detected (" + foundAuthKey + ")."
-          : "No local Supabase token detected yet; use Login if testing another account.";
-      }
-
-      if (copyBtn) {
-        copyBtn.addEventListener("click", async () => {
-          const targetUrl = "https://ilmconnect-platform.github.io/ilmconnect-platform/founder-dashboard.html";
-          try {
-            await navigator.clipboard.writeText(targetUrl);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => (copyBtn.textContent = "Copy Dashboard URL"), 1800);
-          } catch (e) {
-            copyBtn.textContent = "Copy failed";
-          }
-        });
-      }
-    })();
-  </script>
+<header>
+<a class="brand" href="./index.html">IlmConnect <span>Founder</span></a>
+<nav><a href="./index.html">Home</a><a href="./profile.html">My Profile</a><a href="./login.html">Login</a><button class="btn" id="signOut" type="button">Sign out</button></nav>
+</header>
+<main>
+<section class="hero">
+<h1>Teacher Application Review</h1>
+<p class="muted">Private founder area. Only an authenticated account whose database role is founder can view applications or submit review decisions.</p>
+<div id="pageStatus" class="status" role="status" aria-live="polite">Checking your secure account…</div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="metrics">
+<div class="metric"><strong id="pendingCount">0</strong><span class="muted">Pending</span></div>
+<div class="metric"><strong id="reviewCount">0</strong><span class="muted">Under review</span></div>
+<div class="metric"><strong id="approvedCount">0</strong><span class="muted">Approved</span></div>
+<div class="metric"><strong id="otherCount">0</strong><span class="muted">Other decisions</span></div>
+</div>
+<section class="panel">
+<h2>Applications</h2>
+<p class="muted">Review the teacher's qualifications and subjects. Use review notes to record a clear reason. Approval is a consequential decision and must be made after checking the application.</p>
+<div id="applicationList" class="muted">Loading applications…</div>
+</section>
+</section>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
+const $=id=>document.getElementById(id);
+function setStatus(message,kind=""){const el=$("pageStatus");el.textContent=message;el.className="status"+(kind?" "+kind:"");}
+function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value??"";parent.appendChild(el);return el;}
+function qualificationText(value){if(!Array.isArray(value))return String(value||"Not provided");return value.map(x=>typeof x==="string"?x:(x?.title||x?.name||"Qualification")).join(", ")||"Not provided";}
+function renderApplication(item){
+ const card=document.createElement("article");card.className="application";
+ const heading=document.createElement("h3");heading.textContent="Teacher application";card.appendChild(heading);
+ addText(card,"div","meta","Application ID: "+item.id);
+ addText(card,"div","meta","Applicant account ID: "+item.user_id);
+ addText(card,"div","detail","Status: "+String(item.status||"pending").replaceAll("_"," "));
+ addText(card,"div","detail","Qualifications: "+qualificationText(item.qualifications));
+ addText(card,"div","detail","Subjects: "+(Array.isArray(item.subjects)?item.subjects.join(", "):"Not provided"));
+ addText(card,"div","detail","Experience: "+(item.experience||"Not provided"));
+ addText(card,"div","meta","Submitted: "+(item.requested_at?new Date(item.requested_at).toLocaleString():"Date unavailable"));
+ const noteLabel=addText(card,"label","","Review note (required for this decision)");
+ const note=document.createElement("textarea");note.maxLength=1500;note.placeholder="Record what was checked and why you chose this decision.";noteLabel.appendChild(note);
+ const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
+ const decisions=[
+  ["under_review","Mark under review","review"],
+  ["needs_information","Request more information","review"],
+  ["approved","Approve teacher","approve"],
+  ["rejected","Reject application","reject"],
+  ["suspended","Suspend teacher","reject"],
+  ["appealed","Mark appealed","review"]
+ ];
+ for(const [decision,label,style] of decisions){
+  const button=document.createElement("button");button.type="button";button.className="btn "+style;button.textContent=label;
+  button.addEventListener("click",()=>reviewApplication(item.id,decision,note,button));
+  actions.appendChild(button);
+ }
+ return card;
+}
+async function reviewApplication(id,decision,note,button){
+ const reason=note.value.trim();
+ if(!reason){setStatus("Please write a review note before recording a decision.","error");note.focus();return;}
+ if(!confirm("Confirm decision: "+decision.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;setStatus("Saving founder review decision…");
+ const {data,error}=await supabase.rpc("founder_review_teacher_application",{p_application_id:id,p_decision:decision,p_notes:reason});
+ button.disabled=false;
+ if(error){setStatus("Decision was not saved: "+error.message,"error");return;}
+ setStatus("Decision saved: "+decision.replaceAll("_"," ")+".","good");
+ await loadApplications();
+}
+async function loadApplications(){
+ const {data,error}=await supabase.from("teacher_applications").select("id,user_id,qualifications,subjects,experience,requested_at,status").order("requested_at",{ascending:false}).limit(100);
+ if(error){$("applicationList").textContent="Could not load applications: "+error.message;return;}
+ const counts={pending:0,under_review:0,approved:0,other:0};
+ for(const item of data||[]){if(item.status==="pending")counts.pending++;else if(item.status==="under_review")counts.under_review++;else if(item.status==="approved")counts.approved++;else counts.other++;}
+ $("pendingCount").textContent=counts.pending;$("reviewCount").textContent=counts.under_review;$("approvedCount").textContent=counts.approved;$("otherCount").textContent=counts.other;
+ const list=$("applicationList");list.replaceChildren();
+ if(!data?.length){list.textContent="There are no teacher applications yet.";return;}
+ for(const item of data)list.appendChild(renderApplication(item));
+}
+async function init(){
+ const {data,error}=await supabase.auth.getUser();
+ if(error||!data.user){setStatus("Please sign in with the founder account first.","error");return;}
+ const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
+ if(profileError||profile?.role!=="founder"){setStatus("Access denied. This account is not registered as the IlmConnect founder. No application data has been loaded.","error");return;}
+ $("dashboard").classList.remove("hidden");setStatus("Founder identity verified. Secure review console is ready.","good");
+ await loadApplications();
+}
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("./login.html?switch=1");});
+init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
+</script>
 </body>
 </html>
