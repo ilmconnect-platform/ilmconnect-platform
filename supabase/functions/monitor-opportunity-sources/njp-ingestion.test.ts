@@ -59,7 +59,7 @@ Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_p
 });
 
 Deno.test("quarantines the candidate when the reviewed PDF hash differs", async () => {
-  let inserted: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   const result = await ingestNJPDocumentIntoPrivateQueue(
     evidence("b".repeat(64)),
     sourceId,
@@ -68,7 +68,7 @@ Deno.test("quarantines the candidate when the reviewed PDF hash differs", async 
     {
       extractor: async () => extractedPdf,
       fetcher: async (_input, init) => {
-        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return new Response(JSON.stringify([{ id: "candidate-2" }]), { status: 201 });
       },
     },
