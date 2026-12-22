@@ -482,3 +482,13 @@ Students can:
 - Re-fetched the changed files and confirmed the UI controls, insert fields, mapper, filter predicates, and display fields; re-queried Supabase to confirm all four columns exist.
 - Existing records remain valid because the new columns are nullable. Historical lectures have no inferred board/chapter/language values and display as unspecified until their owners update them.
 - This remains on the feature branch and is not merged/deployed. End-to-end tests with real teacher, founder, and student accounts remain required.
+
+## Milestone 36 — Assessment workflow access review (22 December 2026)
+
+- Re-fetched the teacher authoring, student catalogue, test-taking, teacher-results, and founder moderation pages from the feature branch to review the full assessment path.
+- Confirmed the authoring page requires a fresh Supabase user lookup and an approved teacher profile; test creation is routed through the server-side `create_teacher_test` RPC, which validates question types, four MCQ options, private answer keys, positive marks, and total-mark consistency.
+- Confirmed the founder review page checks the database founder role before loading the queue, and the `founder_review_test` RPC rechecks founder authorization and validates question totals and MCQ keys before publishing.
+- Rechecked live RLS policies: students can read published question content and their own attempts/answers; teacher and founder answer-key access is separate from student access; teachers can read attempts only for their own tests.
+- Rechecked the live `start_test` RPC: it verifies student role, publication status, availability window, and attempt limit, and serializes concurrent starts by locking the student's profile row.
+- Important release gap: the current student catalogue lets a student change board/class filters, and the server-side `start_test` RPC does not yet compare a test's board/class with the student's profile. The live profiles table currently has no student profile rows, so the canonical stored values and normalization rules cannot be validated safely. Do not claim class-restricted access is complete; define and test canonical profile board/class values with real test accounts before adding this enforcement.
+- No database or frontend behavior was changed in this review. End-to-end testing remains outstanding for separate approved-teacher, student, and founder accounts, including concurrent attempts, timeout/reconnect behavior, written grading, and unauthorized access.
