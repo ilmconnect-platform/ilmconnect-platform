@@ -722,3 +722,10 @@ Students can:
 - RLS is enabled. No browser-facing RLS policies exist; `anon` and `authenticated` have no table privileges. The server-side `service_role` has the required table privileges.
 - Verified live: RLS enabled; anon SELECT false; authenticated SELECT false; service_role SELECT/INSERT true; zero RLS policies; zero candidate rows.
 - This is storage groundwork only. Candidate discovery, candidate-gate persistence, evidence inspection, human review UI, and publication workflow are not yet wired. No candidate is verified or published by this milestone.
+
+## Milestone 64 — Candidate-to-queue mapping helper (22 December 2026)
+
+- Added `candidate-queue.ts` to map candidate records into the private opportunity candidate table's exact column shape.
+- Structurally complete candidates map to `verification_pending`; failed candidates map to `quarantined` with gate reasons retained. The mapper requires a non-empty deduplication key and normalizes title, issuer, official domain, and SHA-256 fields.
+- Added three Deno tests for the pending mapping, quarantine mapping, and missing deduplication key. CI now includes the mapper test file.
+- This is a pure mapping helper only. It is not yet connected to a discovery parser or database insert worker; no automated opportunity ingestion is running.
