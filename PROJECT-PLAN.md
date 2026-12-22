@@ -397,3 +397,16 @@ Students can:
 - Confirmed lecture reads need a coordinated `file_url` + signed URL change before storage buckets can safely become private.
 - No storage privacy settings were changed in this milestone; doing so before the frontend migration would break existing media links.
 - Release gate remains: authenticated approved-role checks, UUID-prefixed object paths, pending inserts, correct error handling, signed URL reads, private buckets, and role-based mobile/desktop acceptance tests.
+
+## Milestone 28 — Lecture upload approval flow (frontend)
+
+- Reworked the lecture uploader to require a real Supabase authenticated user and a fresh profile lookup before upload.
+- The frontend now checks the database role and requires either founder role or teacher role with `teacher_public_status = 'approved'`; cached local role alone is no longer enough.
+- Upload object paths now begin with the authenticated user's UUID, matching the strict storage upload policy.
+- Added client-side PDF/video extension, MIME-type, and file-size checks (PDF up to 25 MB; video up to 200 MB).
+- Lecture metadata now writes to the actual `file_url` column and explicitly sets `publication_status = 'pending'`.
+- Database insert errors are no longer silently ignored. The app only reports successful submission after the lecture row is saved.
+- Removed the local-only object URL fallback from the server publishing path; offline or failed uploads are clearly reported as not uploaded.
+- Lecture feed sync now reads `file_url`, creates short-lived signed URLs, and requests only approved/published lecture rows. Pending teacher submissions are not added to the public feed.
+- JavaScript syntax check passed after the changes.
+- Still outstanding: bucket privacy and broad public read policy remain unchanged; signed URL expiry/refresh and orphan cleanup need end-to-end testing; validate actual bucket size limits; run separate approved-teacher, unapproved-teacher, student, founder, and anonymous tests on Android and desktop before release.
