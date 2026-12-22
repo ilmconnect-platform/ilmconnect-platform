@@ -818,3 +818,12 @@ Students can:
 - Added a stable document-hash deduplication key: the same original PDF is idempotent, while changed PDF bytes receive a different key.
 - Added tests proving the mapper preserves the registry source ID when supplied, does not invent eligibility, and produces a quarantined queue row. Added the test to CI.
 - This is a tested mapping layer only. It does not query the registry for a source ID, call candidate persistence, activate NJP, deploy an Edge Function, schedule monitoring, or publish listings. Those integrations remain gated on PDF text extraction and evidence-backed eligibility mapping.
+
+
+## Milestone 75 — Bounded NJP PDF text extraction foundation (22 December 2026)
+
+- Researched Deno-compatible PDF extraction options. Added a pinned JSR dependency, `@lino/pdf-parse@0.3.3`; its JSR package documentation explicitly lists Deno support and exposes page text plus page count.
+- Added `njp-pdf-text.ts` to extract selectable text from already bounded PDF bytes. Extraction is limited to 30 pages and 120,000 combined characters, preserves page numbers, and rejects malformed parser output, empty/scanned PDFs, and documents exceeding limits.
+- Text is retained only as untrusted evidence. This code does not infer eligibility, dates, issuer authenticity, or publication status. No field mapping, candidate persistence, source activation, deployment, or schedule is enabled.
+- Added injected-parser tests and wired them into the Deno CI workflow. The actual JSR dependency and Edge Function runtime compatibility still require CI confirmation before the helper can be relied on.
+- NJP remains inactive. No opportunity is automatically published.
