@@ -59,3 +59,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Added `njp-discovery.ts` to connect the bounded official HTML fetch helper with the listing-link and detail-evidence parsers. One invocation fetches the registered listing page, extracts same-host detail links, and checks at most ten detail pages sequentially (one network request at a time).
 - Each detail result is returned as accepted structured evidence or a rejection with reasons. A failed/unsafe detail fetch is rejected without exposing raw network errors.
 - The discovery helper deliberately does not download original PDFs, calculate hashes, call candidate ingestion, or publish listings. It is a tested evidence-discovery layer only; no live NJP fetch has been used to assert markup compatibility.
+
+
+## NJP original PDF retrieval and hashing
+- Added `njp-pdf.ts` to retrieve a PDF only from the exact registered NJP HTTPS host. It uses manual redirect handling, a 15-second abort timeout, a 10 MiB streamed byte limit, a Content-Length pre-check, strict `application/pdf` content type, and a `%PDF-` signature check.
+- Returns the source URL, bytes, byte count, and SHA-256 digest. The hash identifies the downloaded bytes; it does not prove the issuer, authenticity, eligibility, or document contents.
+- Five Deno tests cover successful hashing, redirect/status/content-type rejection, declared and streamed size limits, lookalike hosts, invalid signatures/options, and timeout abort. CI run `51117621756` completed successfully: **49 tests passed, 0 failed**, Deno type-check successful.
+- PDF retrieval/hash is a standalone helper only. It is not yet called by the NJP discovery flow or candidate ingestion. No document is currently being fetched unattended and no opportunity is verified or published.
