@@ -1,0 +1,208 @@
+/**
+ * Conservative National Jobs Portal detail-page parser.
+ *
+ * It only extracts explicit schema.org JobPosting JSON-LD and a clearly
+ * labelled, same-host PDF advertisement link. It does not guess dates,
+ * eligibility, issuer identity, or an original advertisement URL.
+ * A document must still be fetched, bounded, hashed, and manually reviewed
+ * before the result can enter the private candidate queue.
+ */
+
+export type NjpListingEvidence = {
+  opportunityType: "government_job";
+  title: string;
+  issuer: string;
+  officialDomain: "njp.gov.pk";
+  canonicalUrl: string;
+  sourceDocumentUrl: string;
+  applicationUrl: string | null;
+  publishedOn: string;
+  deadline: string;
+  eligibility: {
+    sourceDescription: string;
+    requiresManualExtraction: true;
+  };
+};
+
+export type NjpParseResult =
+  | { ok: true; evidence: NjpListingEvidence }
+  | { ok: false; reasons: string[] };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function textValue(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  const record = asRecord(value);
+  if (record && typeof record.name === "string" && record.name.trim()) {
+    return record.name.trim();
+  }
+  return null;
+}
+
+function isoDate(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const input = value.trim();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input)
+    ? input
+    : Number.isFinite(Date.parse(input))
+    ? new Date(input).toISOString().slice(0, 10)
+    : null;
+  if (!dateOnly) return null;
+  const parsed = new Date(dateOnly + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === dateOnly
+    ? dateOnly
+    : null;
+}
+
+function isJobPosting(value: unknown): value is Record<string, unknown> {
+  const record = asRecord(value);
+  if (!record) return false;
+  const type = record["@type"];
+  return type === "JobPosting" ||
+    (Array.isArray(type) && type.includes("JobPosting"));
+}
+
+function collectJobPostings(value: unknown, output: Record<string, unknown>[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectJobPostings(item, output);
+    return;
+  }
+  const record = asRecord(value);
+  if (!record) return;
+  if (isJobPosting(record)) output.push(record);
+  const graph = record["@graph"];
+  if (graph) collectJobPostings(graph, output);
+}
+
+function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
+  if (/\s|\\/.test(raw)) return null;
+  try {
+    const url = new URL(raw, baseUrl);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname.toLowerCase() !== "njp.gov.pk" ||
+      url.username ||
+      url.password ||
+      url.port
+    ) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function findAdvertisementPdf(html: string, baseUrl: URL): string | null {
+  const matches = new Set<string>();
+  const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi);
+  for (const match of anchors) {
+    const attributes = match[1] ?? "";
+    const label = (match[2] ?? "").replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+    const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const rawHref = href?.[1] ?? href?.[2] ?? href?.[3];
+    if (!rawHref || !/\.pdf(?:[?#]|$)/i.test(rawHref)) continue;
+    if (!/(advertisement|job ad|vacancy notice|download ad|original ad)/i.test(label)) continue;
+    const safe = safeSameHostUrl(rawHref, baseUrl);
+    if (safe) matches.add(safe);
+  }
+  return matches.size === 1 ? [...matches][0] : null;
+}
+
+/**
+ * Parses one NJP job-detail HTML document. Returns evidence only when the page
+ * contains one unambiguous JobPosting JSON-LD record and one clearly labelled
+ * same-host PDF advertisement link. Ambiguous or incomplete pages are rejected.
+ */
+export function parseNJPJobDetail(
+  html: string,
+  pageUrl: string,
+): NjpParseResult {
+  const reasons: string[] = [];
+  if (typeof html !== "string" || !html.trim()) {
+    return { ok: false, reasons: ["The job detail page is empty."] };
+  }
+
+  let page: URL;
+  try {
+    page = new URL(pageUrl);
+  } catch {
+    return { ok: false, reasons: ["The job detail URL is invalid."] };
+  }
+  if (
+    page.protocol !== "https:" ||
+    page.hostname.toLowerCase() !== "njp.gov.pk" ||
+    page.username || page.password || page.port
+  ) {
+    return { ok: false, reasons: ["The detail page is not on the exact approved NJP HTTPS host."] };
+  }
+
+  const postings: Record<string, unknown>[] = [];
+  const scripts = html.matchAll(
+    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi,
+  );
+  for (const script of scripts) {
+    try {
+      collectJobPostings(JSON.parse(script[1] ?? ""), postings);
+    } catch {
+      reasons.push("A JSON-LD block could not be parsed.");
+    }
+  }
+
+  if (postings.length !== 1) {
+    reasons.push(postings.length === 0
+      ? "No schema.org JobPosting record was found."
+      : "Multiple JobPosting records make this detail page ambiguous.");
+  }
+  if (reasons.length) return { ok: false, reasons };
+
+  const posting = postings[0];
+  const title = textValue(posting.title);
+  const issuer = textValue(posting.hiringOrganization);
+  const publishedOn = isoDate(posting.datePosted);
+  const deadline = isoDate(posting.validThrough);
+  const description = typeof posting.description === "string"
+    ? posting.description.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+    : "";
+  const sourceDocumentUrl = findAdvertisementPdf(html, page);
+  const applicationUrl = typeof posting.applicationUrl === "string"
+    ? safeSameHostUrl(posting.applicationUrl, page)
+    : null;
+
+  if (!title) reasons.push("The structured job title is missing.");
+  if (!issuer) reasons.push("The structured hiring organization is missing.");
+  if (!publishedOn) reasons.push("The structured publication date is missing or invalid.");
+  if (!deadline) reasons.push("The structured closing date is missing or invalid.");
+  if (publishedOn && deadline && deadline < publishedOn) {
+    reasons.push("The structured closing date is earlier than publication.");
+  }
+  if (!description) reasons.push("The structured job description is missing.");
+  if (!sourceDocumentUrl) {
+    reasons.push("Exactly one clearly labelled same-host original advertisement PDF was not found.");
+  }
+
+  if (reasons.length) return { ok: false, reasons };
+
+  return {
+    ok: true,
+    evidence: {
+      opportunityType: "government_job",
+      title: title!,
+      issuer: issuer!,
+      officialDomain: "njp.gov.pk",
+      canonicalUrl: page.toString(),
+      sourceDocumentUrl: sourceDocumentUrl!,
+      applicationUrl,
+      publishedOn: publishedOn!,
+      deadline: deadline!,
+      eligibility: {
+        sourceDescription: description,
+        requiresManualExtraction: true,
+      },
+    },
+  };
+}
