@@ -610,3 +610,11 @@ Students can:
 - Follow-up correction: normalized three source host allowlist values to the exact hostnames used in their HTTPS listing URLs (`www.fpsc.gov.pk`, `www.bpsc.gob.pk`, `www.hec.gov.pk`); scanner rejects hostname mismatches by design.
 
 - Expanded the inactive official source registry with Punjab Public Service Commission and Khyber Pakhtunkhwa Public Service Commission after checking their official commission domains and advertisement pages.
+
+### Milestone 49 — Opportunity monitor schema compatibility review (22 December 2026)
+- Compared the source-health Edge Function's database fields against the live `opportunity_sources` and `monitoring_runs` column definitions.
+- Confirmed the run-log fields used by the scaffold (`task_name`, `status`, `finished_at`, `items_discovered`, `items_verified`, `items_published`, `error_summary`, and `details`) exist in the connected database.
+- Confirmed the source registry's health fields (`last_checked_at`, `last_success_at`, `last_error`, and `updated_at`) exist.
+- Confirmed browser RLS exposes only founder SELECT on `opportunity_sources`; no browser policies are present for `monitoring_runs` or `opportunities`. The future Edge Function must use server-side credentials and must not expose them to the browser.
+- Confirmed there are no deployed Edge Functions and no `pg_cron` schedule table in this project at the time of review. The monitor remains an undeployed scaffold, not an active service.
+- Checked the PR again: open, draft, unmerged; the latest GitHub response reports it as mergeable. It remains intentionally unmerged pending end-to-end testing and release review.
