@@ -99,6 +99,7 @@
     </section>
 
     <div class="actions">
+      <a id="founderLink" class="linkbtn secondary hidden" href="founder-dashboard.html">Founder Dashboard</a>
       <a class="linkbtn secondary" href="index.html">Back to IlmConnect</a>
       <button class="secondary" id="signOut" type="button">Sign out</button>
     </div>
@@ -149,6 +150,7 @@
       }
       currentRole = profile.role || "student";
       $("accountType").value = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
+      if (currentRole === "founder") $("founderLink").classList.remove("hidden");
       $("email").value = profile.email || currentUser.email || "";
       $("fullName").value = profile.display_name || currentUser.user_metadata?.full_name || "";
       $("country").value = profile.country || "Pakistan";
