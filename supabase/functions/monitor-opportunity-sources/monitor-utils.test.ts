@@ -46,6 +46,8 @@ Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials, ports a
     " https://njp.gov.pk/jobs",
     "https://njp.gov.pk./jobs",
     "not a valid URL",
+    "https://njp.gov.pk\\@attacker.example/jobs",
+    "https://njp.gov.pk/jobs\\\\@attacker.example",
   ];
   for (const listing_url of invalid) {
     let rejected = false;
