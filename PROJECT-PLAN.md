@@ -827,3 +827,12 @@ Students can:
 - Text is retained only as untrusted evidence. This code does not infer eligibility, dates, issuer authenticity, or publication status. No field mapping, candidate persistence, source activation, deployment, or schedule is enabled.
 - Added injected-parser tests and wired them into the Deno CI workflow. The actual JSR dependency and Edge Function runtime compatibility still require CI confirmation before the helper can be relied on.
 - NJP remains inactive. No opportunity is automatically published.
+
+
+## Milestone 76 — Evidence-backed NJP eligibility line extraction (22 December 2026)
+
+- Added a conservative PDF-text mapper that recognizes only explicitly labelled, single-line eligibility criteria from a small allowlist (qualification, education, degree, discipline, age, domicile, experience, gender, nationality, quota, marks, field of study, documents, and eligibility criteria).
+- Every extracted criterion retains the exact source line and page number. Conflicting repeated values are withheld; unlabelled prose, unsupported labels, placeholders, oversized lines, and wrapped continuation lines are not used to invent values.
+- Added an optional evidence-aware NJP candidate mapping path. Candidates with at least one unambiguous named criterion can enter `verification_pending` with page evidence and an explicit manual-verification flag. Candidates with no extractable criteria remain quarantined.
+- This is not an eligibility decision: a human must compare the page-level evidence with the complete original advertisement. No OCR, date extraction, source registry lookup, candidate persistence, live discovery wiring, deployment, scheduling, or publication is enabled.
+- Added focused Deno tests and included them in CI.
