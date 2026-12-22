@@ -1,6 +1,7 @@
 import {
   constantTimeEqual,
   isSourceDue,
+  readBoundedBody,
   validateSourceUrl,
 } from "./monitor-utils.ts";
 
@@ -52,4 +53,50 @@ Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials and expl
     }
     if (!rejected) throw new Error(`Expected URL to be rejected: ${listing_url}`);
   }
+});
+
+
+Deno.test("readBoundedBody cancels a stream that exceeds the byte limit", async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(8));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  let rejected = false;
+  try {
+    await readBoundedBody(new Response(body), 4);
+  } catch (error) {
+    rejected = error instanceof Error &&
+      error.message.includes("exceeded the configured size limit");
+  }
+  if (!rejected) throw new Error("Expected oversized streamed body to be rejected.");
+  if (!cancelled) throw new Error("Expected oversized stream to be cancelled.");
+});
+
+Deno.test("readBoundedBody cancels a body when Content-Length exceeds the limit", async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  let rejected = false;
+  try {
+    await readBoundedBody(
+      new Response(body, { headers: { "content-length": "10" } }),
+      4,
+    );
+  } catch (error) {
+    rejected = error instanceof Error &&
+      error.message.includes("exceeds the configured size limit");
+  }
+  if (!rejected) throw new Error("Expected oversized Content-Length to be rejected.");
+  if (!cancelled) throw new Error("Expected Content-Length rejection to cancel the body.");
 });
