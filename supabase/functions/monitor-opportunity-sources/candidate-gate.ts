@@ -101,13 +101,57 @@ export function assessCandidateForReview(candidate: OpportunityCandidate): Candi
     reasons.push("Deadline cannot be earlier than the application opening date.");
   }
 
+  const eligibility = candidate.eligibility;
   if (
-    !candidate.eligibility ||
-    typeof candidate.eligibility !== "object" ||
-    Array.isArray(candidate.eligibility) ||
-    Object.keys(candidate.eligibility).length === 0
+    !eligibility ||
+    typeof eligibility !== "object" ||
+    Array.isArray(eligibility) ||
+    Object.keys(eligibility).length === 0
   ) {
     reasons.push("Eligibility details are missing.");
+  } else {
+    if (eligibility.requiresManualExtraction === true) {
+      reasons.push("Eligibility still requires extraction from the original advertisement.");
+    }
+
+    // Descriptive text alone is not an eligibility rule. Only explicit,
+    // named criteria can satisfy this structural gate.
+    const substantiveKeys = new Set([
+      "education",
+      "qualification",
+      "degree",
+      "discipline",
+      "age",
+      "domicile",
+      "experience",
+      "gender",
+      "nationality",
+      "quota",
+      "minimumMarks",
+      "income",
+      "academicMerit",
+      "enrollmentStatus",
+      "institution",
+      "fieldOfStudy",
+      "requiredDocuments",
+      "otherRequirements",
+      "eligibilityCriteria",
+    ]);
+    const hasSubstantiveEligibility = Object.entries(eligibility).some(([key, value]) => {
+      if (!substantiveKeys.has(key) || value === null || value === undefined) return false;
+      if (typeof value === "string") return value.trim().length > 0;
+      if (typeof value === "number") return Number.isFinite(value);
+      if (Array.isArray(value)) {
+        return value.some((item) =>
+          (typeof item === "string" && item.trim().length > 0) ||
+          (typeof item === "number" && Number.isFinite(item))
+        );
+      }
+      return false;
+    });
+    if (!hasSubstantiveEligibility) {
+      reasons.push("No explicit education, age, domicile, or other named eligibility criterion was extracted.");
+    }
   }
 
   return {
