@@ -63,3 +63,16 @@ These are code changes with a JavaScript syntax check, not end-to-end proof. The
 - `lecture-videos`: set to 50 MiB maximum; only `video/mp4`, `video/webm`, and `video/quicktime` are allowed.
 - Updated the frontend video size check to 50 MiB to match the bucket setting. This change is committed to `feature/lecture-upload-size-hardening`, not yet merged into `main`.
 - These settings do not replace end-to-end tests. Confirm the project's global upload limit, test real uploads/downloads on Android and desktop, and verify pending/rejected object access plus signed URL expiry before launch.
+
+## Student lecture library follow-up — 22 December 2026
+
+Implemented in the current feature branch:
+
+- Search approved lecture resources by title or teacher.
+- Filter by class, subject, and PDF/video type.
+- Manually refresh the approved lecture list from Supabase.
+- Open a result using the existing publication-status check and short-lived signed-media URL flow.
+
+Verification performed: fetched the updated `index.html` and `script.js` from the branch and confirmed all filter controls, filter/render functions, refresh action, and global function exports are present. The library uses the already-synced approved/published lecture cache; it does not make pending or rejected submissions visible.
+
+Limitations: `public.lectures` currently has no board or chapter metadata columns, so no board/chapter filter is exposed. End-to-end mobile/desktop testing with student, approved teacher, and founder accounts remains outstanding. The branch is not merged or deployed.
