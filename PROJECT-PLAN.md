@@ -753,3 +753,11 @@ Students can:
 - Added parser tests for valid extraction, missing original PDF, multiple postings, lookalike/HTTP hosts, and invalid dates/missing descriptions; wired the tests into Deno CI.
 - Remaining before ingestion: fetch the original PDF with strict size/time/redirect limits, compute its SHA-256, extract and validate the advertisement text, bind the detail page to the approved source registry row, and only then call the candidate gate/queue workflow.
 - NJP remains inactive; this parser is not connected to scheduled monitoring, and no opportunity is auto-published.
+
+## Milestone 68 — NJP listing-link discovery and registry alignment (22 December 2026)
+
+- Added a conservative listing-page parser that extracts only unique same-host links under the NJP jobs path. It strips script/style blocks before scanning, rejects unsafe schemes, credentials, custom ports, lookalike hosts, and unrelated paths, and does not infer issuer, dates, eligibility, or advertisement documents from link text.
+- Added tests for unique links, duplicate fragments, external/protocol-relative links, unsafe schemes, invalid page hosts, and script-embedded anchors.
+- Checked the connected Supabase registry: the National Jobs Portal row is inactive and uses the exact host `www.njp.gov.pk` with listing URL `https://www.njp.gov.pk/jobs/live`. The listing parser and detail parser are aligned to this registered host.
+- Included both NJP parser test files in the Deno CI workflow. CI result will be recorded after the latest workflow run completes.
+- The listing and detail parsers remain evidence-only helpers; they are not connected to a network fetcher or candidate persistence worker. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunities are automatically published.
