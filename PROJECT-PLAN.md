@@ -586,3 +586,14 @@ Students can:
 - Applied the migration to the connected Supabase project and added the matching migration file to `feature/lecture-upload-size-hardening`.
 - Verified the deployed function still uses an empty search path and retains authenticated-only execution. Real-account positive/negative grading tests remain outstanding.
 - This security hardening is on the feature branch and is not merged or deployed.
+
+
+### Milestone 47 — Secure official opportunity-source registry (22 December 2026)
+
+- Added `public.opportunity_sources` as a structured allowlist foundation for official Pakistani government-job and scholarship sources.
+- The registry records opportunity category, jurisdiction, official domain, listing URL, original-document requirement, activation state, check interval, and last-check/last-success/error metadata.
+- Enabled RLS and added a founder-only authenticated read policy. Browser clients receive SELECT only; writes are reserved for trusted server-side service-role workflows.
+- Added an index for active sources by category and jurisdiction.
+- Applied the migration to the connected Supabase project and committed the matching migration to `feature/lecture-upload-size-hardening`.
+- Verified RLS is enabled, one founder-read policy exists, and the table has 14 columns.
+- No sources have been activated and no monitoring schedule or Edge Function is deployed yet. The registry is a secure schema foundation, not a functioning 24/7 monitoring service.
