@@ -782,5 +782,5 @@ Students can:
 
 - Added `njp-discovery.ts` to connect the exact-host, bounded HTML fetch helper to the NJP listing-link and detail-evidence parsers.
 - Each run fetches one listing page and checks no more than ten discovered detail pages sequentially. The result preserves structured evidence or parser rejection reasons; unsafe/failed detail fetches remain rejected.
-- Added three Deno tests for the listing-to-detail path, incomplete detail evidence, and redirect rejection; included the tests in CI. GitHub Actions run `51116071153` passed the test step with **44 tests passed, 0 failed**; Deno type-check was still running at the time of this documentation update.
+- Added three Deno tests for the listing-to-detail path, incomplete detail evidence, and redirect rejection; included the tests in CI. GitHub Actions push run `51116080571` completed successfully with **44 tests passed, 0 failed** and Deno type-check successful; PR check run `51116200027` also completed successfully.
 - This helper is not wired to the active monitor, source registry, PDF retrieval/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published. The parser fixtures have not been validated against live NJP HTML.
