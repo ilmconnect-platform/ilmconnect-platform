@@ -1,0 +1,68 @@
+import { assertEquals, assertRejects } from "jsr:@std/assert";
+import {
+  extractNJPAdvertisementText,
+  NJP_PDF_MAX_PAGES,
+} from "./njp-pdf-text.ts";
+
+const bytes = new TextEncoder().encode("%PDF-1.7\nfixture");
+
+Deno.test("extracts bounded page text while preserving page numbers", async () => {
+  const result = await extractNJPAdvertisementText(bytes, async (_bytes, options) => {
+    assertEquals(options.maxPages, NJP_PDF_MAX_PAGES);
+    return { numPages: 2, text: ["  Qualification: Bachelor's degree  ", "Age limit: 30"] };
+  });
+  assertEquals(result.pageCount, 2);
+  assertEquals(result.pages, [
+    { pageNumber: 1, text: "Qualification: Bachelor's degree" },
+    { pageNumber: 2, text: "Age limit: 30" },
+  ]);
+  assertEquals(result.combinedText, "Qualification: Bachelor's degree\n\nAge limit: 30");
+});
+
+Deno.test("rejects scanned or image-only PDFs with no selectable text", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(bytes, async () => ({ numPages: 1, text: ["  "] })),
+    Error,
+    "no selectable text",
+  );
+});
+
+Deno.test("rejects documents beyond the page limit and incomplete parser output", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(bytes, async () => ({ numPages: 31, text: [] })),
+    Error,
+    "page limit",
+  );
+  await assertRejects(
+    () => extractNJPAdvertisementText(bytes, async () => ({ numPages: 2, text: ["only one"] })),
+    Error,
+    "incomplete page text",
+  );
+});
+
+Deno.test("rejects extracted text over the character limit", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(
+      bytes,
+      async () => ({ numPages: 1, text: ["123456"] }),
+      { maxChars: 5 },
+    ),
+    Error,
+    "character limit",
+  );
+});
+
+Deno.test("rejects invalid bytes and unsafe extraction limits", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(new Uint8Array([1, 2, 3])),
+    Error,
+    "missing or truncated",
+  );
+  await assertRejects(
+    () => extractNJPAdvertisementText(bytes, async () => ({ numPages: 1, text: ["ok"] }), {
+      maxPages: 0,
+    }),
+    Error,
+    "page limit must be",
+  );
+});
