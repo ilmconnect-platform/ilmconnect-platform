@@ -12,6 +12,9 @@ This function is a **source-health checker only**. It does not scrape job listin
 - Records source health and a `monitoring_runs` audit row.
 - Never writes to `public.opportunities`.
 
+- If a source error cannot be written to the registry, the run result explicitly reports that audit-write failure rather than silently treating it as recorded.
+- If a fatal error occurs after a run record is created, the function makes a best-effort attempt to mark that run failed with a bounded error summary.
+
 ## Deployment gate
 Do not deploy or schedule this function until the project owner has:
 1. Added a long random `OPPORTUNITY_MONITOR_SECRET` in Supabase Edge Function secrets.
