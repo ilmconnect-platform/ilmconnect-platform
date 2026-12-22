@@ -40,3 +40,47 @@ export function validateSourceUrl(source: SourceUrlInput): URL {
   }
   return url;
 }
+
+export async function readBoundedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<number> {
+  const lengthHeader = response.headers.get("content-length");
+  if (lengthHeader && Number(lengthHeader) > maxBytes) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // The body may already be errored or closed; the size rejection still applies.
+    }
+    throw new Error("Source response exceeds the configured size limit.");
+  }
+  if (!response.body) return 0;
+
+  const reader = response.body.getReader();
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return total;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the size-limit error if cancellation itself fails.
+        }
+        throw new Error("Source response exceeded the configured size limit.");
+      }
+    }
+  } catch (error) {
+    // If reading failed for another reason, release the upstream stream where possible.
+    try {
+      await reader.cancel(error);
+    } catch {
+      // The stream may already be errored.
+    }
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
