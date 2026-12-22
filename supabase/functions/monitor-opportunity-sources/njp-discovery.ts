@@ -1,11 +1,17 @@
 import { fetchOfficialNJPHtml } from "./njp-fetch.ts";
+import { fetchAndHashOfficialNJPPdf } from "./njp-pdf.ts";
 import { parseNjpListingLinks, type NjpListingLink } from "./njp-listing-parser.ts";
 import { parseNJPJobDetail, type NjpListingEvidence } from "./njp-parser.ts";
 
 export const NJP_MAX_DETAIL_PAGES_PER_RUN = 10;
 
+export type NjpVerifiedDocumentEvidence = NjpListingEvidence & {
+  sourceDocumentSha256: string;
+  sourceDocumentSize: number;
+};
+
 export type NjpDetailOutcome =
-  | { listing: NjpListingLink; ok: true; evidence: NjpListingEvidence }
+  | { listing: NjpListingLink; ok: true; evidence: NjpVerifiedDocumentEvidence }
   | { listing: NjpListingLink; ok: false; reasons: string[] };
 
 export type NjpDiscoveryResult = {
@@ -15,9 +21,10 @@ export type NjpDiscoveryResult = {
 };
 
 /**
- * Fetches one NJP listing page and at most ten same-host detail pages.
- * Results are source evidence only: no PDF is downloaded, no hash is computed,
- * no candidate is persisted, and nothing is verified or published.
+ * Fetches one NJP listing page, at most ten same-host detail pages, and only
+ * the original PDFs explicitly identified by an unambiguous detail parser.
+ * SHA-256 is an integrity fingerprint, not proof of issuer authenticity.
+ * This flow does not persist candidates or publish opportunities.
  */
 export async function discoverNJPDetailEvidence(
   listingPageUrl: string,
@@ -33,14 +40,29 @@ export async function discoverNJPDetailEvidence(
     try {
       const detailPage = await fetchOfficialNJPHtml(listing.canonicalUrl, fetcher);
       const parsed = parseNJPJobDetail(detailPage.html, detailPage.url);
-      outcomes.push(parsed.ok
-        ? { listing, ok: true, evidence: parsed.evidence }
-        : { listing, ok: false, reasons: parsed.reasons });
+      if (!parsed.ok) {
+        outcomes.push({ listing, ok: false, reasons: parsed.reasons });
+        continue;
+      }
+
+      const document = await fetchAndHashOfficialNJPPdf(
+        parsed.evidence.sourceDocumentUrl,
+        fetcher,
+      );
+      outcomes.push({
+        listing,
+        ok: true,
+        evidence: {
+          ...parsed.evidence,
+          sourceDocumentSha256: document.sha256,
+          sourceDocumentSize: document.size,
+        },
+      });
     } catch {
       outcomes.push({
         listing,
         ok: false,
-        reasons: ["The official detail page could not be fetched safely."],
+        reasons: ["The official detail page or original PDF could not be fetched safely."],
       });
     }
   }
