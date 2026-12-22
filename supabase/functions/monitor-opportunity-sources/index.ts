@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const sourcesResponse = await db(
-      "opportunity_sources?select=id,source_name,source_type,official_domain,listing_url,check_interval_minutes,last_checked_at&is_active=eq.true",
+      "opportunity_sources?select=id,source_name,source_type,official_domain,listing_url,check_interval_minutes,last_checked_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst",
     );
     if (!sourcesResponse.ok) throw new Error("Could not load the approved source registry.");
     const allSources = (await sourcesResponse.json()) as OpportunitySource[];
