@@ -1,0 +1,22 @@
+# Official opportunity source monitor
+
+This function is a **source-health checker only**. It does not scrape job listings, infer eligibility, verify advertisements, or publish opportunities. That is deliberate: publication must wait for source-specific parsers and a separate verification/review workflow.
+
+## Safety controls
+- Requires Supabase Edge Function JWT verification and a separate `x-monitor-secret` header.
+- Uses the server-side `SUPABASE_SERVICE_ROLE_KEY`; never place this key in browser code or Git.
+- Reads only rows explicitly marked active in `public.opportunity_sources`.
+- Requires HTTPS and an exact hostname match with `official_domain`.
+- Does not follow redirects, rejects unexpected content types, limits responses to 1.5 MB, and times out each request after 15 seconds.
+- Checks at most 10 due sources per invocation.
+- Records source health and a `monitoring_runs` audit row.
+- Never writes to `public.opportunities`.
+
+## Deployment gate
+Do not deploy or schedule this function until the project owner has:
+1. Added a long random `OPPORTUNITY_MONITOR_SECRET` in Supabase Edge Function secrets.
+2. Confirmed the built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are available to Edge Functions.
+3. Reviewed the function code and confirmed a scheduler can send the separate secret securely.
+4. Tested unauthorized requests, inactive-source behavior, timeout/redirect/oversize handling, and audit logging.
+
+Deploy with JWT verification enabled. Keep every seeded source inactive until its parser, original-advertisement extraction, issuer verification, application URL validation, eligibility/date extraction, and expiry/closure checks pass tests.
