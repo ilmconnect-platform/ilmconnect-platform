@@ -545,3 +545,14 @@ Students can:
 - Re-fetched the committed file and verified the input-freeze and recovery paths are present.
 - Database baseline checked: no student or teacher profiles and no tests, questions, attempts, or answers currently exist; only one founder profile exists. Real student/teacher/founder end-to-end testing therefore remains outstanding.
 - This is a code-level reliability improvement, not a claim of completed browser or real-account testing.
+
+
+### Milestone 43 — Login authentication hardening (22 December 2026)
+
+- Reviewed the login page and found that non-email/provider buttons could create a local role session without completing Supabase authentication, and that missing profile records could fall back to the role selected in the UI.
+- Updated login so an active Supabase email/password session is required before a local display session is saved or the user is redirected.
+- The role is now resolved from the authenticated user's database profile; a missing or unreadable profile no longer falls back to the role selected on the login screen.
+- Account sign-up flows that require email confirmation no longer create a local session before confirmation.
+- Google, phone, and Facebook buttons now clearly report that those providers are not configured instead of pretending to sign users in.
+- Re-fetched the committed login page and verified these safeguards are present. This is a code-level check only; real account login, email confirmation, and provider configuration still need browser testing.
+- Change is on `feature/lecture-upload-size-hardening` and is not merged or deployed.
