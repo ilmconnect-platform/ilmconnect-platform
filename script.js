@@ -130,33 +130,29 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function uploadMediaToSupabaseWithProgress(file, bucket, folder, onProgress) {
+async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgress) {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath = `${folder}/${Date.now()}-${safeName}`;
+  const filePath = `${userId}/${Date.now()}-${safeName}`;
   const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
   const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
-
-  let authToken = SUPABASE_PUBLISHABLE_KEY;
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) authToken = session.access_token;
-  } catch (e) {}
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token || session.user?.id !== userId) {
+    throw new Error("Your login session expired. Please sign in again.");
+  }
 
   await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", uploadUrl, true);
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
-    xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+    xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
     if (file.type) xhr.setRequestHeader("Content-Type", file.type);
-
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && evt.total > 0) {
         const pct = Math.max(1, Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
         onProgress(pct, evt.loaded, evt.total);
       }
     };
-
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(100, file.size, file.size);
@@ -170,12 +166,10 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, folder, onProgres
         reject(new Error(msg));
       }
     };
-
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(file);
   });
-
-  return supabase.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
+  return filePath;
 }
 
 async function fetchProfileRole(userId, fallbackRole) {
@@ -412,129 +406,124 @@ function stopLiveCamera() {
 }
 
 async function publishTeacherLectureEnhanced() {
-  const role = getRole();
-  if (role !== "teacher" && role !== "founder") {
-    openModalSheet("<h3>Restricted</h3><p class='meta'>Only Teacher or Founder can post.</p>");
-    return;
-  }
-
+  const status = document.getElementById("lectureUploadStatus");
   const mode = window.currentLectureMediaMode === "pdf" ? "pdf" : "video";
   const videoInputFile = document.getElementById("videoOnlyInput")?.files?.[0] || null;
   const pdfInputFile = document.getElementById("pdfOnlyInput")?.files?.[0] || null;
   const fallbackInputFile = document.getElementById("lecturePdfFile")?.files?.[0] || null;
-
   const file = mode === "pdf"
     ? (pdfInputFile || fallbackInputFile)
     : (recordedVideoFile || videoInputFile || fallbackInputFile);
 
-  const status = document.getElementById("lectureUploadStatus");
   let title = (document.getElementById("lectureTitle")?.value || "").trim();
-  if (!title && file) {
-    title = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
-  }
-
+  if (!title && file) title = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
   const cls = document.getElementById("lectureClass")?.value || "Class 11";
   const subject = (document.getElementById("lectureSubject")?.value || "physics").toLowerCase();
 
   if (!title || !file) {
-    if (status) {
-      status.textContent = mode === "pdf"
-        ? "Enter title and select a PDF file."
-        : "Enter title and select/record a video.";
-    }
+    if (status) status.textContent = mode === "pdf"
+      ? "Enter title and select a PDF file."
+      : "Enter title and select/record a video.";
+    return;
+  }
+  if (!isOnlineDataAvailable()) {
+    if (status) status.textContent = "Internet connection required. Your lecture has not been uploaded.";
     return;
   }
 
-  const isPdf = mode === "pdf" || file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
-  const bucket = isPdf ? "lecture-pdfs" : "lecture-videos";
-  const sizeText = formatFileSize(file.size);
-
-  const session = getSession();
-  const teacherName = session?.displayName || (role === "founder" ? "Sadoro (Founder)" : "Teacher");
-
-  setUploadLoader(
-    true,
-    `${mediaType === "pdf" ? "Uploading PDF" : "Uploading Video"} (${sizeText})...`,
-    1
-  );
-
-  let mediaUrl = URL.createObjectURL(file);
-  if (isOnlineDataAvailable()) {
-    try {
-      mediaUrl = await uploadMediaToSupabaseWithProgress(
-        file,
-        bucket,
-        cls.replace(/\s+/g, "_"),
-        (pct) => {
-          setUploadLoader(
-            true,
-            `${mediaType === "pdf" ? "Uploading PDF" : "Uploading Video"} (${sizeText})...`,
-            pct
-          );
-        }
-      );
-    } catch (e) {
-      setUploadLoader(true, "Local mode ready!", 100);
-      if (status) status.textContent = `Storage error (${e.message || "check policy"}) — local preview shown.`;
-    }
-  } else {
-    setUploadLoader(true, "Offline preview ready!", 100);
+  const allowedTypes = isPdf
+    ? ["application/pdf"]
+    : ["video/mp4", "video/webm", "video/quicktime"];
+  const extensionOk = isPdf
+    ? /\.pdf$/i.test(file.name)
+    : /\.(mp4|webm|mov)$/i.test(file.name);
+  const sizeLimit = isPdf ? 25 * 1024 * 1024 : 200 * 1024 * 1024;
+  if (!extensionOk || (file.type && !allowedTypes.includes(file.type))) {
+    if (status) status.textContent = isPdf
+      ? "Only valid PDF files are accepted."
+      : "Only MP4, WebM, or MOV video files are accepted.";
+    return;
+  }
+  if (file.size > sizeLimit) {
+    if (status) status.textContent = `File is too large. Maximum allowed: ${isPdf ? "25 MB" : "200 MB"}.`;
+    return;
   }
 
-  const post = {
-    id: "post_" + Date.now(),
-    title,
-    cls,
-    subject,
-    mediaType,
-    mediaUrl,
-    teacherName,
-    teacherId: session?.userId || "local",
-    likes: 0,
-    notesCount: 0,
-    createdAt: new Date().toISOString()
-  };
+  setUploadLoader(true, "Checking account approval...", 1);
+  let authUser;
+  let profile;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw new Error("Please sign in with your IlmConnect account first.");
+    authUser = user;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role, teacher_public_status, display_name")
+      .eq("id", user.id)
+      .single();
+    if (error || !data) throw new Error("Could not verify your teacher profile. Please try again.");
+    profile = data;
+    const isFounder = profile.role === "founder";
+    const isApprovedTeacher = profile.role === "teacher" && profile.teacher_public_status === "approved";
+    if (!isFounder && !isApprovedTeacher) {
+      throw new Error("Only an admin-approved teacher or founder can upload lecture content.");
+    }
+  } catch (e) {
+    setUploadLoader(false, "", 0);
+    if (status) status.textContent = e.message || "Account verification failed.";
+    return;
+  }
 
-  const posts = getJson(IC_STORAGE.lectures, []);
-  posts.unshift(post);
-  setJson(IC_STORAGE.lectures, posts);
+  const bucket = isPdf ? "lecture-pdfs" : "lecture-videos";
+  const sizeText = formatFileSize(file.size);
+  const teacherName = profile.display_name || authUser.user_metadata?.display_name ||
+    (profile.role === "founder" ? "IlmConnect Founder" : "Approved Teacher");
+  let filePath = "";
 
-  if (isOnlineDataAvailable() && mediaUrl.startsWith("http")) {
-    try {
-      await supabase.from("lectures").insert([{
+  try {
+    filePath = await uploadMediaToSupabaseWithProgress(
+      file,
+      bucket,
+      authUser.id,
+      (pct) => setUploadLoader(true, `Uploading ${mediaType.toUpperCase()} (${sizeText})...`, pct)
+    );
+
+    const { data: inserted, error: insertError } = await supabase
+      .from("lectures")
+      .insert([{
         title,
         class_level: cls,
         category: cls,
         subject,
         media_type: mediaType,
-        pdf_url: mediaUrl,
+        file_url: filePath,
         teacher_name: teacherName,
-        created_by: session?.userId || null
-      }]);
-    } catch (e) {}
+        created_by: authUser.id,
+        publication_status: "pending"
+      }])
+      .select("id")
+      .single();
+
+    if (insertError || !inserted) {
+      await supabase.storage.from(bucket).remove([filePath]);
+      throw new Error(insertError?.message || "Lecture record could not be saved.");
+    }
+
+    recordedVideoFile = null;
+    stopLiveCamera();
+    ["lectureTitle", "videoOnlyInput", "pdfOnlyInput", "lecturePdfFile"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
+  } catch (e) {
+    if (status) status.textContent = `Upload not completed: ${e.message || "Please try again."}`;
+  } finally {
+    setUploadLoader(false, "", 0);
   }
-
-  recordedVideoFile = null;
-  stopLiveCamera();
-
-  const titleEl = document.getElementById("lectureTitle");
-  const vidEl = document.getElementById("videoOnlyInput");
-  const pdfEl = document.getElementById("pdfOnlyInput");
-  const hidEl = document.getElementById("lecturePdfFile");
-  if (titleEl) titleEl.value = "";
-  if (vidEl) vidEl.value = "";
-  if (pdfEl) pdfEl.value = "";
-  if (hidEl) hidEl.value = "";
-
-  setTimeout(() => setUploadLoader(false, "", 0), 450);
-  renderHomeFeedPosts(activeSubjectFilter);
-  renderLecturesList();
-  renderTeacherProfileVideos();
-  renderProfileStats();
-  if (status) status.textContent = `${mediaType.toUpperCase()} posted to Home Feed & Profile.`;
 }
-
 function renderHomeFeedPosts(subject = "all") {
   activeSubjectFilter = subject;
   const container = document.getElementById("dynamicFeedContainer");
@@ -864,18 +853,24 @@ async function syncLecturesFromSupabase() {
   try {
     const { data, error } = await supabase.from("lectures").select("*").order("created_at", { ascending: false }).limit(50);
     if (error || !Array.isArray(data) || !data.length) return;
-    const mapped = data.map((r) => ({
-      id: r.id || "sb_" + Math.random().toString(36).slice(2),
-      title: r.title,
-      cls: r.class_level || r.category || "Class 11",
-      subject: (r.subject || "physics").toLowerCase(),
-      mediaType: r.media_type || (String(r.pdf_url || "").endsWith(".pdf") ? "pdf" : "video"),
-      mediaUrl: r.pdf_url || "",
-      teacherName: r.teacher_name || "Verified Teacher",
-      teacherId: r.created_by || "",
-      likes: 0,
-      notesCount: 0,
-      createdAt: r.created_at || new Date().toISOString()
+    const mapped = await Promise.all(data.map(async (r) => {
+      const mediaType = r.media_type || (/\.pdf$/i.test(r.file_url || "") ? "pdf" : "video");
+      const bucket = mediaType === "pdf" ? "lecture-pdfs" : "lecture-videos";
+      const filePath = r.file_url || "";
+      const { data: urlData } = await supabase.storage.from(bucket).createSignedUrl(filePath, 60 * 30);
+      return {
+        id: r.id || "sb_" + Math.random().toString(36).slice(2),
+        title: r.title,
+        cls: r.class_level || r.category || "Class 11",
+        subject: (r.subject || "physics").toLowerCase(),
+        mediaType,
+        mediaUrl: urlData?.signedUrl || "",
+        teacherName: r.teacher_name || "Verified Teacher",
+        teacherId: r.created_by || "",
+        likes: 0,
+        notesCount: 0,
+        createdAt: r.created_at || new Date().toISOString()
+      };
     }));
     setJson(IC_STORAGE.lectures, mapped);
     renderHomeFeedPosts(activeSubjectFilter);
