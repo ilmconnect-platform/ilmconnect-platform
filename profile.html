@@ -176,7 +176,7 @@
     async function loadTeacherApplication() {
       const { data, error } = await supabase
         .from("teacher_applications")
-        .select("id,status,qualifications,subjects,experience,requested_at,review_notes")
+        .select("id,status,qualifications,subjects,experience,requested_at")
         .eq("user_id", currentUser.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -191,8 +191,8 @@
         return;
       }
       const state = String(data.status || "pending").replaceAll("_", " ");
-      appStatus("Application status: " + state + (data.review_notes ? " • Review note: " + data.review_notes : ""), data.status === "approved" ? "success" : "");
-      $("teacherApplicationForm").classList.toggle("hidden", data.status !== "pending" && data.status !== "needs_information");
+      appStatus("Application status: " + state, data.status === "approved" ? "success" : "");
+      $("teacherApplicationForm").classList.toggle("hidden", data.status !== "pending");
       if (Array.isArray(data.qualifications) && data.qualifications.length) {
         const q = data.qualifications[0];
         $("applyQualification").value = typeof q === "string" ? q : (q.title || "");
