@@ -608,3 +608,5 @@ Students can:
 - Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, and SEEF official sites.
 
 - Follow-up correction: normalized three source host allowlist values to the exact hostnames used in their HTTPS listing URLs (`www.fpsc.gov.pk`, `www.bpsc.gob.pk`, `www.hec.gov.pk`); scanner rejects hostname mismatches by design.
+
+- Expanded the inactive official source registry with Punjab Public Service Commission and Khyber Pakhtunkhwa Public Service Commission after checking their official commission domains and advertisement pages.
