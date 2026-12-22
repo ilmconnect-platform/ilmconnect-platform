@@ -597,3 +597,12 @@ Students can:
 - Applied the migration to the connected Supabase project and committed the matching migration to `feature/lecture-upload-size-hardening`.
 - Verified RLS is enabled, one founder-read policy exists, and the table has 14 columns.
 - No sources have been activated and no monitoring schedule or Edge Function is deployed yet. The registry is a secure schema foundation, not a functioning 24/7 monitoring service.
+
+
+## 48. Official opportunity source registry and monitor scaffold (22 December 2026)
+- Seeded six manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, and Sindh Educational Endowment Fund.
+- All six source rows are deliberately inactive with a six-hour proposed check interval; no public opportunity listings are created from this seed.
+- Added `supabase/functions/monitor-opportunity-sources/index.ts` as a source-health-check scaffold. It requires a separate server secret, uses server-side credentials, checks exact HTTPS host allowlists, refuses redirects, caps response size, applies request timeouts, and records monitoring runs.
+- The function intentionally does not parse, verify, or publish jobs/scholarships. Source-specific parsers, original-ad verification, eligibility/date extraction, and review logic remain required.
+- The function has not been deployed and no cron schedule has been activated. No 24/7 monitoring claim is made.
+- Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, and SEEF official sites.
