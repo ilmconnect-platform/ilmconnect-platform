@@ -58,12 +58,14 @@ export async function readBoundedBody(
 
   const reader = response.body.getReader();
   let total = 0;
+  let cancellationAttempted = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) return total;
       total += value.byteLength;
       if (total > maxBytes) {
+        cancellationAttempted = true;
         try {
           await reader.cancel();
         } catch {
@@ -74,10 +76,13 @@ export async function readBoundedBody(
     }
   } catch (error) {
     // If reading failed for another reason, release the upstream stream where possible.
-    try {
-      await reader.cancel(error);
-    } catch {
-      // The stream may already be errored.
+    if (!cancellationAttempted) {
+      try {
+        cancellationAttempted = true;
+        await reader.cancel(error);
+      } catch {
+        // The stream may already be errored.
+      }
     }
     throw error;
   } finally {
