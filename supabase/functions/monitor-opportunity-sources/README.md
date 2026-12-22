@@ -53,3 +53,9 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - The helper returns the HTML bytes as UTF-8 text and source URL only; it does not parse or trust opportunity fields. It rejects redirects, non-success responses, unexpected content types, invalid/oversized Content-Length values, oversized streamed bodies, invalid UTF-8, and timed-out requests.
 - Deno tests cover success/request settings, redirects/status/content type, declared and streamed size limits, lookalike hosts, invalid options, and abort timeout. CI includes the new test file.
 - This helper is not yet wired to listing/detail parsing or candidate persistence. NJP remains inactive; no scheduled fetching, PDF retrieval, hashing, or publication is enabled.
+
+
+## NJP bounded evidence discovery
+- Added `njp-discovery.ts` to connect the bounded official HTML fetch helper with the listing-link and detail-evidence parsers. One invocation fetches the registered listing page, extracts same-host detail links, and checks at most ten detail pages sequentially (one network request at a time).
+- Each detail result is returned as accepted structured evidence or a rejection with reasons. A failed/unsafe detail fetch is rejected without exposing raw network errors.
+- The discovery helper deliberately does not download original PDFs, calculate hashes, call candidate ingestion, or publish listings. It is a tested evidence-discovery layer only; no live NJP fetch has been used to assert markup compatibility.
