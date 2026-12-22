@@ -761,3 +761,10 @@ Students can:
 - Checked the connected Supabase registry: the National Jobs Portal row is inactive and uses the exact host `www.njp.gov.pk` with listing URL `https://www.njp.gov.pk/jobs/live`. The listing parser and detail parser are aligned to this registered host.
 - Included both NJP parser test files in the Deno CI workflow. CI result will be recorded after the latest workflow run completes.
 - The listing and detail parsers remain evidence-only helpers; they are not connected to a network fetcher or candidate persistence worker. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunities are automatically published.
+
+## Milestone 68 — NJP listing discovery and exact-host alignment (22 December 2026)
+
+- Added a separate listing-page link extractor for the official `www.njp.gov.pk` live-jobs page. It returns only unique same-host `/jobs/` detail links and does not invent issuer, dates, eligibility, document, or application metadata.
+- Aligned the National Jobs Portal registry row with the official `www.njp.gov.pk` host and `https://www.njp.gov.pk/jobs/live` listing page. The migration was applied to Supabase and verified; the source remains inactive.
+- The listing-link extractor and detail-evidence parser are both covered by Deno CI. Latest PR run `51114373161` succeeded: 36 tests passed, 0 failed, and Deno type-check passed.
+- The parser chain is still not wired into scheduled discovery or candidate persistence. Original PDF retrieval, SHA-256 hashing, document text review, and source-row binding remain before ingestion. No source is active and no opportunity is auto-published.
