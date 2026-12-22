@@ -729,3 +729,10 @@ Students can:
 - Structurally complete candidates map to `verification_pending`; failed candidates map to `quarantined` with gate reasons retained. The mapper requires a non-empty deduplication key and normalizes title, issuer, official domain, and SHA-256 fields.
 - Added three Deno tests for the pending mapping, quarantine mapping, and missing deduplication key. CI now includes the mapper test file.
 - This is a pure mapping helper only. It is not yet connected to a discovery parser or database insert worker; no automated opportunity ingestion is running.
+
+## Milestone 65 — Idempotent private candidate persistence helper (22 December 2026)
+
+- Added `candidate-persistence.ts` to insert mapped candidate rows into `public.opportunity_candidates` through the Supabase REST endpoint using server-side service-role credentials.
+- The helper requires an HTTPS database URL and uses PostgREST `resolution=ignore-duplicates` on the unique deduplication key. Repeated discoveries therefore do not overwrite existing candidate review status or notes.
+- Added four tests covering successful insertion, duplicate handling, HTTPS enforcement, and sanitized database errors. CI now includes the persistence test file.
+- This helper is not yet called by a source-specific parser, and the Edge Function remains undeployed. It does not discover, verify, or publish opportunities.
