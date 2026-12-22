@@ -809,3 +809,12 @@ Students can:
 - Added tests for placeholder-only descriptions, recognized extracted criteria, and unknown eligibility keys. Passing still results only in `verification_pending`; it is not a verification or publication decision.
 - GitHub Actions push run `51118893522` completed successfully; Deno tests and type-check passed.
 - NJP's current parser deliberately emits `requiresManualExtraction: true`, so its present evidence cannot pass this gate. PDF text extraction and a reviewed field-mapping layer are still required. NJP remains inactive; no source monitor is deployed/scheduled and no listings are auto-published.
+
+
+## Milestone 74 — NJP evidence-to-candidate mapping (22 December 2026)
+
+- Added a narrow adapter from successful NJP detail/PDF evidence into the shared opportunity-candidate shape. It carries through the exact title, issuer, official URLs, dates, application URL, and PDF SHA-256 without inventing an application opening date or eligibility criteria.
+- The adapter explicitly retains `requiresManualExtraction: true`; the strengthened candidate gate therefore marks the mapped row `quarantined`, not `verification_pending`.
+- Added a stable document-hash deduplication key: the same original PDF is idempotent, while changed PDF bytes receive a different key.
+- Added tests proving the mapper preserves the registry source ID when supplied, does not invent eligibility, and produces a quarantined queue row. Added the test to CI.
+- This is a tested mapping layer only. It does not query the registry for a source ID, call candidate persistence, activate NJP, deploy an Edge Function, schedule monitoring, or publish listings. Those integrations remain gated on PDF text extraction and evidence-backed eligibility mapping.
