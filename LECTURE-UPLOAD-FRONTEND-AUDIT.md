@@ -54,3 +54,12 @@ The frontend has since been updated to address the first integration gaps:
 - Load only approved/published rows and generate short-lived signed media URLs.
 
 These are code changes with a JavaScript syntax check, not end-to-end proof. The buckets are still public, the broad public read policy remains, and signed URL expiry/refresh plus role-based acceptance tests are still release blockers.
+
+
+## Storage configuration follow-up — 22 December 2026
+
+- Rechecked the live bucket records: `lecture-pdfs` and `lecture-videos` are both private.
+- `lecture-pdfs`: 25 MiB maximum; only `application/pdf` is allowed.
+- `lecture-videos`: set to 50 MiB maximum; only `video/mp4`, `video/webm`, and `video/quicktime` are allowed.
+- Updated the frontend video size check to 50 MiB to match the bucket setting. This change is committed to `feature/lecture-upload-size-hardening`, not yet merged into `main`.
+- These settings do not replace end-to-end tests. Confirm the project's global upload limit, test real uploads/downloads on Android and desktop, and verify pending/rejected object access plus signed URL expiry before launch.
