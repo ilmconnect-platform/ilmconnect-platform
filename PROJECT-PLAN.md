@@ -192,3 +192,21 @@ Students can:
 - Progress tracking.
 - Smart lecture recommendations.
 - Board-wise and cross-board content discovery.
+
+
+## 14. Implemented Foundation (22 December 2026)
+- Supabase Auth is connected to the web app.
+- Authenticated user profiles are stored in the `profiles` table.
+- Profile fields include display name, country, preferred language, education level, favourite subject, teacher details and biography.
+- The full profile editor is available at `profile.html` and is linked from the in-app Profile section.
+- Teacher applications are stored in `teacher_applications` and remain pending until founder review.
+- Row Level Security restricts profile reads and updates to the signed-in user, and teacher application access is scoped to the applicant or founder.
+- A database guard prevents ordinary users from changing their own account role or teacher approval status.
+- Teacher applicants cannot grant themselves publishing privileges; only the founder review workflow can approve them.
+- Profile editing and teacher application submission require an authenticated account.
+
+### Next implementation checks
+- Test student signup, login, profile save and sign-out in a real browser.
+- Test teacher application submission and founder approval using separate test accounts.
+- Verify that non-founder accounts cannot approve teachers or publish restricted content.
+- Add secure teacher credential upload with private storage policies before collecting identity documents.
