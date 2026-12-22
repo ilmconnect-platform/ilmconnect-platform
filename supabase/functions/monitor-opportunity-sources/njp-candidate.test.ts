@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert";
 import { assessCandidateForReview } from "./candidate-gate.ts";
+import { extractNJPExplicitEligibility } from "./njp-eligibility.ts";
 import { buildCandidateQueueInsert } from "./candidate-queue.ts";
 import {
   mapNJPDiscoveryEvidenceToCandidate,
@@ -37,6 +38,32 @@ Deno.test("maps NJP evidence without inventing eligibility and queues it as quar
   assertEquals(row.gate_reasons.includes(
     "Eligibility still requires extraction from the original advertisement.",
   ), true);
+});
+
+Deno.test("maps page-backed extracted criteria to verification_pending, never verified", () => {
+  const extraction = extractNJPExplicitEligibility({
+    pageCount: 1,
+    pages: [{ pageNumber: 1, text: "Qualification: Bachelor degree\\nAge Limit: 18 to 28 years" }],
+    combinedText: "Qualification: Bachelor degree\\nAge Limit: 18 to 28 years",
+  });
+  const candidate = mapNJPDiscoveryEvidenceToCandidate(evidence, extraction);
+  const gate = assessCandidateForReview(candidate);
+  const row = buildCandidateQueueInsert(candidate, "registry-source-id", njpDocumentDedupeKey(evidence));
+  assertEquals(gate.acceptedForReview, true);
+  assertEquals(candidate.eligibility.requiresManualVerification, true);
+  assertEquals(candidate.eligibility.eligibilityEvidence[0].pageNumber, 1);
+  assertEquals(row.status, "verification_pending");
+});
+
+Deno.test("keeps candidates quarantined when PDF extraction has no named criteria", () => {
+  const extraction = extractNJPExplicitEligibility({
+    pageCount: 1,
+    pages: [{ pageNumber: 1, text: "Please read the complete advertisement." }],
+    combinedText: "Please read the complete advertisement.",
+  });
+  const candidate = mapNJPDiscoveryEvidenceToCandidate(evidence, extraction);
+  assertEquals(assessCandidateForReview(candidate).acceptedForReview, false);
+  assertEquals(buildCandidateQueueInsert(candidate, "registry-source-id", njpDocumentDedupeKey(evidence)).status, "quarantined");
 });
 
 Deno.test("uses original PDF hash as stable NJP deduplication identity", () => {
