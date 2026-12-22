@@ -59,6 +59,9 @@
       </div>
       <section id="studentFields">
         <h2>Student details</h2>
+        <label for="board">Educational board</label>
+        <input id="board" maxlength="100" list="boardOptions" placeholder="e.g. BISE Sukkur, BISE Hyderabad, FBISE">
+        <datalist id="boardOptions"><option value="BISE Sukkur"><option value="BISE Hyderabad"><option value="BISE Larkana"><option value="BISE Mirpurkhas"><option value="BISE Karachi"><option value="BISE Shaheed Benazirabad"><option value="FBISE"><option value="Aga Khan University Examination Board"><option value="Other"></datalist>
         <label for="education">Class / Education level</label>
         <select id="education">
           <option value="">Choose your level</option>
@@ -156,7 +159,7 @@
       currentUser = authData.user;
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("id,email,role,display_name,country,preferred_language,education_level,favourite_subject,qualification,teaching_subject,teaching_experience,about,teacher_public_status")
+        .select("id,email,role,display_name,country,preferred_language,board,education_level,favourite_subject,qualification,teaching_subject,teaching_experience,about,teacher_public_status")
         .eq("id", currentUser.id)
         .maybeSingle();
       if (error || !profile) {
@@ -175,6 +178,7 @@
       $("fullName").value = profile.display_name || currentUser.user_metadata?.full_name || "";
       $("country").value = profile.country || "Pakistan";
       $("language").value = profile.preferred_language || "Urdu";
+      $("board").value = profile.board || "";
       $("education").value = profile.education_level || "";
       $("favouriteSubject").value = profile.favourite_subject || "";
       $("qualification").value = profile.qualification || "";
@@ -299,6 +303,7 @@
         display_name: $("fullName").value.trim(),
         country: $("country").value,
         preferred_language: $("language").value,
+        board: currentRole === "teacher" || currentRole === "founder" ? null : ($("board").value.trim() || null),
         education_level: currentRole === "teacher" || currentRole === "founder" ? null : ($("education").value || null),
         favourite_subject: currentRole === "teacher" || currentRole === "founder" ? null : ($("favouriteSubject").value.trim() || null),
         qualification: currentRole === "teacher" ? ($("qualification").value.trim() || null) : null,
