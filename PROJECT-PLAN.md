@@ -264,3 +264,21 @@ Students can:
 - Enable leaked-password protection in Supabase Auth settings.
 - Review the intentional SECURITY DEFINER RPC warning and multiple-permissive-policy performance warnings. Do not weaken authorization policies to silence warnings.
 - Add teacher content publishing, video/PDF lecture workflows, student assessments, and scheduled verification of official government jobs and scholarships.
+
+
+## 18. Secure online assessment database foundation (22 December 2026)
+- Created test definitions with board, class, subject, chapter, marks, pass marks, duration, availability window, attempt limit, and publication status.
+- Added MCQ and written-question records, student attempts, and individual answers.
+- Added row-level security for approved teachers, students, and founder review access.
+- Moved MCQ answer keys into a separate private table so students cannot read correct answers through the question catalogue.
+- Added a server-side `start_test` function that checks student role, publication status, schedule, and maximum attempts before creating a timed attempt.
+- Added a server-side `submit_test_attempt` function that calculates objective marks and flags written responses for teacher review.
+- Added a server-side `grade_written_test_answer` function that checks the assigned teacher/founder and mark limits, then calculates the final total once all written answers are reviewed.
+- Restricted student table privileges so students cannot directly edit their attempt marks or result status.
+- Database migration applied successfully; schema columns and private answer-key separation were checked.
+
+### Remaining assessment work
+- Build teacher test-creation and question-entry pages.
+- Build student test-taking UI with a visible countdown and automatic submission handling.
+- Add founder moderation/approval before tests become public.
+- Run end-to-end tests with separate teacher, student, and founder accounts, including expired attempts and unauthorized access tests.
