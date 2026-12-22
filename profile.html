@@ -1,249 +1,271 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IlmConnect - User Profile</title>
-
-<style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: Arial, sans-serif;
-  background: #f1f5fb;
-  color: #203047;
-  padding: 20px;
-}
-
-.container {
-  max-width: 650px;
-  margin: 25px auto;
-  background: white;
-  padding: 25px;
-  border-radius: 16px;
-  box-shadow: 0 4px 18px #00000012;
-}
-
-.logo {
-  text-align: center;
-  color: #0757cf;
-  font-size: 28px;
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-.subtitle {
-  text-align: center;
-  color: #64748b;
-  margin-bottom: 25px;
-}
-
-h2 {
-  margin-bottom: 18px;
-  color: #123c78;
-}
-
-label {
-  display: block;
-  font-weight: bold;
-  margin: 15px 0 7px;
-}
-
-input, select, textarea {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 16px;
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 18px;
-  border: none;
-  border-radius: 9px;
-  background: #0757cf;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-#teacherFields {
-  display: none;
-}
-
-#result {
-  display: none;
-  margin-top: 25px;
-  padding: 18px;
-  background: #eaf3ff;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-
-.footer {
-  text-align: center;
-  margin-top: 25px;
-  color: #64748b;
-  font-size: 13px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage your IlmConnect student profile and teacher application.">
+  <title>My Profile | IlmConnect</title>
+  <style>
+    :root{font-family:Arial,sans-serif;color:#17324d;background:#f2f6fb}
+    *{box-sizing:border-box}
+    body{margin:0;padding:18px}
+    .wrap{max-width:680px;margin:18px auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 28px #16324d12}
+    .brand{text-align:center;color:#0876c9;font-size:25px;font-weight:800}
+    .sub{text-align:center;color:#64748b;margin:6px 0 22px}
+    h1{font-size:22px;margin:8px 0;color:#123c78}
+    h2{font-size:18px;margin:22px 0 10px;color:#123c78}
+    .muted{color:#64748b;font-size:14px;line-height:1.5}
+    label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;color:#17324d}
+    input[readonly]{background:#f1f5f9;color:#64748b}
+    button,.linkbtn{display:inline-block;border:0;border-radius:10px;padding:13px 16px;background:#0876c9;color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;margin-top:14px}
+    button:disabled{opacity:.55;cursor:wait}
+    .secondary{background:#e8f1fa;color:#17456c}
+    .status{padding:12px;border-radius:10px;background:#eff6ff;margin:14px 0;line-height:1.5;overflow-wrap:anywhere}
+    .success{background:#ecfdf5;color:#166534}.error{background:#fef2f2;color:#991b1b}
+    .hidden{display:none}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    footer{text-align:center;color:#64748b;font-size:12px;margin-top:22px}
+    @media(max-width:520px){body{padding:8px}.wrap{padding:17px;margin:8px auto}.row{grid-template-columns:1fr}}
+  </style>
 </head>
-
 <body>
+  <main class="wrap">
+    <div class="brand">📚 IlmConnect</div>
+    <p class="sub">Learn Together, Grow Together</p>
+    <h1>My Profile</h1>
+    <p class="muted">Your profile is private to your signed-in account. Your account type is controlled by the platform and cannot be changed here.</p>
+    <div id="pageStatus" class="status" role="status" aria-live="polite">Checking your secure sign-in…</div>
 
-<div class="container">
+    <form id="profileForm" class="hidden">
+      <label for="accountType">Account type</label>
+      <input id="accountType" readonly>
+      <label for="email">Email address</label>
+      <input id="email" type="email" readonly>
+      <label for="fullName">Full name</label>
+      <input id="fullName" maxlength="100" autocomplete="name" required>
+      <div class="row">
+        <div>
+          <label for="country">Country</label>
+          <select id="country"><option value="Pakistan">Pakistan</option></select>
+        </div>
+        <div>
+          <label for="language">Preferred language</label>
+          <select id="language">
+            <option value="Urdu">Urdu</option><option value="Sindhi">Sindhi</option><option value="English">English</option>
+          </select>
+        </div>
+      </div>
+      <section id="studentFields">
+        <h2>Student details</h2>
+        <label for="education">Class / Education level</label>
+        <select id="education">
+          <option value="">Choose your level</option>
+          <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+          <option>Class 9</option><option>Class 10</option><option>Class 11</option>
+          <option>Class 12</option><option>College</option><option>University</option><option>Other</option>
+        </select>
+        <label for="favouriteSubject">Favourite subject</label>
+        <input id="favouriteSubject" maxlength="100" placeholder="e.g. Biology">
+      </section>
+      <section id="teacherFields" class="hidden">
+        <h2>Teacher details</h2>
+        <label for="qualification">Qualification</label>
+        <input id="qualification" maxlength="250" placeholder="Your qualification">
+        <label for="teachingSubject">Teaching subjects</label>
+        <input id="teachingSubject" maxlength="250" placeholder="e.g. Biology, Chemistry">
+        <label for="experience">Teaching experience</label>
+        <input id="experience" maxlength="500" placeholder="Describe your experience">
+      </section>
+      <label for="about">About yourself</label>
+      <textarea id="about" rows="4" maxlength="1000" placeholder="A short introduction"></textarea>
+      <button id="saveProfile" type="submit">Save profile</button>
+    </form>
 
-<div class="logo">📚 IlmConnect</div>
-<p class="subtitle">Learn Together, Grow Together</p>
+    <section id="teacherApply" class="hidden">
+      <h2>Become a teacher</h2>
+      <p class="muted">Teacher accounts are reviewed by the IlmConnect team. Applying does not immediately grant teacher publishing permissions. Do not upload identity documents here; a secure document-submission process will be added separately.</p>
+      <div id="applicationStatus" class="status">Checking application status…</div>
+      <form id="teacherApplicationForm">
+        <label for="applyQualification">Qualification / certificates</label>
+        <input id="applyQualification" maxlength="250" required placeholder="List your qualifications">
+        <label for="applySubjects">Subjects you can teach</label>
+        <input id="applySubjects" maxlength="250" required placeholder="e.g. Biology, Chemistry">
+        <label for="applyExperience">Teaching experience</label>
+        <textarea id="applyExperience" rows="3" maxlength="1000" placeholder="Describe your teaching experience"></textarea>
+        <button id="applyTeacher" type="submit">Submit teacher application</button>
+      </form>
+    </section>
 
-<h2>Create Your Profile</h2>
+    <div class="actions">
+      <a class="linkbtn secondary" href="index.html">Back to IlmConnect</a>
+      <button class="secondary" id="signOut" type="button">Sign out</button>
+    </div>
+    <footer>Free Education for Everyone, Everywhere.<br>© IlmConnect</footer>
+  </main>
 
-<form id="profileForm">
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+    const supabase = createClient(
+      "https://kwwefexvactnrsaogvik.supabase.co",
+      "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ"
+    );
+    const $ = (id) => document.getElementById(id);
+    let currentUser = null;
+    let currentRole = "student";
+    let currentApplication = null;
 
-<label>Select Account Type</label>
-<select id="role" onchange="changeRole()">
-<option value="Student">Student</option>
-<option value="Teacher">Teacher</option>
-</select>
+    function status(message, kind = "") {
+      const el = $("pageStatus");
+      el.textContent = message;
+      el.className = "status" + (kind ? " " + kind : "");
+    }
+    function appStatus(message, kind = "") {
+      const el = $("applicationStatus");
+      el.textContent = message;
+      el.className = "status" + (kind ? " " + kind : "");
+    }
+    function splitSubjects(value) {
+      return String(value || "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 20);
+    }
 
-<label>Full Name</label>
-<input type="text" id="name" placeholder="Enter your name" required>
+    async function loadProfile() {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        status("Please sign in first. Opening the login page…", "error");
+        setTimeout(() => location.replace("login.html?switch=1"), 900);
+        return;
+      }
+      currentUser = authData.user;
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("id,email,role,display_name,country,preferred_language,education_level,favourite_subject,qualification,teaching_subject,teaching_experience,about,teacher_public_status")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+      if (error || !profile) {
+        status(error?.message || "Your profile record could not be found. Please sign out and sign in again.", "error");
+        return;
+      }
+      currentRole = profile.role || "student";
+      $("accountType").value = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
+      $("email").value = profile.email || currentUser.email || "";
+      $("fullName").value = profile.display_name || currentUser.user_metadata?.full_name || "";
+      $("country").value = profile.country || "Pakistan";
+      $("language").value = profile.preferred_language || "Urdu";
+      $("education").value = profile.education_level || "";
+      $("favouriteSubject").value = profile.favourite_subject || "";
+      $("qualification").value = profile.qualification || "";
+      $("teachingSubject").value = profile.teaching_subject || "";
+      $("experience").value = profile.teaching_experience || "";
+      $("about").value = profile.about || "";
+      $("studentFields").classList.toggle("hidden", currentRole === "teacher" || currentRole === "founder");
+      $("teacherFields").classList.toggle("hidden", currentRole !== "teacher");
+      $("profileForm").classList.remove("hidden");
+      if (currentRole === "student") {
+        $("teacherApply").classList.remove("hidden");
+        await loadTeacherApplication();
+      } else if (currentRole === "teacher") {
+        $("teacherApply").classList.remove("hidden");
+        $("teacherApplicationForm").classList.add("hidden");
+        await loadTeacherApplication();
+      }
+      status("Signed in securely. Changes are saved to your IlmConnect account.", "success");
+    }
 
-<label>Email Address</label>
-<input type="email" id="email" placeholder="Enter email address">
+    async function loadTeacherApplication() {
+      const { data, error } = await supabase
+        .from("teacher_applications")
+        .select("id,status,qualifications,subjects,experience,requested_at,review_notes")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        appStatus("Could not load your application status: " + error.message, "error");
+        return;
+      }
+      currentApplication = data;
+      if (!data) {
+        appStatus("No teacher application has been submitted yet.");
+        return;
+      }
+      const state = String(data.status || "pending").replaceAll("_", " ");
+      appStatus("Application status: " + state + (data.review_notes ? " • Review note: " + data.review_notes : ""), data.status === "approved" ? "success" : "");
+      $("teacherApplicationForm").classList.toggle("hidden", data.status !== "pending" && data.status !== "needs_information");
+      if (Array.isArray(data.qualifications) && data.qualifications.length) {
+        const q = data.qualifications[0];
+        $("applyQualification").value = typeof q === "string" ? q : (q.title || "");
+      }
+      $("applySubjects").value = Array.isArray(data.subjects) ? data.subjects.join(", ") : "";
+      $("applyExperience").value = data.experience || "";
+      if (data.status === "approved") appStatus("Your teacher application is approved. Your account has teacher access.", "success");
+    }
 
-<label>Country</label>
-<select id="country">
-<option>Pakistan</option>
-</select>
+    $("profileForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!currentUser) return;
+      const button = $("saveProfile");
+      button.disabled = true;
+      status("Saving your profile…");
+      const values = {
+        display_name: $("fullName").value.trim(),
+        country: $("country").value,
+        preferred_language: $("language").value,
+        education_level: currentRole === "teacher" || currentRole === "founder" ? null : ($("education").value || null),
+        favourite_subject: currentRole === "teacher" || currentRole === "founder" ? null : ($("favouriteSubject").value.trim() || null),
+        qualification: currentRole === "teacher" ? ($("qualification").value.trim() || null) : null,
+        teaching_subject: currentRole === "teacher" ? ($("teachingSubject").value.trim() || null) : null,
+        teaching_experience: currentRole === "teacher" ? ($("experience").value.trim() || null) : null,
+        about: $("about").value.trim() || null
+      };
+      const { error } = await supabase.from("profiles").update(values).eq("id", currentUser.id);
+      button.disabled = false;
+      if (error) status("Could not save profile: " + error.message, "error");
+      else status("Your profile has been saved successfully.", "success");
+    });
 
-<label>Preferred Language</label>
-<select id="language">
-<option>Urdu</option>
-<option>Sindhi</option>
-<option>English</option>
-</select>
+    $("teacherApplicationForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!currentUser || currentRole !== "student") return;
+      const qualification = $("applyQualification").value.trim();
+      const subjects = splitSubjects($("applySubjects").value);
+      if (!qualification || !subjects.length) {
+        appStatus("Please enter your qualification and at least one subject.", "error");
+        return;
+      }
+      const button = $("applyTeacher");
+      button.disabled = true;
+      const payload = {
+        user_id: currentUser.id,
+        qualifications: [{ title: qualification }],
+        subjects,
+        experience: $("applyExperience").value.trim() || null
+      };
+      let result;
+      if (currentApplication?.status === "pending" || currentApplication?.status === "needs_information") {
+        result = await supabase.from("teacher_applications").update(payload).eq("id", currentApplication.id);
+      } else if (!currentApplication) {
+        result = await supabase.from("teacher_applications").insert(payload);
+      } else {
+        appStatus("An application already exists with status: " + currentApplication.status + ". Please wait for the review or contact the platform team.", "error");
+        button.disabled = false;
+        return;
+      }
+      button.disabled = false;
+      if (result.error) {
+        appStatus("Application could not be submitted: " + result.error.message, "error");
+        return;
+      }
+      appStatus("Your teacher application has been submitted/updated and is awaiting review.", "success");
+      await loadTeacherApplication();
+    });
 
-<div id="studentFields">
-
-<label>Education Level</label>
-<select id="className">
-<option>Class 6</option>
-<option>Class 7</option>
-<option>Class 8</option>
-<option>Class 9</option>
-<option>Class 10</option>
-<option>Class 11</option>
-<option>Class 12</option>
-<option>University</option>
-</select>
-
-<label>Favourite Subject</label>
-<input type="text" id="subject" placeholder="e.g. Biology">
-
-</div>
-
-<div id="teacherFields">
-
-<label>Qualification</label>
-<input type="text" id="qualification" placeholder="Your qualification">
-
-<label>Teaching Subject</label>
-<input type="text" id="teachingSubject" placeholder="Your subject">
-
-<label>Teaching Experience</label>
-<input type="text" id="experience" placeholder="Your experience">
-
-</div>
-
-<label>About Yourself</label>
-<textarea id="about" rows="4" placeholder="Write about yourself"></textarea>
-
-<button type="submit">Create Profile</button>
-
-</form>
-
-<div id="result">
-<h2>Profile Preview</h2>
-<div id="profileDetails"></div>
-</div>
-
-<div class="footer">
-Free Education for Everyone, Everywhere.
-<br><br>
-© IlmConnect
-</div>
-
-</div>
-
-<script>
-function changeRole() {
-  const role = document.getElementById("role").value;
-
-  document.getElementById("studentFields").style.display =
-    role === "Student" ? "block" : "none";
-
-  document.getElementById("teacherFields").style.display =
-    role === "Teacher" ? "block" : "none";
-}
-
-document.getElementById("profileForm").addEventListener("submit",
-function(event) {
-  event.preventDefault();
-
-  const role = document.getElementById("role").value;
-  const name = document.getElementById("name").value.trim();
-
-  if (!name) {
-    alert("Please enter your name.");
-    return;
-  }
-
-  let details = `
-    <p><b>Name:</b> ${escapeHTML(name)}</p>
-    <p><b>Account:</b> ${role}</p>
-    <p><b>Language:</b> ${escapeHTML(document.getElementById("language").value)}</p>
-    <p><b>Country:</b> Pakistan</p>
-  `;
-
-  if (role === "Student") {
-    details += `
-      <p><b>Class:</b> ${escapeHTML(document.getElementById("className").value)}</p>
-      <p><b>Subject:</b> ${escapeHTML(document.getElementById("subject").value)}</p>
-    `;
-  } else {
-    details += `
-      <p><b>Qualification:</b> ${escapeHTML(document.getElementById("qualification").value)}</p>
-      <p><b>Subject:</b> ${escapeHTML(document.getElementById("teachingSubject").value)}</p>
-      <p><b>Experience:</b> ${escapeHTML(document.getElementById("experience").value)}</p>
-    `;
-  }
-
-  details += `<p><b>About:</b> ${escapeHTML(document.getElementById("about").value)}</p>`;
-
-  document.getElementById("profileDetails").innerHTML = details;
-  document.getElementById("result").style.display = "block";
-});
-
-function escapeHTML(value) {
-  return value.replace(/[&<>"']/g, function(char) {
-    return {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[char];
-  });
-}
-</script>
-
+    $("signOut").addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      location.replace("login.html?switch=1");
+    });
+    loadProfile().catch(error => status("Unexpected error: " + error.message, "error"));
+  </script>
 </body>
 </html>
