@@ -836,3 +836,15 @@ Students can:
 - Added an optional evidence-aware NJP candidate mapping path. Candidates with at least one unambiguous named criterion can enter `verification_pending` with page evidence and an explicit manual-verification flag. Candidates with no extractable criteria remain quarantined.
 - This is not an eligibility decision: a human must compare the page-level evidence with the complete original advertisement. No OCR, date extraction, source registry lookup, candidate persistence, live discovery wiring, deployment, scheduling, or publication is enabled.
 - Added focused Deno tests and included them in CI.
+
+
+## Milestone 77 — Original-PDF evidence review and private NJP intake foundation (22 December 2026)
+
+- Added `njp-eligibility-review.ts` to re-check every extracted eligibility criterion against the same page and exact source line in text re-extracted from the original PDF. The discovery-time and reviewed-document SHA-256 values must match.
+- Missing pages/lines, altered labels or values, invalid evidence, document-hash mismatches, and unresolved conflicts hold the record for correction. A successful integrity check still requires a separate human approval; it does not verify the issuer, determine an applicant's eligibility, or publish a listing.
+- Added `njp-ingestion.ts` to route one already-discovered NJP record into the private candidate queue. It validates the registry UUID and PDF signature, hashes the supplied PDF bytes, performs the evidence review, and sends failures to `quarantined`; passing evidence is only `verification_pending`.
+- Queried the live source registry read-only and confirmed the National Jobs Portal row: source ID `116936c1-91ab-44d6-8b3a-167d9127d26c`, exact host `www.njp.gov.pk`, listing URL `https://www.njp.gov.pk/jobs/live`, original-document requirement enabled, and source still inactive.
+- Verified the live candidate table has RLS enabled, no public/authenticated SELECT privilege, service_role INSERT/SELECT privilege, and currently zero candidate rows. No real NJP candidate was inserted during this step.
+- Added focused tests for original-PDF evidence review and safe queue ingestion. CI run `51125779209`: **77 unit tests passed, 0 failed**, and Deno type-check passed.
+- Added a non-blocking live NJP smoke test. The GitHub runner could not fetch the official page (network request failed before HTML was returned), so live markup compatibility is **not yet confirmed**. Do not treat this as a parser pass.
+- NJP remains inactive. The helper is not wired to the scheduled source monitor or deployed as an Edge Function; no live monitoring, scheduler, or automatic publishing is enabled.
