@@ -1,0 +1,43 @@
+# Lecture Upload Frontend Audit
+
+Date: 2026-12-22
+
+## Purpose
+
+Record the verified gap between the current lecture upload interface and the database/storage security model before making a coordinated private-storage migration. This is an audit note, not a claim that lecture publishing is production-ready.
+
+## Verified frontend findings
+
+Reviewed `script.js` and `index.html` on the default branch.
+
+1. `uploadMediaToSupabaseWithProgress` uploads an object and then returns `getPublicUrl(filePath)`. The app therefore depends on public object URLs.
+2. The upload path is built from the selected class folder and timestamped filename. It does not use the authenticated user's UUID as the first path segment.
+3. `publishTeacherLectureEnhanced` trusts the locally cached role returned by `getRole()` for its initial UI check. The database storage policy remains the authoritative upload gate, but the interface should also verify the current Supabase session and the profile's approved teacher status before starting.
+4. On upload failure, the interface falls back to a browser-local object URL, adds the item to local storage, and can display a success-like posted status. That local preview is not a server-published lecture and must not be represented as one.
+5. The database insert currently sends `pdf_url`, but the verified `public.lectures` table has `file_url` and does not have a `pdf_url` column. The insert error is swallowed, so a failed database save can go unnoticed.
+6. The insert does not explicitly set `publication_status = 'pending'`, even though the verified RLS insert policy requires pending status.
+7. `syncLecturesFromSupabase` reads `pdf_url`, rather than the actual `file_url` field, and does not explicitly filter to approved/published rows in the client. Database RLS is the real boundary, but the client mapping is inconsistent.
+8. Feed rendering uses the returned media URL directly in video/PDF links. Switching buckets to private therefore requires a coordinated signed-URL retrieval and refresh flow.
+
+## Verified backend facts
+
+- `public.lectures` columns include `file_url`, `media_type`, `publication_status`, `created_by`, `approved_by`, and `approved_at`.
+- The insert RLS policy requires the authenticated user's own `created_by`, `publication_status = 'pending'`, and a profile with role founder or teacher whose `teacher_public_status = 'approved'`.
+- Public lecture-row reads are limited by RLS to rows whose publication status is approved or published; founders and creators have additional read policies.
+- The storage buckets `lecture-pdfs` and `lecture-videos` are still public and the broad public object-read policy remains. The broad authenticated upload policy was previously removed; the stricter own-folder/approved-teacher upload policy remains.
+
+## Required implementation sequence
+
+1. Verify the real Supabase auth session and fetch `role, teacher_public_status` from the current profile before upload. Do not treat local cached role data as authorization.
+2. Enforce file allowlists and size limits before upload; reject mismatched extensions and MIME types.
+3. Upload under `<auth.uid()>/<unique-file-name>` to match the existing strict storage path policy.
+4. Store the object path in `lectures.file_url`, not a public URL.
+5. Insert a lecture row with `publication_status = 'pending'`; display a pending-review state only after checking the insert response for errors.
+6. Remove the local-preview-as-published fallback. If offline or upload fails, show a clear unsent/draft error and do not add it to the public feed.
+7. Update lecture reads to use `file_url`, rely on row RLS, and request short-lived signed URLs only after the lecture row is authorized.
+8. After the frontend is deployed and tested, set both lecture buckets private, remove broad public object-read access, and verify signed URL expiry and access denial for pending/rejected/withdrawn objects.
+9. Test with separate approved teacher, unapproved teacher, student, anonymous, and founder accounts on mobile and desktop.
+
+## Release gate
+
+Do not mark lecture/PDF publishing secure or complete until the frontend and database use the same `file_url` + pending-review contract, private buckets and object-read policies are active, signed URL handling works, and the role-based acceptance tests pass.
