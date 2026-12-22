@@ -227,3 +227,18 @@ Students can:
 - Enable leaked-password protection in Supabase Auth settings after the project owner reviews the setting.
 - Review multiple-permissive-policy performance warnings without weakening RLS.
 - Continue with private teacher credential storage, content publishing workflows, tests, and verified opportunity monitoring.
+
+
+## 16. Private teacher credential storage foundation (22 December 2026)
+- Created a dedicated private Supabase Storage bucket named `teacher-credentials`.
+- Enforced a 10 MB per-file limit and allowed only PDF, JPEG, and PNG MIME types.
+- Added authenticated owner-only upload, read, update, and delete policies scoped to the user's own UUID folder.
+- Added a separate founder-only read policy so credential files are not publicly accessible.
+- Restricted the founder review RPC so `PUBLIC` and `anon` cannot execute it; authenticated callers still pass the function's explicit founder-role check.
+- Verified the private bucket configuration and all five Storage policies directly in the database.
+
+### Remaining work
+- Build the teacher application credential upload UI and founder-side private document viewer.
+- Use authenticated Storage downloads or short-lived signed URLs; never turn this bucket public.
+- Enable Supabase leaked-password protection in the Auth dashboard.
+- Re-run security and performance checks after the upload workflow is implemented.
