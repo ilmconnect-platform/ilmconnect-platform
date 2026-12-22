@@ -736,3 +736,10 @@ Students can:
 - The helper requires an HTTPS database URL and uses PostgREST `resolution=ignore-duplicates` on the unique deduplication key. Repeated discoveries therefore do not overwrite existing candidate review status or notes.
 - Added four tests covering successful insertion, duplicate handling, HTTPS enforcement, and sanitized database errors. CI now includes the persistence test file.
 - This helper is not yet called by a source-specific parser, and the Edge Function remains undeployed. It does not discover, verify, or publish opportunities.
+
+## Milestone 66 — Candidate ingestion orchestration (22 December 2026)
+
+- Added `candidate-ingestion.ts` to connect the structural review gate, queue-row mapper, and private Supabase persistence helper in one dependency-injected workflow.
+- Structurally complete candidates are stored as `verification_pending`; candidates failing the gate are still stored as `quarantined` with their gate reasons retained. Duplicate discoveries are reported without overwriting existing review state.
+- Added three orchestration tests for review-pending insertion, quarantine insertion, and duplicate handling; included the new test file in the Deno CI workflow.
+- This is still a reusable ingestion layer, not a source parser or active discovery service. No official source has been activated, no Edge Function has been deployed or scheduled, and no opportunity is automatically published.
