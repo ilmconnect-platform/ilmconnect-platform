@@ -25,7 +25,7 @@ Deno.test("extracts only unique same-host NJP job detail links", () => {
 
 Deno.test("rejects listing pages outside the exact official HTTPS host", () => {
   assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "http://www.njp.gov.pk/jobs/live"));
-  assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "https://www.njp.gov.pk/jobs/live"));
+  assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "https://njp.gov.pk/jobs/live"));
   assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "https://www.njp.gov.pk.evil.example/jobs/live"));
 });
 
