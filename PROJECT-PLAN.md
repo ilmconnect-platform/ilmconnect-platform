@@ -321,3 +321,18 @@ Students can:
 - Add a teacher results page for reviewing written answers and providing feedback.
 - Test the complete flow using separate approved-teacher, student, and founder accounts, including unauthorized access and concurrent attempt-limit tests.
 - Perform mobile-browser checks for question entry and founder moderation before public launch.
+
+
+## 21. Student test catalogue and timed test-taking (22 December 2026)
+- Added `student-tests.html`, a student-only catalogue of published tests with board, class and subject filters.
+- Added `take-test.html`, which starts attempts through the server-side `start_test` RPC and displays the timed question interface.
+- Added per-question autosave, local offline draft retention, reconnect resubmission, and visibility/focus checks so an expired attempt is submitted when the student returns online.
+- Question randomization is deterministic per attempt, so a refreshed page keeps the same question order without exposing the private MCQ answer key.
+- Added a student test link to the profile page and cached both student pages in service worker version 7.
+- Hardened `submit_test_attempt`: server time is authoritative, late reconnect submissions are recorded no later than the attempt's expiry time, and the RPC reports whether the request arrived late. The answer-write RLS rules already stop answer changes after expiry.
+
+### Remaining assessment work
+- Build the teacher results/review page and connect written-answer feedback.
+- Test autosave, offline/reconnect, timer expiry, random order, maximum attempts, and result visibility in separate real student/teacher/founder accounts.
+- Check all pages on a mobile browser and run a complete security review before public launch.
+- A browser timer cannot execute while a device is fully offline or its browser is closed; when the student reconnects, the server-side expiry check completes the submission. A scheduled server cleanup can be added later if reporting needs attempts to be finalized without the student returning.
