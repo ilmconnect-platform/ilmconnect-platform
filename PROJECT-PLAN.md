@@ -625,3 +625,12 @@ Students can:
 - Corrected the failure path so a failed database update of a source's `last_error` is reflected in the run result instead of being silently ignored.
 - Confirmed the monitor still performs health checks only and never inserts or updates opportunity listings.
 - Re-fetched the updated function and project plan from the feature branch. No Edge Function deployment or schedule was created; inactive source records remain inactive.
+
+
+### Milestone 51 — Opportunity subsystem access and constraints review (22 December 2026)
+- Rechecked RLS and browser grants for `opportunity_sources`, `monitoring_runs`, `opportunities`, `founder_notifications`, and `platform_settings`.
+- Confirmed RLS is enabled on all five tables. The source registry grants authenticated SELECT only under its founder-only policy; it has no browser write grants.
+- Confirmed the other four tables have no policies and no anon/authenticated table grants, so they remain fail-closed to browser roles.
+- Inspected database constraints for source types/check intervals, monitoring status/counters, and opportunity category/status/confidence/deadline ordering.
+- Confirmed the source registry has eight records (six government-job sources and two scholarship sources), all inactive with a six-hour interval.
+- No database permissions or source activation were changed. This review does not make the monitor operational; deployment, secure scheduling, parsers, verification, quarantine/review, and end-to-end tests remain outstanding.
