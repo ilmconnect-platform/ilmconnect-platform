@@ -51,7 +51,8 @@ Deno.test("maps page-backed extracted criteria to verification_pending, never ve
   const row = buildCandidateQueueInsert(candidate, "registry-source-id", njpDocumentDedupeKey(evidence));
   assertEquals(gate.acceptedForReview, true);
   assertEquals(candidate.eligibility.requiresManualVerification, true);
-  assertEquals(candidate.eligibility.eligibilityEvidence[0].pageNumber, 1);
+  const eligibilityEvidence = candidate.eligibility.eligibilityEvidence as Array<{ pageNumber: number }>;
+  assertEquals(eligibilityEvidence[0].pageNumber, 1);
   assertEquals(row.status, "verification_pending");
 });
 
