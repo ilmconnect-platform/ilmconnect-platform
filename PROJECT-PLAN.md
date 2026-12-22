@@ -501,3 +501,12 @@ Students can:
 - Applied the migration to the connected Supabase project and verified that the number of public-schema foreign keys without a covering index is now zero.
 - The advisor may still report unrelated multiple-permissive-policy or unused-index notices; those require query-pattern and access-matrix review rather than blind policy changes or index removal.
 - The feature remains on feature/lecture-upload-size-hardening; it is not merged or deployed.
+
+
+## Milestone 38 — Server-side student test eligibility enforcement (22 December 2026)
+
+- Updated the live `start_test` RPC so a student must have a non-empty educational board and class in their profile.
+- The RPC now compares the student's board and `education_level` with the test board and `class_level` on the server, using case-insensitive and whitespace-trimmed comparisons. A mismatch is rejected even if the student manually changes catalogue filters or calls the RPC directly.
+- Preserved the student profile row lock and maximum-attempt check. Hardened the function with an empty search path and fully qualified public-schema table references.
+- Verified the deployed function contains both eligibility checks, has an empty search path, and remains executable by authenticated users and postgres only.
+- No student profiles currently exist in the live project, so real-account positive and negative end-to-end tests are still required before release.
