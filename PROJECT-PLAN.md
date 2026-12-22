@@ -600,7 +600,7 @@ Students can:
 
 
 ## 48. Official opportunity source registry and monitor scaffold (22 December 2026)
-- Seeded six manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, and Sindh Educational Endowment Fund.
+- Seeded eight manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, and Sindh Educational Endowment Fund.
 - All six source rows are deliberately inactive with a six-hour proposed check interval; no public opportunity listings are created from this seed.
 - Added `supabase/functions/monitor-opportunity-sources/index.ts` as a source-health-check scaffold. It requires a separate server secret, uses server-side credentials, checks exact HTTPS host allowlists, refuses redirects, caps response size, applies request timeouts, and records monitoring runs.
 - The function intentionally does not parse, verify, or publish jobs/scholarships. Source-specific parsers, original-ad verification, eligibility/date extraction, and review logic remain required.
