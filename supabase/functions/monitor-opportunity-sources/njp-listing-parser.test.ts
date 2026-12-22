@@ -1,0 +1,43 @@
+import { assertEquals, assertThrows } from "jsr:@std/assert";
+import { parseNjpListingLinks } from "./njp-listing-parser.ts";
+
+Deno.test("extracts only unique same-host NJP job detail links", () => {
+  const html = `
+    <a href="/jobs/live">Live Jobs</a>
+    <a class="job-card" href="/jobs/detail/123">
+      <span>Assistant Director</span> <strong>(Operations)</strong>
+    </a>
+    <a href='https://www.njp.gov.pk/jobs/detail/123#overview'>Duplicate detail</a>
+    <a href="https://example.com/jobs/detail/evil">External link</a>
+    <a href="//evil.example/jobs/detail/evil">Protocol-relative external link</a>
+    <a href="/scholarships/detail/1">Wrong section</a>
+    <a href="/jobs/detail/456?ref=home">Junior Analyst &amp; Research</a>
+    <script><a href="/jobs/detail/script">not visible</a></script>
+  `;
+
+  const results = parseNjpListingLinks(html, "https://www.njp.gov.pk/jobs/live");
+  assertEquals(results.length, 2);
+  assertEquals(results[0].title, "Assistant Director (Operations)");
+  assertEquals(results[0].canonicalUrl, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(results[1].title, "Junior Analyst & Research");
+  assertEquals(results[1].canonicalUrl, "https://www.njp.gov.pk/jobs/detail/456?ref=home");
+});
+
+Deno.test("rejects listing pages outside the exact official HTTPS host", () => {
+  assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "http://www.njp.gov.pk/jobs/live"));
+  assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "https://njp.gov.pk/jobs/live"));
+  assertThrows(() => parseNjpListingLinks("<a href='/jobs/detail/1'>Job</a>", "https://www.njp.gov.pk.evil.example/jobs/live"));
+});
+
+Deno.test("rejects unsafe or malformed candidate links and does not invent candidate metadata", () => {
+  const html = `
+    <a href="javascript:alert(1)">Bad scheme</a>
+    <a href="https://user:pass@www.njp.gov.pk/jobs/detail/1">Credentials</a>
+    <a href="https://www.njp.gov.pk:8443/jobs/detail/2">Custom port</a>
+    <a href="/jobs/detail/3"> </a>
+    <a href="/jobs/detail/4">Valid job title</a>
+  `;
+  const results = parseNjpListingLinks(html, "https://www.njp.gov.pk/jobs/live");
+  assertEquals(results.length, 1);
+  assertEquals(Object.keys(results[0]).sort(), ["canonicalUrl", "listingPageUrl", "title"]);
+});
