@@ -776,3 +776,11 @@ Students can:
 - Enforces a 15-second abort timeout and a 1.5 MiB streamed response cap (with Content-Length pre-check); decodes UTF-8 strictly and returns source HTML only, without interpreting job metadata.
 - Added five Deno tests covering safe request settings, redirects/status/content type, declared and streamed oversize responses, exact-host rejection, invalid options, and timeout abort. Added the test to the CI command.
 - The fetch helper is not yet wired to NJP listing/detail parsers, original-PDF download/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published.
+
+
+## Milestone 70 — NJP listing-to-detail evidence discovery (22 December 2026)
+
+- Added `njp-discovery.ts` to connect the exact-host, bounded HTML fetch helper to the NJP listing-link and detail-evidence parsers.
+- Each run fetches one listing page and checks no more than ten discovered detail pages sequentially. The result preserves structured evidence or parser rejection reasons; unsafe/failed detail fetches remain rejected.
+- Added three Deno tests for the listing-to-detail path, incomplete detail evidence, and redirect rejection; included the tests in CI. GitHub Actions run `51116071153` passed the test step with **44 tests passed, 0 failed**; Deno type-check was still running at the time of this documentation update.
+- This helper is not wired to the active monitor, source registry, PDF retrieval/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published. The parser fixtures have not been validated against live NJP HTML.
