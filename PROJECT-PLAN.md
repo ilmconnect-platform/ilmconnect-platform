@@ -450,3 +450,14 @@ Students can:
 - Both lecture buckets remain public, so public URL downloads bypass RLS. Private bucket configuration and actual Android/browser download tests remain release blockers. MIME and size restrictions at bucket level are also still unset.
 - Supabase migrations applied: `scope_lecture_storage_object_reads`, `split_lecture_storage_founder_read_policy`.
 - GitHub documentation commit: 7f73a3432351858c8f4efa456309e02b7e637369.
+
+
+## Milestone 33 — Lecture storage limits aligned with frontend (22 December 2026)
+
+- Rechecked live Supabase Storage configuration: both `lecture-pdfs` and `lecture-videos` are private.
+- Confirmed the PDF bucket is limited to 25 MiB and accepts only `application/pdf`.
+- Set the video bucket limit to 50 MiB and confirmed its allowlist is MP4, WebM, and QuickTime video MIME types.
+- Updated the lecture uploader's client-side video limit from 200 MiB to 50 MiB so it matches the server-enforced bucket limit; PDF remains 25 MiB.
+- Change committed on branch `feature/lecture-upload-size-hardening`; it has not been merged into `main` or deployed.
+- Remaining release checks: verify the Supabase project's global upload limit, run real mobile uploads and playback with approved-teacher/student/founder accounts, and test private-object denial for pending/rejected lectures and signed URL expiry.
+- This is a configuration and frontend-limit alignment step, not a claim that the complete lecture publishing workflow is production-ready.
