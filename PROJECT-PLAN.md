@@ -210,3 +210,20 @@ Students can:
 - Test teacher application submission and founder approval using separate test accounts.
 - Verify that non-founder accounts cannot approve teachers or publish restricted content.
 - Add secure teacher credential upload with private storage policies before collecting identity documents.
+
+
+## 15. Founder teacher-review console (22 December 2026)
+- Replaced the previous diagnostic-only founder page with a real authenticated founder console.
+- The page checks the current Supabase session and reads the signed-in user's own profile role before showing any application data.
+- Only the database founder role is allowed to load teacher applications; the database RLS policy and founder-only review RPC remain the actual authorization boundary.
+- The console lists teacher application ID, applicant account ID, qualifications, subjects, experience, submitted date and current status.
+- Founder decisions are submitted through `founder_review_teacher_application`, with a required review note and a confirmation prompt.
+- Added founder-dashboard navigation to the profile page only when the signed-in profile role is founder.
+- Applicant-facing profile page does not expose internal founder review notes.
+
+### Remaining validation and security work
+- Perform an end-to-end browser test using a real founder account and separate student test account.
+- Confirm that the founder role is assigned only to the intended owner account; do not grant founder access from client-side code.
+- Enable leaked-password protection in Supabase Auth settings after the project owner reviews the setting.
+- Review multiple-permissive-policy performance warnings without weakening RLS.
+- Continue with private teacher credential storage, content publishing workflows, tests, and verified opportunity monitoring.
