@@ -365,3 +365,11 @@ Students can:
 - Verify the teacher can only see their own tests and student responses, students cannot see answer keys or another student's answers, and no one can bypass expiry or attempt limits.
 - Confirm push/offline edge cases and inspect live deployment after GitHub Pages/hosting is configured.
 - Security warnings remain: leaked-password protection is disabled in Supabase Auth and six intentionally exposed SECURITY DEFINER RPCs are flagged for manual review. These warnings have not been declared resolved.
+
+
+## 24. Student board and class matching (22 December 2026)
+- Added a `board` field to student profiles while reusing the existing `education_level` field for class/level.
+- Updated the profile page so students can save their examination board, with common Pakistan board suggestions and free-text support for other boards.
+- Updated the student test catalogue to preselect the student's saved board and class; students can still change the filters to browse other available tests.
+- Added authenticated column-level SELECT/UPDATE grants for the new profile board field; existing row-level profile policies continue to control which profile can be changed.
+- Refreshed the service-worker cache to version 10.
