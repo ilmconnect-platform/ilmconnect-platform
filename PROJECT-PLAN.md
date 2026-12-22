@@ -792,3 +792,11 @@ Students can:
 - Computes SHA-256 over the exact downloaded bytes and returns the digest with byte count and source URL. This is an integrity fingerprint only; it is not an authenticity or issuer verification result.
 - Added five Deno tests and included them in CI. Run `51117621756` completed successfully with **49 tests passed, 0 failed** and Deno type-check successful.
 - The PDF helper is not yet wired into NJP discovery or candidate persistence. NJP remains inactive; no Edge Function/schedule is deployed, no unattended PDF retrieval is active, and no listing is auto-published.
+
+
+## Milestone 72 — NJP discovery now binds original PDF integrity evidence (22 December 2026)
+
+- Integrated `fetchAndHashOfficialNJPPdf` into `njp-discovery.ts`: after an unambiguous detail parse, the helper fetches the exact same-host original advertisement PDF and attaches SHA-256 and byte count to the evidence result.
+- A listing/detail result is rejected if its original PDF cannot pass exact-host HTTPS, no-redirect, PDF MIME/signature, timeout, and bounded-size checks. Requests remain sequential and the run remains capped at ten detail pages.
+- Updated discovery tests for successful hash attachment, incomplete detail rejection without PDF fetch, and unsafe PDF retrieval rejection. CI run `51117831880` passed with **50 tests passed, 0 failed** and Deno type-check successful.
+- This is still evidence collection only. No eligibility extraction from PDF, candidate gate/persistence integration, scheduled monitor, deployed Edge Function, source activation, or automatic publication is enabled. NJP remains inactive.
