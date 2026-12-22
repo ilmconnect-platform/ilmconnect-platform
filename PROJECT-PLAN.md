@@ -565,3 +565,13 @@ Students can:
 - Bumped the service-worker cache version and added the new icon to its precache list so clients can receive the updated asset after a new service-worker install.
 - Re-fetched all three assets and parsed the manifest successfully. This does not yet prove installability on every Android browser; verify through a real-device install test after deployment.
 - Changes remain on the feature branch and are not merged or deployed.
+
+
+### Milestone 45 — Refresh current security baseline (22 December 2026)
+
+- Rechecked the live lecture bucket records and confirmed both buckets are private with the expected 25 MiB PDF and 50 MiB video limits and MIME allowlists.
+- Rechecked current lecture storage SELECT policies; the earlier broad public read policy is absent. Real HTTP/browser access-denial tests remain outstanding.
+- Rechecked profile column privileges: authenticated users cannot update the privileged `role` or `teacher_public_status` columns, although they can update their own permitted profile fields.
+- Inspected the auth-user creation trigger: new profiles are created as students; teacher requests create pending applications and do not grant teacher role or approval.
+- Updated `SUPABASE-SECURITY-REVIEW.md` to distinguish earlier findings from the currently verified state.
+- Remaining: enable leaked-password protection in the Supabase Auth dashboard, rerun Security Advisor, and complete real-account role-based negative tests. No warning-free or production-ready claim is made.
