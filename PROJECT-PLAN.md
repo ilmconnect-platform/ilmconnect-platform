@@ -575,3 +575,14 @@ Students can:
 - Inspected the auth-user creation trigger: new profiles are created as students; teacher requests create pending applications and do not grant teacher role or approval.
 - Updated `SUPABASE-SECURITY-REVIEW.md` to distinguish earlier findings from the currently verified state.
 - Remaining: enable leaked-password protection in the Supabase Auth dashboard, rerun Security Advisor, and complete real-account role-based negative tests. No warning-free or production-ready claim is made.
+
+
+### Milestone 46 — Active teacher authorization for written grading (22 December 2026)
+
+- Re-reviewed the live written-answer grading RPC after the security advisor reported authenticated access to SECURITY DEFINER functions.
+- Found that the previous authorization accepted the assigned teacher based on test ownership even if that account's teacher approval status had later been removed or suspended.
+- Updated `grade_written_test_answer` to require either the founder role or the assigned teacher with both `role = teacher` and `teacher_public_status = approved` at grading time.
+- Preserved answer ownership checks, written-question-only grading, per-question mark limits, review audit entries, and final-result calculation.
+- Applied the migration to the connected Supabase project and added the matching migration file to `feature/lecture-upload-size-hardening`.
+- Verified the deployed function still uses an empty search path and retains authenticated-only execution. Real-account positive/negative grading tests remain outstanding.
+- This security hardening is on the feature branch and is not merged or deployed.
