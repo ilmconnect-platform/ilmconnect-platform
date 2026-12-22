@@ -12,7 +12,7 @@ export type NjpListingEvidence = {
   opportunityType: "government_job";
   title: string;
   issuer: string;
-  officialDomain: "njp.gov.pk";
+  officialDomain: "www.njp.gov.pk";
   canonicalUrl: string;
   sourceDocumentUrl: string;
   applicationUrl: string | null;
@@ -85,7 +85,7 @@ function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
     const url = new URL(raw, baseUrl);
     if (
       url.protocol !== "https:" ||
-      url.hostname.toLowerCase() !== "njp.gov.pk" ||
+      url.hostname.toLowerCase() !== "www.njp.gov.pk" ||
       url.username ||
       url.password ||
       url.port
@@ -146,7 +146,7 @@ export function parseNJPJobDetail(
   }
   if (
     page.protocol !== "https:" ||
-    page.hostname.toLowerCase() !== "njp.gov.pk" ||
+    page.hostname.toLowerCase() !== "www.njp.gov.pk" ||
     page.username || page.password || page.port
   ) {
     return { ok: false, reasons: ["The detail page is not on the exact approved NJP HTTPS host."] };
@@ -204,7 +204,7 @@ export function parseNJPJobDetail(
       opportunityType: "government_job",
       title: title!,
       issuer: issuer!,
-      officialDomain: "njp.gov.pk",
+      officialDomain: "www.njp.gov.pk",
       canonicalUrl: page.toString(),
       sourceDocumentUrl: sourceDocumentUrl!,
       applicationUrl,
