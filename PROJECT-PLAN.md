@@ -556,3 +556,12 @@ Students can:
 - Google, phone, and Facebook buttons now clearly report that those providers are not configured instead of pretending to sign users in.
 - Re-fetched the committed login page and verified these safeguards are present. This is a code-level check only; real account login, email confirmation, and provider configuration still need browser testing.
 - Change is on `feature/lecture-upload-size-hardening` and is not merged or deployed.
+
+
+### Milestone 44 — PWA app icon and cache correction (22 December 2026)
+
+- Found that the web app manifest referenced two PNG icon files that were not present in the repository, and the existing wide wordmark was not suitable as the primary square app icon.
+- Added a square IlmConnect SVG app icon, updated the manifest to use the existing square icon asset, and removed references to missing PNG files.
+- Bumped the service-worker cache version and added the new icon to its precache list so clients can receive the updated asset after a new service-worker install.
+- Re-fetched all three assets and parsed the manifest successfully. This does not yet prove installability on every Android browser; verify through a real-device install test after deployment.
+- Changes remain on the feature branch and are not merged or deployed.
