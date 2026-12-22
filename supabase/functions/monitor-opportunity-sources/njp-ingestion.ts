@@ -13,6 +13,7 @@ import {
   extractNJPAdvertisementText,
   type ExtractedNjpPdfText,
 } from "./njp-pdf-text.ts";
+import { extractNJPExplicitEligibility } from "./njp-eligibility.ts";
 import {
   reviewNJPEligibilityEvidenceAgainstOriginalPdf,
   type NjpEligibilityReviewCheck,
@@ -43,10 +44,10 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 /**
  * Processes one already-discovered NJP advertisement into the private queue.
- * It binds the extraction to the exact PDF bytes using SHA-256, checks every
- * extracted eligibility line against its original page, and sends any failed
- * extraction/hash/evidence check to quarantine. A passing candidate is only
- * verification_pending and still requires an independent human review.
+ * It binds extraction to the exact PDF bytes using SHA-256 and checks every
+ * extracted eligibility line against its original page. Failed extraction,
+ * hash, or evidence checks are quarantined. A passing candidate is only
+ * verification_pending and still requires independent human review.
  */
 export async function ingestNJPDocumentIntoPrivateQueue(
   evidence: NjpVerifiedDocumentEvidence,
@@ -64,26 +65,32 @@ export async function ingestNJPDocumentIntoPrivateQueue(
   if (!(originalPdfBytes instanceof Uint8Array) || originalPdfBytes.byteLength < 5) {
     throw new Error("The original NJP PDF bytes are missing or truncated.");
   }
+  if (new TextDecoder().decode(originalPdfBytes.subarray(0, 5)) !== "%PDF-") {
+    throw new Error("The supplied NJP document is not a PDF.");
+  }
 
   const reviewedDocumentSha256 = await sha256Hex(originalPdfBytes);
   let extraction: ExtractedNjpPdfText | null = null;
-  let evidenceReview: NjpEligibilityReviewCheck | null = null;
-  let extractionSucceeded = false;
-
   try {
     const extractor = dependencies.extractor ?? ((bytes: Uint8Array) => extractNJPAdvertisementText(bytes));
     extraction = await extractor(originalPdfBytes);
-    extractionSucceeded = true;
-    const extracted = await import("./njp-eligibility.ts");
-    const eligibility = extracted.extractNJPExplicitEligibility(extraction);
+  } catch {
+    // Preserve the candidate for manual review, but never treat failed text
+    // extraction as eligibility evidence.
+  }
+
+  let evidenceReview: NjpEligibilityReviewCheck | null = null;
+  let candidate: OpportunityCandidate;
+
+  if (extraction) {
+    const eligibility = extractNJPExplicitEligibility(extraction);
     evidenceReview = reviewNJPEligibilityEvidenceAgainstOriginalPdf(
       eligibility,
       extraction,
       evidence.sourceDocumentSha256,
       reviewedDocumentSha256,
     );
-
-    const candidate = mapNJPDiscoveryEvidenceToCandidate(evidence, eligibility);
+    candidate = mapNJPDiscoveryEvidenceToCandidate(evidence, eligibility);
     candidate.eligibility = {
       ...candidate.eligibility,
       evidenceReview,
@@ -91,17 +98,8 @@ export async function ingestNJPDocumentIntoPrivateQueue(
       requiresManualVerification: true,
       ...(evidenceReview.evidenceIntegrityPassed ? {} : { requiresManualExtraction: true }),
     };
-    const ingestion = await ingestCandidateIntoPrivateQueue(
-      candidate,
-      sourceId,
-      njpDocumentDedupeKey(evidence),
-      config,
-      dependencies.fetcher,
-    );
-    return { ingestion, evidenceReview, reviewedDocumentSha256, extractionSucceeded };
-  } catch (error) {
-    if (extractionSucceeded) throw error;
-    const candidate: OpportunityCandidate = mapNJPDiscoveryEvidenceToCandidate(evidence);
+  } else {
+    candidate = mapNJPDiscoveryEvidenceToCandidate(evidence);
     candidate.eligibility = {
       ...candidate.eligibility,
       evidenceReview: {
@@ -112,13 +110,19 @@ export async function ingestNJPDocumentIntoPrivateQueue(
       reviewedDocumentSha256,
       requiresManualExtraction: true,
     };
-    const ingestion = await ingestCandidateIntoPrivateQueue(
-      candidate,
-      sourceId,
-      njpDocumentDedupeKey(evidence),
-      config,
-      dependencies.fetcher,
-    );
-    return { ingestion, evidenceReview: null, reviewedDocumentSha256, extractionSucceeded: false };
   }
+
+  const ingestion = await ingestCandidateIntoPrivateQueue(
+    candidate,
+    sourceId,
+    njpDocumentDedupeKey(evidence),
+    config,
+    dependencies.fetcher,
+  );
+  return {
+    ingestion,
+    evidenceReview,
+    reviewedDocumentSha256,
+    extractionSucceeded: extraction !== null,
+  };
 }
