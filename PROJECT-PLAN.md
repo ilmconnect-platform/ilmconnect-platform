@@ -373,3 +373,10 @@ Students can:
 - Updated the student test catalogue to preselect the student's saved board and class; students can still change the filters to browse other available tests.
 - Added authenticated column-level SELECT/UPDATE grants for the new profile board field; existing row-level profile policies continue to control which profile can be changed.
 - Refreshed the service-worker cache to version 10.
+
+## 25. Lecture-media upload permission hardening (22 December 2026)
+- Reviewed the live Storage policies for the lecture video and PDF buckets before starting the content-upload workflow.
+- Found an older broad authenticated upload policy that allowed any signed-in account to upload lecture media, even though a stricter policy already limited uploads to the user's own folder and approved teachers/founder.
+- Removed the broad `upload_media` policy and verified it is no longer present; the approved-teacher/founder upload policy remains.
+- Important remaining issue: both lecture media buckets are currently configured as public and a public read policy exists. Before collecting real student or teacher files, review and redesign media visibility so unpublished/pending content is not publicly accessible. Do not treat the content workflow as production-ready yet.
+- End-to-end upload, approval, and student viewing still require separate real teacher/student/founder accounts and mobile-browser testing.
