@@ -800,3 +800,12 @@ Students can:
 - A listing/detail result is rejected if its original PDF cannot pass exact-host HTTPS, no-redirect, PDF MIME/signature, timeout, and bounded-size checks. Requests remain sequential and the run remains capped at ten detail pages.
 - Updated discovery tests for successful hash attachment, incomplete detail rejection without PDF fetch, and unsafe PDF retrieval rejection. CI run `51117831880` passed with **50 tests passed, 0 failed** and Deno type-check successful.
 - This is still evidence collection only. No eligibility extraction from PDF, candidate gate/persistence integration, scheduled monitor, deployed Edge Function, source activation, or automatic publication is enabled. NJP remains inactive.
+
+
+## Milestone 73 — Explicit eligibility extraction gate (22 December 2026)
+
+- Strengthened `assessCandidateForReview()` so descriptive source text and placeholder objects cannot satisfy the eligibility requirement.
+- Candidates marked `requiresManualExtraction: true` are rejected from the structurally complete-for-review path. At least one non-empty, recognized named criterion (such as education, qualification, age, domicile, experience, or another supported eligibility field) must be extracted.
+- Added tests for placeholder-only descriptions, recognized extracted criteria, and unknown eligibility keys. Passing still results only in `verification_pending`; it is not a verification or publication decision.
+- GitHub Actions push run `51118893522` completed successfully; Deno tests and type-check passed.
+- NJP's current parser deliberately emits `requiresManualExtraction: true`, so its present evidence cannot pass this gate. PDF text extraction and a reviewed field-mapping layer are still required. NJP remains inactive; no source monitor is deployed/scheduled and no listings are auto-published.
