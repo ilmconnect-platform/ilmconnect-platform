@@ -634,3 +634,10 @@ Students can:
 - Inspected database constraints for source types/check intervals, monitoring status/counters, and opportunity category/status/confidence/deadline ordering.
 - Confirmed the source registry has eight records (six government-job sources and two scholarship sources), all inactive with a six-hour interval.
 - No database permissions or source activation were changed. This review does not make the monitor operational; deployment, secure scheduling, parsers, verification, quarantine/review, and end-to-end tests remain outstanding.
+
+
+### Milestone 52 — Opportunity monitor failure-path hardening (22 December 2026)
+- Hardened per-source error recording so a failed or rejected database write is reflected in the run result; a thrown database request no longer escapes that source-level error handler.
+- Added a best-effort final failure update for a monitoring run when a fatal error occurs after the run record has been created.
+- Re-fetched the monitor source and README to verify both failure paths and the documentation are present.
+- GitHub Actions has no workflow run for the current PR head, so no automated Edge Function build/test result is available. The function remains undeployed and unscheduled; runtime validation is still required before activation.
