@@ -28,7 +28,7 @@ export type SourceUrlInput = {
 };
 
 export function validateSourceUrl(source: SourceUrlInput): URL {
-  if (/\\s/.test(source.listing_url)) {
+  if (/\s/.test(source.listing_url)) {
     throw new Error("Source URL must not contain raw whitespace.");
   }
   const url = new URL(source.listing_url);
