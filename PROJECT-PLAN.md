@@ -848,3 +848,8 @@ Students can:
 - Added focused tests for original-PDF evidence review and safe queue ingestion. CI run `51125779209`: **77 unit tests passed, 0 failed**, and Deno type-check passed.
 - Added a non-blocking live NJP smoke test. The GitHub runner could not fetch the official page (network request failed before HTML was returned), so live markup compatibility is **not yet confirmed**. Do not treat this as a parser pass.
 - NJP remains inactive. The helper is not wired to the scheduled source monitor or deployed as an Edge Function; no live monitoring, scheduler, or automatic publishing is enabled.
+
+
+## Milestone 78 — Exact NJP source-registry lookup (22 December 2026)
+- Added a read-only source registry lookup helper and Deno tests. It queries the exact National Jobs Portal name and `www.njp.gov.pk` host, then validates the single returned UUID, registered listing URL, and original-PDF requirement.
+- Missing, duplicate, or mismatched records are rejected; the existing inactive status is preserved and cannot trigger discovery. No source activation, live crawl, candidate insert, or publication occurs.
