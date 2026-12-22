@@ -439,3 +439,14 @@ Students can:
 - JavaScript syntax validation passed. This is code-level validation only; real playback, popup behavior, URL expiry, and role-specific access still need Android/desktop testing.
 - Storage buckets remain public and the broad read_media policy remains. This milestone does not make lecture storage private and does not close the security release gate.
 - Commits: 80770d31f3f06c4713467a8fe1e94ccb4882094b (script.js), 21475b2c019532ab9192d96f3e4c7fe0c46d909a (sw.js).
+
+## Milestone 32 — Scoped lecture storage object-read policies
+
+- Removed the broad `read_media` storage SELECT policy.
+- Added owner-or-published lecture object read access for anon/authenticated roles and a separate founder-only read policy for authenticated users.
+- Refined the policy split after a role test showed that an anon-facing policy must not query the protected profiles table.
+- Verified policies exist and simulated RLS checks: anon sees 0 current lecture objects; the current owner sees 2. This is not a full Storage HTTP test.
+- Live data currently contains two legacy-path objects and no rows in `public.lectures`; owner_id still allows their uploader to access them. They are not public-feed entries.
+- Both lecture buckets remain public, so public URL downloads bypass RLS. Private bucket configuration and actual Android/browser download tests remain release blockers. MIME and size restrictions at bucket level are also still unset.
+- Supabase migrations applied: `scope_lecture_storage_object_reads`, `split_lecture_storage_founder_read_policy`.
+- GitHub documentation commit: 7f73a3432351858c8f4efa456309e02b7e637369.
