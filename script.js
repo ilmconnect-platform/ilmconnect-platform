@@ -551,8 +551,8 @@ function renderHomeFeedPosts(subject = "all") {
     const isSaved = savedIds.has(p.id);
     const mediaHtml =
       p.mediaType === "pdf"
-        ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)} <a href="${escapeHtml(p.mediaUrl)}" target="_blank" rel="noopener" style="margin-left:8px;color:#18d2b8;">Open PDF</a></div>`
-        : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" controls playsinline preload="metadata"></video>`;
+        ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)} <a href="${escapeHtml(p.mediaUrl)}" onclick="return openLectureMedia(event, '${escapeHtml(p.id)}')" target="_blank" rel="noopener" style="margin-left:8px;color:#18d2b8;">Open PDF</a></div>`
+        : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
 
     return `
       <article class="card lecture-card" data-subject="${escapeHtml(p.subject || "other")}">
@@ -848,6 +848,44 @@ async function createTeacherTest(e) {
   if (st) st.textContent = `Published test: ${title} (${cls})`;
 }
 
+async function createFreshLectureSignedUrl(lectureId) {
+  if (!lectureId || !isOnlineDataAvailable()) throw new Error("Connect to the internet to refresh this lecture.");
+  const { data: row, error } = await supabase.from("lectures").select("file_url, media_type, publication_status").eq("id", lectureId).maybeSingle();
+  if (error || !row || !["approved", "published"].includes(row.publication_status)) throw new Error("This lecture is no longer available.");
+  const mediaType = row.media_type || (/\.pdf$/i.test(row.file_url || "") ? "pdf" : "video");
+  const bucket = mediaType === "pdf" ? "lecture-pdfs" : "lecture-videos";
+  const filePath = row.file_url || "";
+  if (!filePath || /^https?:\/\//i.test(filePath)) throw new Error("Lecture file path is not valid.");
+  const { data, error: signedError } = await supabase.storage.from(bucket).createSignedUrl(filePath, 60 * 30);
+  if (signedError || !data?.signedUrl) throw new Error("Could not refresh the lecture link.");
+  return data.signedUrl;
+}
+
+async function openLectureMedia(event, lectureId) {
+  if (event) event.preventDefault();
+  const popup = window.open("about:blank", "_blank");
+  try {
+    const freshUrl = await createFreshLectureSignedUrl(lectureId);
+    if (popup) popup.location.replace(freshUrl); else window.location.href = freshUrl;
+  } catch (e) {
+    if (popup) popup.close();
+    openModalSheet("<h3>Lecture unavailable</h3><p class='meta'>Please refresh the feed and try again.</p>");
+  }
+  return false;
+}
+
+async function refreshLectureMedia(element, lectureId) {
+  if (!element || element.dataset.refreshing === "1" || element.dataset.refreshed === "1") return;
+  element.dataset.refreshing = "1";
+  try {
+    const freshUrl = await createFreshLectureSignedUrl(lectureId);
+    element.dataset.refreshed = "1";
+    element.src = freshUrl;
+    if (typeof element.load === "function") element.load();
+  } catch (e) {
+    element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
+  } finally { delete element.dataset.refreshing; }
+}
 async function syncLecturesFromSupabase() {
   if (!isOnlineDataAvailable()) return;
   try {
@@ -1005,7 +1043,7 @@ Object.assign(window, {
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
   submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
-  updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments,
+  updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet
 });
 
@@ -1018,7 +1056,9 @@ supabase.auth.onAuthStateChange((_event, session) => {
   verifySessionRoleFromSupabase();
 });
 
-window.addEventListener("online", updateNetStatus);
+window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase(); });
+window.addEventListener("focus", syncLecturesFromSupabase);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncLecturesFromSupabase(); });
 window.addEventListener("offline", updateNetStatus);
 
 function initApp() {
