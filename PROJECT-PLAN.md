@@ -410,3 +410,12 @@ Students can:
 - Lecture feed sync now reads `file_url`, creates short-lived signed URLs, and requests only approved/published lecture rows. Pending teacher submissions are not added to the public feed.
 - JavaScript syntax check passed after the changes.
 - Still outstanding: bucket privacy and broad public read policy remain unchanged; signed URL expiry/refresh and orphan cleanup need end-to-end testing; validate actual bucket size limits; run separate approved-teacher, unapproved-teacher, student, founder, and anonymous tests on Android and desktop before release.
+
+## Milestone 29 — Lecture feed cache consistency
+
+- Updated `syncLecturesFromSupabase()` so a successful server query with zero approved/published lectures clears the local lecture list instead of leaving stale cached entries visible.
+- Feed mapping now excludes rows whose storage object path is missing/legacy-public-URL-shaped or whose signed URL cannot be created. This avoids rendering lecture cards with invalid media links.
+- Bumped the service-worker cache from `ilmconnect-v10` to `ilmconnect-v11` so clients refresh cached frontend assets.
+- Commits: `455563fb0828b95ccea96c4217d38ffeace4ac23` (script.js), `1c4b6e49759e4d563657c34f74a536bc5058b892` (sw.js).
+- Remaining validation: browser/mobile checks with separate student and approved-teacher accounts; verify signed-link playback and expiry/refresh behavior; migrate any legacy `file_url` public URLs to object paths before private-bucket rollout.
+- Security limitation remains: both lecture buckets are still public and the broad `read_media` SELECT policy remains. Signed URLs do not make a public bucket private. Do not treat lecture storage as fully secured or production-ready until private-bucket policies and the full acceptance tests are completed.
