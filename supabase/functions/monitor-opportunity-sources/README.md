@@ -88,3 +88,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Eligibility remains explicitly marked `requiresManualExtraction: true`, so the shared candidate gate routes the mapped record to `quarantined`.
 - The document SHA-256 is used as a stable deduplication key: identical original PDF bytes share a key; changed bytes produce a new key.
 - Tests verify mapping, source-ID pass-through, quarantine disposition, and deduplication. This adapter does not itself query the registry or persist rows.
+
+
+## NJP original advertisement text extraction (bounded, evidence-only)
+- Added `njp-pdf-text.ts` using the pinned JSR package `@lino/pdf-parse@0.3.3`, whose package documentation declares Deno compatibility and PDF.js-based text extraction.
+- Extraction is capped at 30 pages and 120,000 combined characters. It preserves page numbers, rejects invalid/incomplete parser output, and refuses image-only/scanned PDFs with no selectable text.
+- The output is untrusted document text only. It does not infer or populate eligibility, publication dates, application dates, issuer authenticity, or open/closed status. Any scanned document or over-limit document remains for manual review/OCR; extracted fields still require evidence-backed mapping and independent verification.
+- Added injected-parser unit tests and included them in the Deno CI suite. This helper is not wired to discovery or persistence; NJP remains inactive and no monitoring is deployed or scheduled.
