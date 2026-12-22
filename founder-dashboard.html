@@ -144,6 +144,16 @@ async function loadApplications(){
  if(!data?.length){list.textContent="There are no teacher applications yet.";return;}
  for(const item of data)list.appendChild(renderApplication(item));
 }
+async function previewLectureMedia(item,target,button){
+ button.disabled=true;button.textContent="Creating 5-minute secure link…";
+ const bucket=item.media_type==="pdf"?"lecture-pdfs":"lecture-videos";
+ const {data,error}=await supabase.storage.from(bucket).createSignedUrl(item.file_url,300);
+ button.disabled=false;button.textContent="Generate secure content preview";
+ if(error){addText(target,"p","meta","Preview unavailable: "+error.message);return;}
+ let link=target.querySelector("a[data-lecture-preview]");
+ if(!link){link=document.createElement("a");link.dataset.lecturePreview="true";link.target="_blank";link.rel="noopener noreferrer";target.appendChild(link);}
+ link.href=data.signedUrl;link.textContent="Open "+(item.media_type==="pdf"?"PDF":"video")+" preview (link expires in 5 minutes)";
+}
 async function setLectureDecision(item,decision,button){
  if(!confirm("Confirm lecture status: "+decision.replaceAll("_"," ")+"?"))return;
  button.disabled=true;
@@ -185,6 +195,9 @@ function renderLectureReview(item){
  addText(card,"div","detail","Current status: "+String(item.publication_status||"pending").replaceAll("_"," "));
  addText(card,"div","meta","Creator account: "+item.created_by);
  if(item.approved_at)addText(card,"div","meta","Last approval: "+new Date(item.approved_at).toLocaleString());
+ const previewPanel=document.createElement("div");previewPanel.className="detail";card.appendChild(previewPanel);
+ const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="btn review";previewButton.textContent="Generate secure content preview";previewPanel.appendChild(previewButton);
+ previewButton.addEventListener("click",()=>previewLectureMedia(item,previewPanel,previewButton));
  const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
  const decisions=[
   ["under_review","Mark under review","review"],
