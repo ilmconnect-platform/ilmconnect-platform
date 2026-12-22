@@ -332,6 +332,26 @@
           </div>
 
           <div class="form-group">
+            <label for="lectureBoard">Education Board</label>
+            <select id="lectureBoard" class="select-input">
+              <option value="">Board not specified</option>
+              <option>Sindh</option><option>Punjab</option><option>Federal (FBISE)</option>
+              <option>Khyber Pakhtunkhwa</option><option>Balochistan</option>
+              <option>AJK</option><option>Gilgit-Baltistan</option><option>Cambridge</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lectureChapter">Chapter / Topic</label>
+            <input type="text" id="lectureChapter" maxlength="160" placeholder="e.g. Chapter 3 — Cell Structure" />
+          </div>
+          <div class="form-group">
+            <label for="lectureMedium">Teaching language</label>
+            <select id="lectureMedium" class="select-input">
+              <option value="">Not specified</option><option>Urdu</option><option>Sindhi</option><option>English</option><option>Mixed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label for="lectureSubject">Subject</label>
             <select id="lectureSubject" class="select-input">
               <option value="biology">Biology</option>
@@ -392,6 +412,13 @@
         <div class="form-group" style="margin-top:16px;">
           <label for="lectureSearchInput">Find a lecture</label>
           <input id="lectureSearchInput" type="search" class="select-input" placeholder="Search title or teacher…" oninput="filterLectureLibrary()" />
+        </div>
+        <div class="media-switch-tabs">
+          <select id="lectureBoardFilter" class="select-input" aria-label="Filter by education board" onchange="filterLectureLibrary()">
+            <option value="">All boards</option><option>Sindh</option><option>Punjab</option><option>Federal (FBISE)</option>
+            <option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>AJK</option><option>Gilgit-Baltistan</option><option>Cambridge</option><option>Other</option>
+          </select>
+          <input id="lectureChapterFilter" class="select-input" type="search" placeholder="Filter chapter / topic…" oninput="filterLectureLibrary()" />
         </div>
         <div class="media-switch-tabs" aria-label="Filter lecture library">
           <select id="lectureClassFilter" class="select-input" aria-label="Filter by class" onchange="filterLectureLibrary()">
