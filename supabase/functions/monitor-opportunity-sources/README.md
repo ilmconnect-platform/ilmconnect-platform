@@ -25,3 +25,11 @@ Do not deploy or schedule this function until the project owner has:
 4. Tested unauthorized requests, inactive-source behavior, timeout/redirect/oversize handling, and audit logging.
 
 Deploy with JWT verification enabled. Keep every seeded source inactive until its parser, original-advertisement extraction, issuer verification, application URL validation, eligibility/date extraction, and expiry/closure checks pass tests.
+
+
+## Candidate intake gate (pre-review only)
+- Added a pure candidate completeness/consistency gate for required title, issuer, official canonical URL, original-document URL and SHA-256, eligibility, and application dates.
+- The gate requires HTTPS and exact official-domain matches for the canonical page and original advertisement/document. Application URLs must use HTTPS and cannot contain credentials or a custom port.
+- It checks calendar-valid ISO dates and rejects deadlines earlier than publication/opening dates.
+- Passing this gate only means a record is structurally complete enough to enter manual verification. It does **not** authenticate the issuing authority, prove the document contents, verify eligibility, or authorize publication. Every candidate remains `verification_pending`.
+- Dedicated Deno tests cover accepted and rejected cases; CI runs these alongside the monitor helper tests.
