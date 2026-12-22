@@ -49,6 +49,13 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <div class="metric"><strong id="otherCount">0</strong><span class="muted">Other decisions</span></div>
 </div>
 <section class="panel">
+<h2>Lecture review</h2>
+<p class="muted">Review submitted lecture metadata before making it visible to students. Only approved/published lectures are publicly readable. Do not approve a lecture until its content has been checked through the secure review process.</p>
+<div class="actions"><button class="btn review" id="refreshLectures" type="button">Refresh lectures</button></div>
+<div id="lectureReviewStatus" class="status" role="status" aria-live="polite">Loading lecture submissions…</div>
+<div id="lectureReviewList"></div>
+</section>
+<section class="panel">
 <h2>Applications</h2>
 <p class="muted">Review the teacher's qualifications and subjects. Use review notes to record a clear reason. Approval is a consequential decision and must be made after checking the application.</p>
 <div id="applicationList" class="muted">Loading applications…</div>
@@ -59,6 +66,7 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
 const $=id=>document.getElementById(id);
+let founderUser=null;
 function setStatus(message,kind=""){const el=$("pageStatus");el.textContent=message;el.className="status"+(kind?" "+kind:"");}
 function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value??"";parent.appendChild(el);return el;}
 function qualificationText(value){if(!Array.isArray(value))return String(value||"Not provided");return value.map(x=>typeof x==="string"?x:(x?.title||x?.name||"Qualification")).join(", ")||"Not provided";}
@@ -136,14 +144,93 @@ async function loadApplications(){
  if(!data?.length){list.textContent="There are no teacher applications yet.";return;}
  for(const item of data)list.appendChild(renderApplication(item));
 }
+async function setLectureDecision(item,decision,button){
+ if(!confirm("Confirm lecture status: "+decision.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;
+ $("lectureReviewStatus").textContent="Saving lecture review decision…";
+ const changes={publication_status:decision};
+ if(decision==="approved"||decision==="published"){
+  changes.approved_by=founderUser.id;
+  changes.approved_at=new Date().toISOString();
+ }else{
+  changes.approved_by=null;
+  changes.approved_at=null;
+ }
+ const {data,error}=await supabase.from("lectures").update(changes)
+  .eq("id",item.id).eq("publication_status",item.publication_status)
+  .select("id");
+ button.disabled=false;
+ if(error){
+  $("lectureReviewStatus").textContent="Decision was not saved: "+error.message;
+  $("lectureReviewStatus").className="status error";
+  return;
+ }
+ if(!data||data.length===0){
+  $("lectureReviewStatus").textContent="This lecture changed since you opened it. Refresh the list and review the latest status.";
+  $("lectureReviewStatus").className="status error";
+  await loadLectureReviews();
+  return;
+ }
+ $("lectureReviewStatus").textContent="Lecture status updated to "+decision.replaceAll("_"," ")+".";
+ $("lectureReviewStatus").className="status good";
+ await loadLectureReviews();
+}
+function renderLectureReview(item){
+ const card=document.createElement("article");card.className="application";
+ addText(card,"h3",""," "+(item.title||"Untitled lecture"));
+ addText(card,"div","meta","Lecture ID: "+item.id);
+ addText(card,"div","detail","Teacher: "+(item.teacher_name||"Not provided"));
+ addText(card,"div","detail","Class: "+(item.class_level||"Not provided")+" • Subject: "+(item.subject||"Not provided"));
+ addText(card,"div","detail","Type: "+(item.media_type==="pdf"?"PDF notes":"Video"));
+ addText(card,"div","detail","Current status: "+String(item.publication_status||"pending").replaceAll("_"," "));
+ addText(card,"div","meta","Creator account: "+item.created_by);
+ if(item.approved_at)addText(card,"div","meta","Last approval: "+new Date(item.approved_at).toLocaleString());
+ const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
+ const decisions=[
+  ["under_review","Mark under review","review"],
+  ["needs_information","Request corrections","review"],
+  ["approved","Approve for students","approve"],
+  ["rejected","Reject","reject"],
+  ["suspended","Temporarily suspend","reject"]
+ ];
+ for(const [decision,label,style] of decisions){
+  const button=document.createElement("button");button.type="button";button.className="btn "+style;button.textContent=label;
+  button.addEventListener("click",()=>setLectureDecision(item,decision,button));
+  actions.appendChild(button);
+ }
+ return card;
+}
+async function loadLectureReviews(){
+ const status=$("lectureReviewStatus"),list=$("lectureReviewList");
+ status.textContent="Loading lecture submissions…";status.className="status";
+ list.replaceChildren();
+ const {data,error}=await supabase.from("lectures")
+  .select("id,title,media_type,subject,teacher_name,class_level,created_by,publication_status,approved_at")
+  .order("approved_at",{ascending:false}).limit(100);
+ if(error){status.textContent="Could not load lecture submissions: "+error.message;status.className="status error";return;}
+ if(!data||data.length===0){status.textContent="No lecture submissions found.";return;}
+ const counts={pending:0,under_review:0,approved:0,other:0};
+ for(const item of data){
+  const key=String(item.publication_status||"pending");
+  if(key==="pending")counts.pending++;
+  else if(key==="under_review")counts.under_review++;
+  else if(key==="approved"||key==="published")counts.approved++;
+  else counts.other++;
+  list.appendChild(renderLectureReview(item));
+ }
+ status.textContent=data.length+" lecture(s) loaded • "+counts.pending+" pending • "+counts.under_review+" under review • "+counts.approved+" approved/published • "+counts.other+" other.";
+ status.className="status good";
+}
 async function init(){
  const {data,error}=await supabase.auth.getUser();
  if(error||!data.user){setStatus("Please sign in with the founder account first.","error");return;}
  const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
  if(profileError||profile?.role!=="founder"){setStatus("Access denied. This account is not registered as the IlmConnect founder. No application data has been loaded.","error");return;}
- $("dashboard").classList.remove("hidden");setStatus("Founder identity verified. Secure review console is ready.","good");
+ $("dashboard").classList.remove("hidden");founderUser=data.user;setStatus("Founder identity verified. Secure review console is ready.","good");
  await loadApplications();
+ await loadLectureReviews();
 }
+$("refreshLectures").addEventListener("click",()=>loadLectureReviews());
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("./login.html?switch=1");});
 init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
 </script>
