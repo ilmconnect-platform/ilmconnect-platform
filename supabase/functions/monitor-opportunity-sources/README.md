@@ -95,3 +95,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Extraction is capped at 30 pages and 120,000 combined characters. It preserves page numbers, rejects invalid/incomplete parser output, and refuses image-only/scanned PDFs with no selectable text.
 - The output is untrusted document text only. It does not infer or populate eligibility, publication dates, application dates, issuer authenticity, or open/closed status. Any scanned document or over-limit document remains for manual review/OCR; extracted fields still require evidence-backed mapping and independent verification.
 - Added injected-parser unit tests and included them in the Deno CI suite. This helper is not wired to discovery or persistence; NJP remains inactive and no monitoring is deployed or scheduled.
+
+
+## NJP explicit eligibility evidence extraction
+- Added `njp-eligibility.ts`, which recognizes only a conservative allowlist of explicit, single-line labels such as Qualification, Education, Age Limit, Domicile, Experience, Gender, Quota, Minimum Marks, and Required Documents.
+- Each extracted value retains its exact source line and PDF page number. Unsupported labels, unlabelled prose, blank/placeholder values, long lines, and conflicting repeated values are not promoted into candidate criteria.
+- No semantic inference, wrapped-line joining, OCR, or date extraction is performed. The output is explicitly marked as requiring human verification.
+- The NJP candidate mapper can accept this extraction output. If at least one unambiguous named criterion exists, the candidate can enter `verification_pending` with its page-level evidence; otherwise it remains `quarantined`. This is only a structural intake decision, not eligibility approval or publication.
+- Added unit tests for evidence retention, conflicts, unsupported text, placeholders, and wrapped lines. This remains an offline helper; it is not connected to live discovery or persistence.
