@@ -1,4 +1,4 @@
-const NJP_HOST = "njp.gov.pk";
+const NJP_HOST = "www.njp.gov.pk";
 const NON_DETAIL_PATHS = new Set([
   "/index",
   "/jobs",
