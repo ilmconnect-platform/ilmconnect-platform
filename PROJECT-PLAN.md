@@ -429,3 +429,13 @@ Students can:
 - Reconfirmed lecture buckets remain public, broad public `read_media` SELECT remains, and bucket MIME/size limits are unset. Private-storage migration remains a release blocker.
 - Added `SUPABASE-SECURITY-REVIEW.md` with findings, limitations, and release checklist.
 - No database schema, RLS policy, bucket, or Auth setting was modified in this milestone.
+
+## Milestone 31 — Lecture signed-link refresh handling
+
+- Added a fresh, row-authorized signed-URL lookup when a student opens a PDF, rather than relying only on a potentially expired cached link.
+- Added one-time video media-error recovery that re-reads the lecture row through Supabase RLS, confirms the row is still approved/published, and requests a fresh signed URL.
+- The feed now refreshes its lecture list and signed URLs when the app regains focus, returns online, or becomes visible again.
+- Added a guard against repeated video error retries; the guard resets after media metadata loads successfully.
+- JavaScript syntax validation passed. This is code-level validation only; real playback, popup behavior, URL expiry, and role-specific access still need Android/desktop testing.
+- Storage buckets remain public and the broad read_media policy remains. This milestone does not make lecture storage private and does not close the security release gate.
+- Commits: 80770d31f3f06c4713467a8fe1e94ccb4882094b (script.js), 21475b2c019532ab9192d96f3e4c7fe0c46d909a (sw.js).
