@@ -1,0 +1,53 @@
+# Supabase Security Review — 22 December 2026
+
+## Scope
+
+Read-only review of the connected IlmConnect Supabase project's current security advisor output, selected public-schema function definitions and execute grants, and the lecture storage bucket configuration. No database policies, bucket settings, credentials, or user data were changed in this review.
+
+## Findings
+
+### 1. Leaked-password protection is disabled — action required
+
+Supabase Security Advisor reports that Auth leaked-password protection is disabled. Enable the setting in the Supabase Dashboard under Authentication / Auth settings (password security; wording may vary) so compromised passwords can be rejected. This is a dashboard-level setting and was not changed by this review.
+
+### 2. Six SECURITY DEFINER RPCs are executable by authenticated users
+
+The advisor flags:
+- `create_teacher_test(p_test jsonb, p_questions jsonb)`
+- `founder_review_teacher_application(p_application_id uuid, p_decision text, p_notes text)`
+- `founder_review_test(p_test_id uuid, p_decision text, p_notes text)`
+- `grade_written_test_answer(p_answer_id uuid, p_awarded_marks numeric, p_feedback text)`
+- `start_test(p_test_id uuid)`
+- `submit_test_attempt(p_attempt_id uuid)`
+
+Live database inspection confirmed that all six are SECURITY DEFINER, executable by `authenticated`, and not executable by `anon`. Their current definitions contain explicit caller checks: approved-teacher validation for test creation; founder-role checks for founder review RPCs; assigned-teacher/founder checks for written grading; student-role and published-test checks for starting a test; and attempt ownership checks for submission. The functions also set an explicit search_path.
+
+These grants appear intentional for the current frontend workflows, so they were not revoked. SECURITY DEFINER functions remain privileged code: keep their authorization checks, input validation, explicit search_path, and least-privilege grants under review whenever they are changed. Add regression tests for non-owner/non-founder calls before release.
+
+### 3. Ten RLS-enabled tables have no policies — currently fail-closed for client roles
+
+The advisor lists `audit_log`, `content_reviews`, `dictionary_entries`, `dictionary_revisions`, `founder_notifications`, `mcq_questions`, `mcq_revisions`, `monitoring_runs`, `opportunities`, and `platform_settings`.
+
+A live privilege check found no anon SELECT privilege and no authenticated SELECT/INSERT/UPDATE/DELETE privileges on these ten tables. This is consistent with a fail-closed internal-only posture, not evidence of public exposure. Before enabling any of these tables for app use, define the intended read/write roles and add narrow RLS policies rather than broad grants.
+
+### 4. Lecture storage is still public — release blocker
+
+Both `lecture-pdfs` and `lecture-videos` buckets are currently public, with no configured bucket file-size limit or MIME allowlist. The storage object policies include:
+- `ilmconnect_verified_teacher_uploads` — authenticated INSERT
+- `read_media` — public SELECT
+- Separate teacher-credential policies
+
+The public `read_media` policy and public bucket flags mean signed URLs do not currently provide private-object protection. Do not store confidential or unpublished material in these lecture buckets. A private-bucket migration must be coordinated with object-read authorization, legacy URL/path migration, frontend signed-URL refresh, and separate-role acceptance tests. No bucket visibility or policy was changed in this review.
+
+## Release checklist
+
+- [ ] Project owner enables leaked-password protection in Supabase Auth settings.
+- [ ] Review each SECURITY DEFINER RPC after every change; test unauthorized roles and IDs.
+- [ ] Keep internal-only RLS tables without client grants until their intended product workflows and policies are ready.
+- [ ] Set lecture bucket MIME and size limits to match server-side validation.
+- [ ] Migrate lecture buckets to private only after object-read policies and frontend signed URL lifecycle are verified.
+- [ ] Test anonymous, student, approved teacher, unapproved teacher, and founder access on mobile and desktop.
+
+## Verification note
+
+This is a code/configuration review, not a penetration test or production certification. The live findings above were observed on 22 December 2026. Re-run Supabase Security Advisor and role-based acceptance tests before public launch.
