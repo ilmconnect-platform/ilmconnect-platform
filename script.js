@@ -501,7 +501,11 @@ async function publishTeacherLectureEnhanced() {
         file_url: filePath,
         teacher_name: teacherName,
         created_by: authUser.id,
-        publication_status: "pending"
+        publication_status: "pending",
+        board_name: document.getElementById("lectureBoard")?.value || null,
+        chapter_title: (document.getElementById("lectureChapter")?.value || "").trim() || null,
+        medium: document.getElementById("lectureMedium")?.value || null,
+        language_code: ({ Urdu: "ur", Sindhi: "sd", English: "en", Mixed: "mul" })[document.getElementById("lectureMedium")?.value || ""] || null
       }])
       .select("id")
       .single();
@@ -513,7 +517,7 @@ async function publishTeacherLectureEnhanced() {
 
     recordedVideoFile = null;
     stopLiveCamera();
-    ["lectureTitle", "videoOnlyInput", "pdfOnlyInput", "lecturePdfFile"].forEach((id) => {
+    ["lectureTitle", "lectureChapter", "videoOnlyInput", "pdfOnlyInput", "lecturePdfFile"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
@@ -759,18 +763,23 @@ function renderLecturesList() {
   const cls = document.getElementById("lectureClassFilter")?.value || "";
   const subject = document.getElementById("lectureSubjectFilter")?.value || "";
   const type = document.getElementById("lectureTypeFilter")?.value || "";
+  const board = document.getElementById("lectureBoardFilter")?.value || "";
+  const chapter = (document.getElementById("lectureChapterFilter")?.value || "").trim().toLowerCase();
   const filtered = items.filter((p) => {
     const text = [p.title, p.teacherName].join(" ").toLowerCase();
     return (!query || text.includes(query)) &&
       (!cls || p.cls === cls) &&
       (!subject || String(p.subject || "").toLowerCase() === subject) &&
-      (!type || (p.mediaType || "video") === type);
+      (!type || (p.mediaType || "video") === type) &&
+      (!board || p.boardName === board) &&
+      (!chapter || String(p.chapterTitle || "").toLowerCase().includes(chapter));
   });
   if (status) status.textContent = filtered.length + " approved resource(s) shown • " + items.length + " available in the library.";
   box.innerHTML = filtered.length
     ? filtered.map((p) => `<article class="dict-row">
         <strong>${escapeHtml(p.title || "Untitled lecture")}</strong>
         <div class="meta">${escapeHtml(p.cls || "Class not specified")} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</div>
+        <div class="meta">${escapeHtml(p.boardName || "Board not specified")} • ${escapeHtml(p.chapterTitle || "Chapter not specified")} • ${escapeHtml(p.medium || "Language not specified")}</div>
         <div class="meta">Teacher: ${escapeHtml(p.teacherName || "Verified Teacher")}</div>
         <div class="actions" style="margin-top:8px;">
           <button type="button" class="follow-btn" onclick="openLectureMedia(event, '${escapeHtml(p.id)}')">Open ${p.mediaType === "pdf" ? "PDF notes" : "lecture"}</button>
@@ -941,6 +950,9 @@ async function syncLecturesFromSupabase() {
         title: r.title,
         cls: r.class_level || r.category || "Class 11",
         subject: (r.subject || "physics").toLowerCase(),
+        boardName: r.board_name || "",
+        chapterTitle: r.chapter_title || "",
+        medium: r.medium || "",
         mediaType,
         mediaUrl: urlData.signedUrl,
         teacherName: r.teacher_name || "Verified Teacher",
