@@ -30,7 +30,7 @@ jobs:
           deno-version: v2.x
 
       - name: Test opportunity source monitor helpers
-        run: deno test supabase/functions/monitor-opportunity-sources/monitor-utils.test.ts supabase/functions/monitor-opportunity-sources/candidate-gate.test.ts supabase/functions/monitor-opportunity-sources/candidate-queue.test.ts supabase/functions/monitor-opportunity-sources/candidate-persistence.test.ts supabase/functions/monitor-opportunity-sources/candidate-ingestion.test.ts
+        run: deno test supabase/functions/monitor-opportunity-sources/monitor-utils.test.ts supabase/functions/monitor-opportunity-sources/candidate-gate.test.ts supabase/functions/monitor-opportunity-sources/candidate-queue.test.ts supabase/functions/monitor-opportunity-sources/candidate-persistence.test.ts supabase/functions/monitor-opportunity-sources/candidate-ingestion.test.ts supabase/functions/monitor-opportunity-sources/njp-listing-parser.test.ts
 
       - name: Type-check opportunity source monitor
         run: deno check supabase/functions/monitor-opportunity-sources/index.ts
