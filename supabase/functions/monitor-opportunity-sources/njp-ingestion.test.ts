@@ -1,0 +1,117 @@
+import { assertEquals } from "jsr:@std/assert";
+import { ingestNJPDocumentIntoPrivateQueue, sha256Hex } from "./njp-ingestion.ts";
+import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
+import type { ExtractedNjpPdfText } from "./njp-pdf-text.ts";
+
+const pdfBytes = new TextEncoder().encode("%PDF-1.7 fixture bytes");
+const config = { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" };
+const sourceId = "116936c1-91ab-44d6-8b3a-167d9127d26c";
+
+function evidence(hash: string): NjpVerifiedDocumentEvidence {
+  return {
+    opportunityType: "government_job",
+    title: "Fixture vacancy",
+    issuer: "Fixture Department",
+    officialDomain: "www.njp.gov.pk",
+    canonicalUrl: "https://www.njp.gov.pk/jobs/123",
+    sourceDocumentUrl: "https://www.njp.gov.pk/files/advertisement.pdf",
+    sourceDocumentSha256: hash,
+    sourceDocumentSize: pdfBytes.byteLength,
+    applicationUrl: "https://www.njp.gov.pk/apply/123",
+    publishedOn: "2026-12-01",
+    deadline: "2026-12-31",
+    eligibility: { sourceDescription: "See original advertisement", requiresManualExtraction: true },
+  };
+}
+
+const extractedPdf: ExtractedNjpPdfText = {
+  pageCount: 2,
+  pages: [
+    { pageNumber: 1, text: "Qualification: Bachelor's degree" },
+    { pageNumber: 2, text: "Age Limit: 18 to 28 years" },
+  ],
+  combinedText: "Qualification: Bachelor's degree\n\nAge Limit: 18 to 28 years",
+};
+
+Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_pending", async () => {
+  const hash = await sha256Hex(pdfBytes);
+  let inserted: Record<string, unknown> | null = null;
+  const result = await ingestNJPDocumentIntoPrivateQueue(
+    evidence(hash),
+    sourceId,
+    pdfBytes,
+    config,
+    {
+      extractor: async () => extractedPdf,
+      fetcher: async (_input, init) => {
+        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify([{ id: "candidate-1" }]), { status: 201 });
+      },
+    },
+  );
+
+  assertEquals(result.extractionSucceeded, true);
+  assertEquals(result.evidenceReview?.evidenceIntegrityPassed, true);
+  assertEquals(result.evidenceReview?.requiresHumanApproval, true);
+  assertEquals(result.ingestion.candidateStatus, "verification_pending");
+  assertEquals(inserted?.source_id, sourceId);
+  assertEquals(inserted?.status, "verification_pending");
+});
+
+Deno.test("quarantines the candidate when the reviewed PDF hash differs", async () => {
+  let inserted: Record<string, unknown> | null = null;
+  const result = await ingestNJPDocumentIntoPrivateQueue(
+    evidence("b".repeat(64)),
+    sourceId,
+    pdfBytes,
+    config,
+    {
+      extractor: async () => extractedPdf,
+      fetcher: async (_input, init) => {
+        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify([{ id: "candidate-2" }]), { status: 201 });
+      },
+    },
+  );
+
+  assertEquals(result.evidenceReview?.documentHashMatches, false);
+  assertEquals(result.ingestion.candidateStatus, "quarantined");
+  assertEquals(inserted?.status, "quarantined");
+});
+
+Deno.test("quarantines when PDF text extraction fails", async () => {
+  const result = await ingestNJPDocumentIntoPrivateQueue(
+    evidence("a".repeat(64)),
+    sourceId,
+    pdfBytes,
+    config,
+    {
+      extractor: async () => { throw new Error("parser detail must not escape"); },
+      fetcher: async (_input, init) => {
+        const row = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        assertEquals(row.status, "quarantined");
+        return new Response(JSON.stringify([{ id: "candidate-3" }]), { status: 201 });
+      },
+    },
+  );
+
+  assertEquals(result.extractionSucceeded, false);
+  assertEquals(result.evidenceReview, null);
+  assertEquals(result.ingestion.candidateStatus, "quarantined");
+});
+
+Deno.test("rejects missing or malformed source-registry identity before persistence", async () => {
+  let called = false;
+  try {
+    await ingestNJPDocumentIntoPrivateQueue(
+      evidence("a".repeat(64)),
+      "not-a-source-id",
+      pdfBytes,
+      config,
+      { fetcher: async () => { called = true; return new Response("[]", { status: 201 }); } },
+    );
+  } catch {
+    // Expected: no candidate may be inserted without a valid registry UUID.
+  }
+  assertEquals(called, false);
+});
