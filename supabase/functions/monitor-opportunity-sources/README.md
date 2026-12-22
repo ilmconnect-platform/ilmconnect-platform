@@ -39,3 +39,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 
 - Added a server-side candidate persistence helper that writes only to the private candidate queue using the Supabase service-role credential. It rejects non-HTTPS database URLs, never exposes the credential to browser code, and uses `resolution=ignore-duplicates` so repeat discoveries cannot overwrite an existing review decision.
 - Persistence has unit tests for successful inserts, duplicate keys, rejected database URLs, and sanitized database errors. This helper is not yet invoked by a source parser or deployed Edge Function.
+
+## National Jobs Portal parser (evidence extraction only)
+- Added a conservative detail-page parser for the official `njp.gov.pk` host. It accepts only one explicit schema.org `JobPosting` JSON-LD record and one clearly labelled, same-host PDF advertisement link.
+- It rejects lookalike hosts, HTTP pages, ambiguous multiple postings, missing dates, impossible dates, missing descriptions, and pages without an unambiguous original-ad PDF link.
+- It preserves the structured job description as source evidence and marks eligibility for manual extraction. It does not infer qualifications or prove the hiring organization is authentic.
+- The parser is not wired to the source monitor or candidate persistence worker. A separate bounded PDF fetch, SHA-256 calculation, document-content extraction, source-to-registry binding, and manual verification are still required before a candidate can be queued.
+- NJP source remains inactive; no scheduled discovery or automatic publication is enabled.
