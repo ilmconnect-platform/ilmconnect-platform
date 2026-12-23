@@ -83,7 +83,7 @@ Deno.test("does not insert a queue row when private PDF storage times out", asyn
   let storageAborted = false;
   await assertRejects(
     () => ingestCandidateIntoPrivateQueue(
-      validCandidate,
+      { ...validCandidate, sourceDocumentSha256: sha },
       "116936c1-91ab-44d6-8b3a-167d9127d26c",
       "storage-timeout",
       config,
@@ -154,7 +154,7 @@ Deno.test("does not delete a private PDF after an ambiguous queue persistence fa
   const storageMethods: string[] = [];
   await assertRejects(
     () => ingestCandidateIntoPrivateQueue(
-      validCandidate,
+      { ...validCandidate, sourceDocumentSha256: sha },
       "116936c1-91ab-44d6-8b3a-167d9127d26c",
       "ambiguous-queue-failure",
       config,
@@ -188,7 +188,7 @@ Deno.test("rejects a private PDF whose hash differs from the candidate queue has
   let queueCalls = 0;
   await assertRejects(
     () => ingestCandidateIntoPrivateQueue(
-      validCandidate,
+      { ...validCandidate, sourceDocumentSha256: sha },
       "116936c1-91ab-44d6-8b3a-167d9127d26c",
       "mismatched-document-hash",
       config,
