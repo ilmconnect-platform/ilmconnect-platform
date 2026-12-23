@@ -21,6 +21,9 @@ export type OpportunityCandidateQueueInsert = {
   dedupe_key: string;
   status: "verification_pending" | "quarantined";
   gate_reasons: string[];
+  source_document_storage_path?: string;
+  source_document_storage_size?: number;
+  source_document_stored_at?: string;
 };
 
 /**
