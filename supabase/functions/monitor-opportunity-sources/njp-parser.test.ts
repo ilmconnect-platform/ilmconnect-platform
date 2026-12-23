@@ -282,6 +282,9 @@ Deno.test("rejects localhost and IP-literal application URLs", () => {
     "https://portal.localhost/apply",
     "https://127.0.0.1/apply",
     "https://192.168.1.10/apply",
+    "https://127.1/apply",
+    "https://0x7f000001/apply",
+    "https://2130706433/apply",
     "https://[::1]/apply",
   ];
 
