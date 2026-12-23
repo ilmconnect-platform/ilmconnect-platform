@@ -207,3 +207,31 @@ Deno.test("rejects unknown eligibility keys without a recognized criterion", () 
     true,
   );
 });
+
+Deno.test("rejects malformed runtime values without throwing", () => {
+  const malformed = [
+    { ...validCandidate, title: null },
+    { ...validCandidate, issuer: 42 },
+    { ...validCandidate, officialDomain: [] },
+    { ...validCandidate, sourceDocumentSha256: null },
+    { ...validCandidate, canonicalUrl: 17 },
+    { ...validCandidate, sourceDocumentUrl: {} },
+    { ...validCandidate, applicationUrl: false },
+    { ...validCandidate, publishedOn: null },
+    { ...validCandidate, deadline: 123 },
+    { ...validCandidate, applicationOpensOn: {} },
+    { ...validCandidate, eligibility: [] },
+  ];
+  for (const candidate of malformed) {
+    const result = assessCandidateForReview(candidate as unknown as OpportunityCandidate);
+    assertEquals(result.acceptedForReview, false);
+    assertEquals(result.status, "verification_pending");
+  }
+});
+
+Deno.test("rejects a null candidate payload without throwing", () => {
+  const result = assessCandidateForReview(null as unknown as OpportunityCandidate);
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(result.reasons, ["Candidate payload is missing or invalid."]);
+});
+
