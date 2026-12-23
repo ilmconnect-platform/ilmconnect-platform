@@ -114,9 +114,7 @@ export async function fetchAndHashOfficialNJPPdf(
           // The stream may already be closed or errored.
         }
       }
-      if (error instanceof Error &&
-        (error.message.includes("configured size limit") ||
-          error.message.includes("request timed out"))) {
+      if (error instanceof Error && error.message.includes("configured size limit")) {
         throw error;
       }
       if (controller.signal.aborted) {
