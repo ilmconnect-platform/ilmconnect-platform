@@ -19,6 +19,7 @@ import type {
   CandidatePersistenceConfig,
   FetchLike,
 } from "./candidate-persistence.ts";
+import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
 
 export type NjpPrivateIntakeOutcome =
   | { listingUrl: string; status: "verification_pending" | "quarantined" | "duplicate"; result: NjpDocumentIngestionResult }
@@ -55,6 +56,8 @@ export async function runRegistryGatedNJPDiscovery(
     discover?: typeof discoverNJPDetailEvidence;
     fetchPdf?: (url: string, fetcher?: typeof fetch) => Promise<OfficialPdfFetchResult>;
     ingest?: typeof ingestNJPDocumentIntoPrivateQueue;
+    storageConfig?: PrivateOpportunityDocumentConfig;
+    storageFetcher?: FetchLike;
   } = {},
 ): Promise<NjpMonitorOrchestrationResult> {
   const registry = await (dependencies.lookup ?? lookupNJPSourceRegistry)(
@@ -95,6 +98,10 @@ export async function runRegistryGatedNJPDiscovery(
         registry.source.id,
         pdf.bytes,
         candidateConfig,
+        {
+          storageConfig: dependencies.storageConfig ?? candidateConfig,
+          storageFetcher: dependencies.storageFetcher,
+        },
       );
       intake.push({
         listingUrl: outcome.listing.canonicalUrl,
