@@ -123,7 +123,7 @@ function safeApplicationUrl(raw: string, baseUrl: URL): string | null {
       hostname.endsWith(".localhost") ||
       hostname === "0.0.0.0" ||
       hostname === "[::1]";
-    const isIpv4Literal = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname);
+    const isIpv4Literal = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
     const isIpv6Literal = hostname.startsWith("[") && hostname.endsWith("]");
     if (
       url.protocol !== "https:" ||
