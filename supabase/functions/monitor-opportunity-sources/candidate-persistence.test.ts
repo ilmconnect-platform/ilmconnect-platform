@@ -127,3 +127,40 @@ Deno.test("rejects invalid candidate queue timeout before making a request", asy
   );
   assertEquals(called, false);
 });
+
+
+Deno.test("aborts when the candidate queue response body stalls during JSON parsing", async () => {
+  let observedAbort = false;
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 10 },
+      (_input, init) => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            init?.signal?.addEventListener("abort", () => {
+              observedAbort = true;
+              controller.error(new DOMException("Aborted", "AbortError"));
+            }, { once: true });
+          },
+        });
+        return Promise.resolve(new Response(body, { status: 201 }));
+      },
+    ),
+    Error,
+    "timed out",
+  );
+  assertEquals(observedAbort, true);
+});
+
+Deno.test("rejects malformed successful insert responses without guessing a candidate ID", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(JSON.stringify([{ id: 42 }]), { status: 201 }),
+    ),
+    Error,
+    "candidate ID",
+  );
+});
