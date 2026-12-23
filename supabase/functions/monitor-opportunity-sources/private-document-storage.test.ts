@@ -180,3 +180,31 @@ Deno.test("aborts a stalled private PDF cleanup request", async () => {
   );
   assertEquals(observedAbort, true);
 });
+
+
+Deno.test("times out while reading a stalled duplicate PDF response body", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  let observedAbort = false;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 10 }, (_input, init) => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("duplicate", { status: 409 }));
+      let controllerRef: ReadableStreamDefaultController<Uint8Array> | undefined;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controllerRef = controller;
+          init?.signal?.addEventListener("abort", () => {
+            observedAbort = true;
+            controller.error(new DOMException("Aborted", "AbortError"));
+          }, { once: true });
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    }),
+    Error,
+    "timed out",
+  );
+  assertEquals(calls, 2);
+  assertEquals(observedAbort, true);
+});
