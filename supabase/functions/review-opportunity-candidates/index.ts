@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   assertCandidateReviewRowIdentity,
   isCandidateReviewStatus,
+  candidateReviewVersionFilter,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -128,7 +129,7 @@ Deno.serve(async (req: Request) => {
       }, 400, origin);
     }
     const currentResponse = await serviceRequest(
-      `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
+      `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility,reviewed_at&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
     );
     if (!currentResponse.ok) throw new Error("Candidate review record could not be loaded.");
     const rows = await currentResponse.json();
@@ -154,6 +155,13 @@ Deno.serve(async (req: Request) => {
     if (!isCandidateReviewStatus(currentStatus)) {
       return json({ error: "Candidate has an unsupported review status." }, 409, origin);
     }
+    const previousReviewedAt = rows[0].reviewed_at;
+    let reviewVersionFilter: string;
+    try {
+      reviewVersionFilter = candidateReviewVersionFilter(previousReviewedAt);
+    } catch {
+      return json({ error: "Candidate review version is invalid; refresh and retry." }, 409, origin);
+    }
 
     let patch;
     try {
@@ -161,7 +169,14 @@ Deno.serve(async (req: Request) => {
         { status: currentStatus },
         request,
         founderId,
-        new Date().toISOString(),
+        (() => {
+          const now = Date.now();
+          const previous = typeof previousReviewedAt === "string"
+            ? Date.parse(previousReviewedAt)
+            : Number.NaN;
+          return new Date(Number.isFinite(previous) && now <= previous ? previous + 1 : now)
+            .toISOString();
+        })(),
       );
     } catch (error) {
       return json({
@@ -170,7 +185,7 @@ Deno.serve(async (req: Request) => {
       }, 409, origin);
     }
     const update = await serviceRequest(
-      `opportunity_candidates?id=eq.${encodeURIComponent(request.candidateId)}&status=eq.${encodeURIComponent(currentStatus)}`,
+      `opportunity_candidates?id=eq.${encodeURIComponent(request.candidateId)}&status=eq.${encodeURIComponent(currentStatus)}&${reviewVersionFilter}`,
       {
         method: "PATCH",
         headers: { prefer: "return=representation" },
