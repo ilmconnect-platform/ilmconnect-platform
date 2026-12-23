@@ -152,6 +152,16 @@ export async function lookupNJPSourceRegistry(
       }
       throw new Error(`Source registry lookup failed (HTTP ${response.status}).`);
     }
+    const contentType = (response.headers.get("content-type") ?? "")
+      .split(";", 1)[0].trim().toLowerCase();
+    if (contentType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(contentType)) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve content-type rejection.
+      }
+      throw new Error("Source registry did not return an accepted JSON content type.");
+    }
     rows = await readRegistryJson(response);
   } catch (error) {
     if (controller.signal.aborted) {
