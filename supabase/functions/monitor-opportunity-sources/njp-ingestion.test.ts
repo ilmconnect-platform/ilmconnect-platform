@@ -77,6 +77,7 @@ Deno.test("quarantines the candidate when the reviewed PDF hash differs", async 
   assertEquals(result.evidenceReview?.documentHashMatches, false);
   assertEquals(result.ingestion.candidateStatus, "quarantined");
   assertEquals(insertedRows[0]?.status, "quarantined");
+  assertEquals(insertedRows[0]?.source_document_sha256, await sha256Hex(pdfBytes));
 });
 
 Deno.test("quarantines when PDF text extraction fails", async () => {
