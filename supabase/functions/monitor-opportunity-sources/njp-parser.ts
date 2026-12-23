@@ -115,7 +115,7 @@ function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
 }
 
 function safeApplicationUrl(raw: string, baseUrl: URL): string | null {
-  if (/\\s|\\\\/.test(raw)) return null;
+  if (/\s|\\/.test(raw)) return null;
   try {
     const url = new URL(raw, baseUrl);
     const hostname = url.hostname.toLowerCase();
