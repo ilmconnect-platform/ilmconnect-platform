@@ -873,3 +873,13 @@ Students can:
 - GitHub Actions run `51266446139`: **85 unit tests passed, 0 failed**; Deno type-check passed.
 - The non-blocking live NJP smoke test again failed before receiving HTML (`NJP official page request failed`). This confirms a CI-runner network/access problem only; it does not confirm parser compatibility. Keep NJP inactive until the official listing and representative detail pages can be fetched and parsed from an authorized runtime.
 - The registry-gated private-intake orchestration remains un-deployed and unscheduled. No candidate was inserted and no opportunity was published during this verification.
+
+
+## 21. Founder-only private government jobs and scholarship candidate review (23 December 2026)
+- Added a dedicated server-side review Edge Function separate from the source monitor and candidate ingestion helpers.
+- The function verifies the access token with Supabase Auth and independently checks the matching database profile role before any private candidate read or update.
+- The live database was inspected before implementation: `opportunity_candidates` has RLS enabled, no authenticated/anon policies, and table grants only for `service_role` and `postgres`. No policy was relaxed and no public table access was added.
+- Founder review can record a review note while keeping the candidate in `verification_pending`, or reject it. A quarantined candidate cannot be cleared by the review-only action.
+- The endpoint has no approval-to-publication action and never writes to the public `opportunities` table. NJP remains inactive and the endpoint is not deployed or connected to the founder UI yet.
+- Added Deno unit tests and CI type-checking for the endpoint.
+- Remaining before founder use: immutable append-only review event history, original-PDF secure preview/download handling, frontend founder review UI, deployment/auth integration tests, and end-to-end authorization tests using separate founder and non-founder accounts.
