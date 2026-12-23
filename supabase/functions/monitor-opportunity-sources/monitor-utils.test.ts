@@ -27,6 +27,15 @@ Deno.test("isSourceDue handles missing, elapsed, recent and malformed timestamps
   if (isSourceDue("2026-12-22T11:00:00.000Z", 360, now)) {
     throw new Error("Recent check should not be due.");
   }
+  if (!isSourceDue("2026-12-22T11:00:00.000Z", Number.NaN, now)) {
+    throw new Error("A malformed interval must not silently exclude a source.");
+  }
+  if (!isSourceDue("2026-12-22T11:00:00.000Z", -1, now)) {
+    throw new Error("A negative interval must be treated as invalid.");
+  }
+  if (isSourceDue("2026-12-22T11:00:00.000Z", 0, now) !== true) {
+    throw new Error("A zero interval should make the source immediately due.");
+  }
 });
 
 Deno.test("validateSourceUrl accepts exact HTTPS host without credentials or port", () => {
