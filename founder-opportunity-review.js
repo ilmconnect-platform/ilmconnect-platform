@@ -10,6 +10,7 @@ let auditEvents = [];
 let selectedId = null;
 let busy = false;
 let previewExpiryTimer = null;
+let queueLoadGeneration = 0;
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -36,14 +37,17 @@ const showStatus = (message, isError = false) => {
 
 async function loadQueue() {
   if (busy) return;
+  const requestGeneration = ++queueLoadGeneration;
   showStatus("Verifying Founder access and loading private records…");
   const { data: sessionData } = await supabase.auth.getSession();
+  if (requestGeneration !== queueLoadGeneration) return;
   if (!sessionData?.session) {
     showStatus("Please sign in to IlmConnect with the Founder account.", true);
     $("candidateList").innerHTML = '<a class="review-toplink" href="login.html?switch=1">Open secure login</a>';
     return;
   }
   const { data, error } = await supabase.functions.invoke(endpoint, { method: "GET" });
+  if (requestGeneration !== queueLoadGeneration) return;
   if (error || !data || !Array.isArray(data.candidates)) {
     showStatus(error?.message || data?.error || "Founder access could not be verified.", true);
     $("candidateList").textContent = "Private queue unavailable. Check Founder account and retry.";
