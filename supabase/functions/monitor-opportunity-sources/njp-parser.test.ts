@@ -168,3 +168,19 @@ Deno.test("supports a JobPosting inside schema.org @graph with an array @type", 
   assertEquals(result.ok, true);
   if (result.ok) assertEquals(result.evidence.title, "Junior Clerk");
 });
+
+
+Deno.test("decodes HTML entities in the original advertisement PDF href", () => {
+  const html = validHtml.replace(
+    '/uploads/advertisement-123.pdf',
+    '/uploads/advertisement.pdf?file=notice&amp;revision=2',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, true);
+  if (result.ok) {
+    assertEquals(
+      result.evidence.sourceDocumentUrl,
+      "https://www.njp.gov.pk/uploads/advertisement.pdf?file=notice&revision=2",
+    );
+  }
+});
