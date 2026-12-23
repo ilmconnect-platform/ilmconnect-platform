@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   PREVIEW_SIGNED_URL_TTL_SECONDS,
   validateCandidatePreviewRecord,
+  readPreviewRequest,
 } from "./preview-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -66,7 +67,11 @@ Deno.serve(async (req: Request) => {
     if (!founderId) return json({ error: "Founder access required." }, 403, origin);
 
     let body: unknown;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON body." }, 400, origin); }
+    try { body = await readPreviewRequest(req); }
+    catch (error) {
+      if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413, origin);
+      return json({ error: "Invalid JSON body." }, 400, origin);
+    }
     const candidateId = (body as { candidateId?: unknown })?.candidateId;
     if (typeof candidateId !== "string" ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateId)) {
