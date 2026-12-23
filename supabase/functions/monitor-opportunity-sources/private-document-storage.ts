@@ -74,7 +74,7 @@ export async function storePrivateOpportunityPdf(
     method: "POST",
     redirect: "manual",
     headers: { ...headers, "x-upsert": "false" },
-    body: bytes,
+    body: (() => { const copy = new ArrayBuffer(bytes.byteLength); new Uint8Array(copy).set(bytes); return copy; })(),
   });
   if (upload.status >= 300 && upload.status < 400) {
     await upload.body?.cancel();
