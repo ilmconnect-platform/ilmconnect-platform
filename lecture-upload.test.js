@@ -45,7 +45,7 @@ test("upload helper sends authenticated file and reports completion", async () =
   const h = loadUploadHelper();
   const progress = [];
   const path = await h.upload(file, "lecture-videos", "user-1", (pct) => progress.push(pct));
-  assert.match(path, /^user-1\\/\\d+-lesson_video\\.mp4$/);
+  assert.match(path, /^user-1\/\d+-lesson_video\.mp4$/);
   assert.equal(h.xhr.method, "POST");
   assert.equal(h.xhr.headers.Authorization, "Bearer token");
   assert.equal(h.xhr.headers.apikey, "public-key");
