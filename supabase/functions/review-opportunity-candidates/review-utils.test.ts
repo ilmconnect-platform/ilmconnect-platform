@@ -1,6 +1,7 @@
 import {
   assertCandidateReviewRowIdentity,
   isCandidateReviewStatus,
+  candidateReviewVersionFilter,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -19,6 +20,21 @@ Deno.test("candidate review accepts only known database statuses", () => {
   }
   for (const status of [null, undefined, "", "approved", "published", 1, {}, []]) {
     if (isCandidateReviewStatus(status)) throw new Error("Unknown candidate status was accepted.");
+  }
+});
+
+Deno.test("candidate review uses reviewed_at as an optimistic concurrency version", () => {
+  if (candidateReviewVersionFilter(null) !== "reviewed_at=is.null") {
+    throw new Error("Unreviewed candidates must use an IS NULL version check.");
+  }
+  const prior = "2026-12-23T10:00:00.000Z";
+  if (candidateReviewVersionFilter(prior) !== "reviewed_at=eq.2026-12-23T10%3A00%3A00.000Z") {
+    throw new Error("Reviewed candidates must use the exact prior review timestamp.");
+  }
+  for (const invalid of [undefined, 1, {}, "not-a-date"]) {
+    let threw = false;
+    try { candidateReviewVersionFilter(invalid); } catch { threw = true; }
+    if (!threw) throw new Error("Invalid review version was accepted.");
   }
 });
 
