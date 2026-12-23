@@ -10,6 +10,17 @@ export type CandidateReviewRow = {
   status: "verification_pending" | "quarantined" | "rejected";
 };
 
+/** Ensure a database response belongs to the exact candidate requested. */
+export function assertCandidateReviewRowIdentity(
+  row: unknown,
+  candidateId: string,
+): asserts row is Record<string, unknown> {
+  if (!row || typeof row !== "object" || Array.isArray(row) ||
+      (row as Record<string, unknown>).id !== candidateId) {
+    throw new Error("Candidate record identity did not match the requested ID.");
+  }
+}
+
 export type CandidateReviewPatch = {
   status: CandidateReviewRow["status"];
   reviewed_by: string;
