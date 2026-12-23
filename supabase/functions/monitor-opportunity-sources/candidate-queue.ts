@@ -41,22 +41,31 @@ export function buildCandidateQueueInsert(
     throw new Error("A non-empty deduplication key is required.");
   }
 
-  const gate = assessCandidateForReview(candidate);
+  const safeCandidate = candidate && typeof candidate === "object" && !Array.isArray(candidate)
+    ? candidate
+    : {} as OpportunityCandidate;
+  const gate = assessCandidateForReview(safeCandidate);
+  const textValue = (value: unknown): string => typeof value === "string" ? value : "";
+  const eligibility = safeCandidate.eligibility &&
+      typeof safeCandidate.eligibility === "object" &&
+      !Array.isArray(safeCandidate.eligibility)
+    ? safeCandidate.eligibility
+    : {};
   return {
     source_id: sourceId,
-    opportunity_type: candidate.opportunityType,
-    title: candidate.title.trim(),
-    issuer: candidate.issuer.trim(),
-    official_domain: candidate.officialDomain.trim().toLowerCase(),
-    canonical_url: candidate.canonicalUrl,
-    source_document_url: candidate.sourceDocumentUrl,
-    source_document_sha256: candidate.sourceDocumentSha256.trim().toLowerCase(),
-    application_url: candidate.applicationUrl,
-    published_on: candidate.publishedOn,
-    application_opens_on: candidate.applicationOpensOn,
-    deadline: candidate.deadline,
-    eligibility: candidate.eligibility,
-    candidate_payload: { ...candidate },
+    opportunity_type: safeCandidate.opportunityType === "scholarship" ? "scholarship" : "government_job",
+    title: textValue(safeCandidate.title).trim(),
+    issuer: textValue(safeCandidate.issuer).trim(),
+    official_domain: textValue(safeCandidate.officialDomain).trim().toLowerCase(),
+    canonical_url: textValue(safeCandidate.canonicalUrl),
+    source_document_url: textValue(safeCandidate.sourceDocumentUrl),
+    source_document_sha256: textValue(safeCandidate.sourceDocumentSha256).trim().toLowerCase(),
+    application_url: typeof safeCandidate.applicationUrl === "string" ? safeCandidate.applicationUrl : null,
+    published_on: textValue(safeCandidate.publishedOn),
+    application_opens_on: typeof safeCandidate.applicationOpensOn === "string" ? safeCandidate.applicationOpensOn : null,
+    deadline: textValue(safeCandidate.deadline),
+    eligibility,
+    candidate_payload: { ...safeCandidate },
     dedupe_key: normalizedDedupeKey,
     status: gate.acceptedForReview ? "verification_pending" : "quarantined",
     gate_reasons: gate.reasons,
