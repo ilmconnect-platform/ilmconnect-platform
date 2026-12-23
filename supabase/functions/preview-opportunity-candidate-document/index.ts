@@ -94,7 +94,9 @@ Deno.serve(async (req: Request) => {
     });
     if (!candidateResponse.ok) throw new Error("Candidate document record could not be loaded.");
     const rows = await candidateResponse.json();
-    if (!Array.isArray(rows) || rows.length !== 1) return json({ error: "Candidate not found." }, 404, origin);
+    if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.id !== candidateId) {
+      return json({ error: "Candidate not found." }, 404, origin);
+    }
 
     const validated = validateCandidatePreviewRecord(rows[0]);
     const encodedPath = validated.objectPath.split("/").map(encodeURIComponent).join("/");
