@@ -7,6 +7,7 @@ export type CandidatePersistenceResult =
 export type CandidatePersistenceConfig = {
   supabaseUrl: string;
   serviceRoleKey: string;
+  timeoutMs?: number;
 };
 
 export type FetchLike = (
@@ -43,34 +44,66 @@ export async function persistCandidateQueueRow(
     throw new Error("Candidate queue database URL must be a trusted HTTPS URL.");
   }
 
+  const timeoutMs = config.timeoutMs ?? 10_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
+    throw new Error("Candidate queue timeout must be between 1 and 60000 milliseconds.");
+  }
   const endpoint = new URL("/rest/v1/opportunity_candidates", baseUrl);
-  const response = await fetcher(endpoint, {
-    method: "POST",
-    headers: {
-      apikey: config.serviceRoleKey,
-      authorization: `Bearer ${config.serviceRoleKey}`,
-      "content-type": "application/json",
-      prefer: "resolution=ignore-duplicates,return=representation",
-    },
-    body: JSON.stringify(row),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetcher(endpoint, {
+      method: "POST",
+      redirect: "manual",
+      signal: controller.signal,
+      headers: {
+        apikey: config.serviceRoleKey,
+        authorization: `Bearer ${config.serviceRoleKey}`,
+        "content-type": "application/json",
+        prefer: "resolution=ignore-duplicates,return=representation",
+      },
+      body: JSON.stringify(row),
+    });
 
-  if (!response.ok) {
-    // Avoid returning database response bodies that could contain sensitive details.
-    throw new Error(`Candidate queue insert failed (HTTP ${response.status}).`);
-  }
+    if (response.status >= 300 && response.status < 400) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve redirect rejection.
+      }
+      throw new Error("Candidate queue redirects are not accepted.");
+    }
+    if (!response.ok) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve the HTTP failure.
+      }
+      throw new Error(`Candidate queue insert failed (HTTP ${response.status}).`);
+    }
 
-  const insertedRows: unknown = await response.json();
-  if (!Array.isArray(insertedRows)) {
-    throw new Error("Candidate queue returned an unexpected insert response.");
-  }
-  if (insertedRows.length === 0) {
-    return { inserted: false, reason: "duplicate" };
-  }
+    const insertedRows: unknown = await response.json();
+    if (!Array.isArray(insertedRows)) {
+      throw new Error("Candidate queue returned an unexpected insert response.");
+    }
+    if (insertedRows.length === 0) {
+      return { inserted: false, reason: "duplicate" };
+    }
 
-  const first = insertedRows[0] as { id?: unknown };
-  if (typeof first?.id !== "string" || !first.id) {
-    throw new Error("Candidate queue insert did not return a candidate ID.");
+    const first = insertedRows[0] as { id?: unknown };
+    if (typeof first?.id !== "string" || !first.id) {
+      throw new Error("Candidate queue insert did not return a candidate ID.");
+    }
+    return { inserted: true, candidateId: first.id };
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("Candidate queue insert timed out.");
+    }
+    if (error instanceof Error && error.message.includes("Candidate queue")) {
+      throw error;
+    }
+    throw new Error("Candidate queue insert request failed.");
+  } finally {
+    clearTimeout(timer);
   }
-  return { inserted: true, candidateId: first.id };
 }
