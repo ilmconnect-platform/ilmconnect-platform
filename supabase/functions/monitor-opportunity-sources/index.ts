@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
+import { shouldRunNJPPrivateIntake } from "./njp-monitor-feature-gate.ts";
 
 type OpportunitySource = {
   id: string;
@@ -143,10 +144,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const njpSourceIsDue = dueSources.some((source) =>
-      source.official_domain === "www.njp.gov.pk" &&
-      source.listing_url === "https://www.njp.gov.pk/jobs/live"
-    );
+    const shouldRunNJPIntake = shouldRunNJPPrivateIntake(NJP_PRIVATE_INTAKE_ENABLED, dueSources);
     let njpIntake: Record<string, unknown> = {
       enabled: NJP_PRIVATE_INTAKE_ENABLED,
       status: NJP_PRIVATE_INTAKE_ENABLED ? "not_due" : "disabled",
@@ -154,7 +152,7 @@ Deno.serve(async (req: Request) => {
       queued: 0,
     };
     let njpFailure = false;
-    if (NJP_PRIVATE_INTAKE_ENABLED && njpSourceIsDue) {
+    if (shouldRunNJPIntake) {
       try {
         if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
           throw new Error("NJP private intake requires server-side Supabase credentials.");
