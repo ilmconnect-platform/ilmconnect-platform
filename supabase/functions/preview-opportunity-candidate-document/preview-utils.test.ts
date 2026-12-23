@@ -1,4 +1,4 @@
-import { validateCandidatePreviewRecord } from "./preview-utils.ts";
+import { readPreviewRequest, validateCandidatePreviewRecord } from "./preview-utils.ts";
 
 const base = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -36,4 +36,33 @@ function assertThrows(fn: () => unknown): void {
   let threw = false;
   try { fn(); } catch { threw = true; }
   if (!threw) throw new Error("Expected function to throw.");
+}
+
+Deno.test("preview request parser accepts small JSON and rejects oversized declared or streamed bodies", async () => {
+  const valid = new Request("https://example.test/preview", { method: "POST", body: JSON.stringify({ candidateId: base.id }) });
+  const parsed = await readPreviewRequest(valid) as { candidateId?: string };
+  assertEquals(parsed.candidateId, base.id);
+
+  const declared = new Request("https://example.test/preview", {
+    method: "POST", headers: { "content-length": "2048" }, body: "{}",
+  });
+  await assertRejects(() => readPreviewRequest(declared), RangeError);
+
+  const streamed = new Request("https://example.test/preview", { method: "POST", body: "x".repeat(2048) });
+  await assertRejects(() => readPreviewRequest(streamed), RangeError);
+});
+
+Deno.test("preview request parser rejects malformed JSON and invalid UTF-8", async () => {
+  const malformed = new Request("https://example.test/preview", { method: "POST", body: "{" });
+  await assertRejects(() => readPreviewRequest(malformed), SyntaxError);
+  const invalidUtf8 = new Request("https://example.test/preview", {
+    method: "POST", body: new Uint8Array([0xff]),
+  });
+  await assertRejects(() => readPreviewRequest(invalidUtf8), SyntaxError);
+});
+
+async function assertRejects(action: () => Promise<unknown>, errorType: new (...args: never[]) => Error): Promise<void> {
+  let caught: unknown;
+  try { await action(); } catch (error) { caught = error; }
+  if (!(caught instanceof errorType)) throw new Error("Expected " + errorType.name + ".");
 }
