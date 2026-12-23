@@ -141,6 +141,9 @@ async function loadOriginalPreview() {
     if (error || !data?.previewUrl) {
       throw new Error(error?.message || data?.error || "Private PDF preview is unavailable.");
     }
+    if (data.candidateId !== requestedCandidateId) {
+      throw new Error("The preview service returned a different candidate document.");
+    }
     const preview = new URL(data.previewUrl);
     if (preview.origin !== "https://kwwefexvactnrsaogvik.supabase.co" ||
         !preview.pathname.startsWith("/storage/v1/object/sign/opportunity-original-documents/")) {
