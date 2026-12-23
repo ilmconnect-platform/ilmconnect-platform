@@ -147,6 +147,22 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
   if (eligibility.reviewedDocumentSha256 !== hash) {
     throw new Error("NJP eligibility evidence is not bound to the stored original PDF.");
   }
+  if (eligibility.requiresManualExtraction === true) {
+    throw new Error("NJP eligibility still requires manual extraction from the original PDF.");
+  }
+  const evidenceReview = eligibility.evidenceReview;
+  if (!evidenceReview || typeof evidenceReview !== "object" || Array.isArray(evidenceReview)) {
+    throw new Error("NJP original-PDF evidence integrity review is missing.");
+  }
+  const integrity = evidenceReview as Record<string, unknown>;
+  if (
+    integrity.documentHashMatches !== true ||
+    integrity.evidenceIntegrityPassed !== true ||
+    integrity.decision !== "ready_for_human_review" ||
+    integrity.requiresHumanApproval !== true
+  ) {
+    throw new Error("NJP original-PDF evidence integrity review did not pass.");
+  }
   const evidence = eligibility.eligibilityEvidence;
   const conflicts = eligibility.eligibilityConflicts;
   if (!Array.isArray(evidence) || evidence.length === 0 ||
