@@ -149,8 +149,7 @@ Deno.serve(async (req: Request) => {
     let njpIntake: Record<string, unknown> = {
       enabled: NJP_PRIVATE_INTAKE_ENABLED,
       status: NJP_PRIVATE_INTAKE_ENABLED ? "not_due" : "disabled",
-      candidates_discovered: 0,
-      queued: 0,
+      ...summarizeNJPIntakeOutcomes([]),
     };
     let njpFailure = false;
     if (shouldRunNJPIntake) {
@@ -177,8 +176,7 @@ Deno.serve(async (req: Request) => {
           njpIntake = {
             enabled: true,
             status: njpResult.status,
-            candidates_discovered: 0,
-            queued: 0,
+            ...summarizeNJPIntakeOutcomes([]),
           };
         }
       } catch (error) {
@@ -187,8 +185,7 @@ Deno.serve(async (req: Request) => {
           enabled: true,
           status: "failed",
           error: (error instanceof Error ? error.message : "Unknown NJP intake error.").slice(0, 500),
-          candidates_discovered: 0,
-          queued: 0,
+          ...summarizeNJPIntakeOutcomes([]),
         };
       }
     }
