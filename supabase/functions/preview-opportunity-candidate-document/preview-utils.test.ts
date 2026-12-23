@@ -57,6 +57,17 @@ Deno.test("preview request parser accepts small JSON and rejects oversized decla
   await assertRejects(() => readPreviewRequest(streamed), RangeError);
 });
 
+Deno.test("preview request parser times out on a stalled request body", async () => {
+  const stalled = new Request("https://example.test/preview", {
+    method: "POST",
+    body: new ReadableStream<Uint8Array>({
+      pull() { return new Promise(() => {}); },
+    }),
+    duplex: "half",
+  });
+  await assertRejects(() => readPreviewRequest(stalled, 5), DOMException);
+});
+
 Deno.test("preview request parser rejects malformed JSON and invalid UTF-8", async () => {
   const malformed = new Request("https://example.test/preview", { method: "POST", body: "{" });
   await assertRejects(() => readPreviewRequest(malformed), SyntaxError);
