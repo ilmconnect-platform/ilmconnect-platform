@@ -126,6 +126,7 @@ async function loadOriginalPreview() {
   const button = $("loadOriginalPreview");
   const target = $("originalPreview");
   if (!button || !target || !selectedId) return;
+  const requestedCandidateId = selectedId;
   button.disabled = true;
   target.textContent = "Checking Founder session and requesting a short-lived private link…";
   try {
@@ -134,8 +135,9 @@ async function loadOriginalPreview() {
       throw new Error("Please sign in again with the Founder account.");
     }
     const { data, error } = await supabase.functions.invoke("preview-opportunity-candidate-document", {
-      body: { candidateId: selectedId },
+      body: { candidateId: requestedCandidateId },
     });
+    if (selectedId !== requestedCandidateId) return;
     if (error || !data?.previewUrl) {
       throw new Error(error?.message || data?.error || "Private PDF preview is unavailable.");
     }
