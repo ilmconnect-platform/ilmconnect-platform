@@ -194,3 +194,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - No original advertisement PDF hosted by PPSC, nor a readable current PPSC official listing response, was obtained in this check. Do not create a PPSC candidate, mark the advertisement open, extract eligibility, or publish based on these summaries.
 - Keep PPSC inactive. The next gate remains an authorized, bounded fetch of the official PPSC listing and the original advertisement document, followed by sanitized fixtures and negative tests.
 - Documentation only: no registry changes, activation, monitor wiring, candidate insertion, deployment, scheduling, or publishing.
+
+
+## FPSC official-source discovery checkpoint — 23 December 2026
+- The official FPSC domain was discoverable in current search results and returned its General Recruitment/Jobs & Advertisements navigation and latest-notice summaries. The research browser could not directly open the homepage, so this is not yet a captured or reproducible HTML fixture.
+- An official-host FPSC PDF for Consolidated Advertisement No. 4-A/2026 was discoverable. Its document states an application closing date of 14 December 2026; that date is already past as of this checkpoint. It must not be represented as an open vacancy.
+- Search results also surfaced older official advertisement PDFs and changing notice summaries. Do not infer current vacancy status from a search snippet or treat an old advertisement as active.
+- No FPSC parser, candidate extraction, or ingestion was added. Before implementation, obtain a bounded official listing-page response and the linked original advertisement PDF, then verify link relationships, dates, issuer text, and page-level eligibility evidence with sanitized fixtures and negative tests.
+- This is a research/documentation checkpoint only. It does not change the source registry, activate FPSC, wire the parser to monitoring, insert candidates, deploy an Edge Function, schedule checks, or publish jobs.
