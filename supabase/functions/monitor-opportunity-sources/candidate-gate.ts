@@ -113,6 +113,15 @@ export function assessCandidateForReview(candidate: OpportunityCandidate): Candi
     reasons.push("Deadline cannot be earlier than the application opening date.");
   }
 
+  if (
+    candidate.applicationOpensOn !== null &&
+    isRealIsoDate(candidate.publishedOn) &&
+    isRealIsoDate(candidate.applicationOpensOn) &&
+    candidate.applicationOpensOn < candidate.publishedOn
+  ) {
+    reasons.push("Application opening date cannot be earlier than the publication date.");
+  }
+
   const eligibility = candidate.eligibility;
   if (
     !eligibility ||
