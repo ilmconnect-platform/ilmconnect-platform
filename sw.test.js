@@ -83,3 +83,42 @@ test("cross-origin public GET never falls back to local cache", async () => {
   await assert.rejects(harness.dispatch(request("https://cdn.example/style.css")), /Offline/);
   assert.deepEqual(harness.cacheCalls, []);
 });
+
+test("signed media is fetched directly and never written through cache APIs", async () => {
+  let networkCalls = 0;
+  const harness = loadFetchHandler({
+    fetchImpl: async () => {
+      networkCalls += 1;
+      return "fresh-private-media";
+    }
+  });
+  assert.equal(
+    await harness.dispatch(request("https://project.supabase.co/storage/v1/object/sign/lecture-pdfs/private/file.pdf")),
+    "fresh-private-media"
+  );
+  assert.equal(networkCalls, 1);
+  assert.deepEqual(harness.cacheCalls, []);
+});
+
+test("non-GET requests are left to the browser network stack", () => {
+  let fetchHandler;
+  const context = {
+    URL,
+    Promise,
+    fetch: async () => { throw new Error("must not be called"); },
+    caches: {},
+    self: {
+      location: { origin: "https://ilmconnect.example" },
+      addEventListener(type, handler) { if (type === "fetch") fetchHandler = handler; },
+      skipWaiting() {},
+      clients: { claim() {} }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync("sw.js", "utf8"), context, { filename: "sw.js" });
+  let responded = false;
+  fetchHandler({
+    request: { method: "POST", url: "https://ilmconnect.example/api", headers: { has: () => false } },
+    respondWith() { responded = true; }
+  });
+  assert.equal(responded, false);
+});
