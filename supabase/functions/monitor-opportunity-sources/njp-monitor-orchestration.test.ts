@@ -114,7 +114,7 @@ Deno.test("active discovery re-fetches original PDF and routes only into the pri
       listingPageUrl: url,
       detailPagesChecked: 1,
       outcomes: [{
-        listing: { canonicalUrl: evidence.canonicalUrl, title: evidence.title },
+        listing: { canonicalUrl: evidence.canonicalUrl, title: evidence.title, listingPageUrl: NJP_REGISTERED_LISTING_URL },
         ok: true,
         evidence,
       }],
