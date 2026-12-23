@@ -48,15 +48,17 @@ function isoDate(value: unknown): string | null {
   const input = value.trim();
   // Preserve the calendar date written by the issuer. Converting an offset
   // timestamp to UTC first can move a deadline to the previous/next day.
+  const parsedTimestamp = Date.parse(input);
   const dateTimeMatch = input.match(
     /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i,
   );
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input)
     ? input
-    : dateTimeMatch?.[1] ??
-      (Number.isFinite(Date.parse(input))
-        ? new Date(input).toISOString().slice(0, 10)
-        : null);
+    : dateTimeMatch && Number.isFinite(parsedTimestamp)
+    ? dateTimeMatch[1]
+    : Number.isFinite(parsedTimestamp)
+    ? new Date(parsedTimestamp).toISOString().slice(0, 10)
+    : null;
   if (!dateOnly) return null;
   const parsed = new Date(dateOnly + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) &&
