@@ -51,6 +51,21 @@ Deno.test("reuses a duplicate object only after verifying its exact content hash
   assertEquals(result.reusedExistingObject, true);
 });
 
+Deno.test("bounds duplicate-object verification before hashing downloaded bytes", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
+      calls++;
+      if (calls === 1) return new Response("duplicate", { status: 409 });
+      return new Response(new Uint8Array(bytes.byteLength + 1));
+    }),
+    Error,
+    "exceeds",
+  );
+  assertEquals(calls, 2);
+});
+
 Deno.test("rejects tampered hash, non-PDF bytes, and oversized files before upload", async () => {
   let calls = 0;
   await assertRejects(
