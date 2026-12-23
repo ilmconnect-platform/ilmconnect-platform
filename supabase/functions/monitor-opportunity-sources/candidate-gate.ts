@@ -30,7 +30,17 @@ function isHttpsUrl(value: string): URL | null {
   if (/\s|\\/.test(value)) return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const hostname = url.hostname.toLowerCase();
+    const isLocalHostname = hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") ||
+      hostname === "0.0.0.0";
+    const isIpv4Literal = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
+    const isIpv6Literal = hostname.startsWith("[") && hostname.endsWith("]");
+    if (
+      url.protocol !== "https:" || url.username || url.password || url.port ||
+      isLocalHostname || isIpv4Literal || isIpv6Literal
+    ) return null;
     return url;
   } catch {
     return null;
