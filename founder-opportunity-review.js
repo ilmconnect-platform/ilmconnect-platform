@@ -100,6 +100,7 @@ function renderDetail() {
     ${field("Issuing authority", c.issuer)}
     ${field("Official domain", c.official_domain)}
     ${linkField("Original advertisement / PDF", originalUrl, "Open original document on official domain")}
+    <div class="review-field"><button type="button" class="review-btn" id="loadOriginalPreview">Load secure private PDF preview</button><p class="muted">Founder-only preview link expires after 60 seconds and is requested only when you press the button.</p><div id="originalPreview" aria-live="polite"></div></div>
     ${field("Original PDF SHA-256", c.source_document_sha256)}
     ${linkField("Official listing", sourceUrl, "Open official listing")}
     ${linkField("Application URL", appUrl, "Open application page")}
@@ -115,9 +116,55 @@ function renderDetail() {
     </div>
     <p class="muted">Reviewed by: ${escapeHtml(c.reviewed_by || "Not reviewed")} · ${escapeHtml(c.reviewed_at || "")}</p>
   `;
+  $("loadOriginalPreview")?.addEventListener("click", loadOriginalPreview);
   $("markReviewed")?.addEventListener("click", () => submitReview("mark_reviewed"));
   $("rejectCandidate")?.addEventListener("click", () => submitReview("reject"));
   renderHistory();
+}
+
+async function loadOriginalPreview() {
+  const button = $("loadOriginalPreview");
+  const target = $("originalPreview");
+  if (!button || !target || !selectedId) return;
+  button.disabled = true;
+  target.textContent = "Checking Founder session and requesting a short-lived private link…";
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData?.session?.access_token) {
+      throw new Error("Please sign in again with the Founder account.");
+    }
+    const { data, error } = await supabase.functions.invoke("preview-opportunity-candidate-document", {
+      body: { candidateId: selectedId },
+    });
+    if (error || !data?.previewUrl) {
+      throw new Error(error?.message || data?.error || "Private PDF preview is unavailable.");
+    }
+    const preview = new URL(data.previewUrl);
+    if (preview.origin !== "https://kwwefexvactnrsaogvik.supabase.co" ||
+        !preview.pathname.startsWith("/storage/v1/object/sign/opportunity-original-documents/")) {
+      throw new Error("The preview service returned an untrusted URL.");
+    }
+    target.replaceChildren();
+    const link = document.createElement("a");
+    link.href = preview.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open secure PDF in a new tab";
+    link.style.color = "#18d2b8";
+    const frame = document.createElement("iframe");
+    frame.src = preview.href;
+    frame.title = "Private original opportunity PDF";
+    frame.loading = "lazy";
+    frame.referrerPolicy = "no-referrer";
+    frame.style.cssText = "display:block;width:100%;height:520px;margin-top:10px;border:1px solid #1e354d;border-radius:10px;background:#08101a";
+    target.append(link, frame);
+    showStatus("Private PDF preview loaded. Its signed link expires in " + String(data.expiresIn || 60) + " seconds.");
+  } catch (error) {
+    target.textContent = error instanceof Error ? error.message : "Private PDF preview failed.";
+    showStatus("Private PDF preview could not be loaded.", true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderHistory() {
