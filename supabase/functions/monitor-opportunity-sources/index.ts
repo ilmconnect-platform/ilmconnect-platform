@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake } from "./njp-monitor-feature-gate.ts";
-import { summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
+import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 
 type OpportunitySource = {
   id: string;
@@ -164,9 +164,10 @@ Deno.serve(async (req: Request) => {
         );
         if (njpResult.status === "private_intake_completed") {
           const metrics = summarizeNJPIntakeOutcomes(njpResult.intake);
+          njpFailure = hasNJPIntakeFailures(njpResult.intake);
           njpIntake = {
             enabled: true,
-            status: njpResult.status,
+            status: njpFailure ? "partial" : njpResult.status,
             source_id: njpResult.registry.source.id,
             detail_pages_checked: njpResult.discovery.detailPagesChecked,
             ...metrics,
@@ -210,7 +211,7 @@ Deno.serve(async (req: Request) => {
         items_verified: 0,
         items_published: 0,
         error_summary: failed || njpFailure
-          ? [failed ? `${failed} source check(s) failed.` : "", njpFailure ? "NJP private intake failed." : ""].filter(Boolean).join(" ")
+          ? [failed ? `${failed} source check(s) failed.` : "", njpFailure ? "NJP private intake had candidate-level failures." : ""].filter(Boolean).join(" ")
           : null,
         details: {
           active_sources: allSources.length,
