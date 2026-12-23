@@ -51,7 +51,15 @@ Deno.test("review request body cancels a stalled stream after the timeout", asyn
   const init: RequestInit = { method: "POST", body: stalled };
   Object.defineProperty(init, "duplex", { value: "half" });
   const request = new Request("https://example.test/review", init);
-  await assertRejects(() => readBoundedJsonBody(request), DOMException);
+  let caught: unknown;
+  try {
+    await readBoundedJsonBody(request, 8192, 10);
+  } catch (error) {
+    caught = error;
+  }
+  if (!(caught instanceof DOMException) || caught.name !== "TimeoutError") {
+    throw new Error("A stalled review request must fail with TimeoutError.");
+  }
 });
 
 Deno.test("review request body rejects malformed JSON and invalid UTF-8", async () => {
