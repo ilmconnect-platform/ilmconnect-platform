@@ -1,4 +1,4 @@
-const CACHE_NAME = "ilmconnect-v13";
+const CACHE_NAME = "ilmconnect-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -33,9 +33,29 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+function isPrivateMediaRequest(request) {
+  const url = new URL(request.url);
+  return (
+    url.pathname.includes("/storage/v1/object/sign/") ||
+    url.searchParams.has("token") ||
+    request.headers.has("authorization")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  // Signed/private media must never be served from an offline cache fallback.
+  if (isPrivateMediaRequest(event.request)) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request).catch(() => {
+      const url = new URL(event.request.url);
+      if (url.origin !== self.location.origin) throw new Error("Offline");
+      return caches.match(event.request);
+    })
   );
 });
