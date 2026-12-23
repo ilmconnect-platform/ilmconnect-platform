@@ -275,3 +275,24 @@ Deno.test("accepts a secure external application URL without credentials or cust
     assertEquals(result.evidence.applicationUrl, "https://apply.example/jobs/123");
   }
 });
+
+Deno.test("rejects localhost and IP-literal application URLs", () => {
+  const unsafeUrls = [
+    "https://localhost/apply",
+    "https://portal.localhost/apply",
+    "https://127.0.0.1/apply",
+    "https://192.168.1.10/apply",
+    "https://[::1]/apply",
+  ];
+
+  for (const applicationUrl of unsafeUrls) {
+    const html = validHtml.replace(
+      '"description": "<p>Qualification and experience are described in the official advertisement.</p>"',
+      '"description": "<p>Qualification and experience are described in the official advertisement.</p>",' +
+        '"applicationUrl": ' + JSON.stringify(applicationUrl),
+    );
+    const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+    assertEquals(result.ok, true);
+    if (result.ok) assertEquals(result.evidence.applicationUrl, null);
+  }
+});
