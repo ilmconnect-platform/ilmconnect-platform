@@ -928,15 +928,25 @@ async function openLectureMedia(event, lectureId) {
 }
 
 async function refreshLectureMedia(element, lectureId) {
-  if (!element || element.dataset.refreshing === "1" || element.dataset.refreshed === "1") return;
+  if (!element || element.dataset.refreshing === "1" || element.dataset.refreshed === "1" || element.dataset.refreshFailed === "1") return;
   element.dataset.refreshing = "1";
   try {
     const freshUrl = await createFreshLectureSignedUrl(lectureId);
     element.dataset.refreshed = "1";
+    const markRefreshFailed = () => {
+      delete element.dataset.refreshed;
+      element.dataset.refreshFailed = "1";
+      element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
+    };
+    element.addEventListener("loadedmetadata", () => {
+      delete element.dataset.refreshed;
+      delete element.dataset.refreshFailed;
+    }, { once: true });
+    element.addEventListener("error", markRefreshFailed, { once: true });
     element.src = freshUrl;
     if (typeof element.load === "function") element.load();
-    element.addEventListener("loadedmetadata", () => { delete element.dataset.refreshed; }, { once: true });
   } catch (e) {
+    element.dataset.refreshFailed = "1";
     element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
   } finally { delete element.dataset.refreshing; }
 }
