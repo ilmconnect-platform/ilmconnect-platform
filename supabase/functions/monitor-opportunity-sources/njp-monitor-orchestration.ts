@@ -6,7 +6,6 @@ import {
 import {
   discoverNJPDetailEvidence,
   type NjpDiscoveryResult,
-  type NjpVerifiedDocumentEvidence,
 } from "./njp-discovery.ts";
 import {
   fetchAndHashOfficialNJPPdf,
@@ -21,6 +20,11 @@ import type {
   FetchLike,
 } from "./candidate-persistence.ts";
 
+export type NjpPrivateIntakeOutcome =
+  | { listingUrl: string; status: "verification_pending" | "quarantined" | "duplicate"; result: NjpDocumentIngestionResult }
+  | { listingUrl: string; status: "discovery_rejected"; reasons: string[] }
+  | { listingUrl: string; status: "document_unavailable" };
+
 export type NjpMonitorOrchestrationResult =
   | { status: "source_inactive"; registry: Extract<NjpSourceLookupResult, { status: "found_inactive" }> }
   | { status: "source_not_ready"; registry: Exclude<NjpSourceLookupResult, { status: "found_active" | "found_inactive" }> }
@@ -31,20 +35,14 @@ export type NjpMonitorOrchestrationResult =
     intake: NjpPrivateIntakeOutcome[];
   };
 
-export type NjpPrivateIntakeOutcome =
-  | { listingUrl: string; status: "queued"; result: NjpDocumentIngestionResult }
-  | { listingUrl: string; status: "duplicate"; result: NjpDocumentIngestionResult }
-  | { listingUrl: string; status: "discovery_rejected"; reasons: string[] }
-  | { listingUrl: string; status: "document_unavailable" };
-
 /**
  * Registry-gated NJP discovery and private candidate intake.
  * An inactive, missing, ambiguous, or mismatched source never triggers an
  * NJP request. Active-source discovery is bounded by njp-discovery.ts.
- * Original PDFs are fetched again immediately before intake; the ingestion
- * helper hashes those exact bytes and compares them with discovery evidence.
- * Candidates enter only the private queue as verification_pending or
- * quarantined. This function never verifies or publishes opportunities.
+ * Original PDFs are fetched again immediately before intake; ingestion hashes
+ * those exact bytes and compares them with discovery evidence. Candidates enter
+ * only the private queue as verification_pending or quarantined. This helper
+ * never verifies or publishes opportunities.
  */
 export async function runRegistryGatedNJPDiscovery(
   registryConfig: NjpSourceRegistryConfig,
@@ -75,5 +73,46 @@ export async function runRegistryGatedNJPDiscovery(
     registry.source.listing_url,
     dependencies.discoveryFetcher,
   );
+  const intake: NjpPrivateIntakeOutcome[] = [];
 
+  for (const outcome of discovery.outcomes) {
+    if (!outcome.ok) {
+      intake.push({
+        listingUrl: outcome.listing.canonicalUrl,
+        status: "discovery_rejected",
+        reasons: outcome.reasons,
+      });
+      continue;
+    }
 
+    try {
+      const pdf = await (dependencies.fetchPdf ?? fetchAndHashOfficialNJPPdf)(
+        outcome.evidence.sourceDocumentUrl,
+        dependencies.pdfFetcher,
+      );
+      const result = await (dependencies.ingest ?? ingestNJPDocumentIntoPrivateQueue)(
+        outcome.evidence,
+        registry.source.id,
+        pdf.bytes,
+        candidateConfig,
+      );
+      intake.push({
+        listingUrl: outcome.listing.canonicalUrl,
+        status: !result.ingestion.persistence.inserted
+          ? "duplicate"
+          : result.ingestion.candidateStatus === "quarantined"
+          ? "quarantined"
+          : "verification_pending",
+        result,
+      });
+    } catch {
+      // Do not fabricate a queue row when the original bytes or safe write fail.
+      intake.push({
+        listingUrl: outcome.listing.canonicalUrl,
+        status: "document_unavailable",
+      });
+    }
+  }
+
+  return { status: "private_intake_completed", registry, discovery, intake };
+}
