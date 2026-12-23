@@ -149,3 +149,14 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Missing/ambiguous/mismatched/inactive registry states stop before NJP discovery, PDF retrieval, or candidate insertion. Discovery failures and unsafe PDF/queue failures are reported as bounded outcomes rather than being treated as successful intake.
 - Added tests for inactive-source no-network/no-write behavior, invalid registry states, registered listing URL use, original-PDF refetch, source UUID propagation, and quarantine routing.
 - The orchestration remains a helper, not connected to the deployed health-check Edge Function or a scheduler. NJP remains inactive; no candidates were inserted and no opportunities were published by this change.
+
+
+## Founder-only private candidate review endpoint (23 December 2026)
+- Added a separate `review-opportunity-candidates` Edge Function. It verifies the caller's access token against Supabase Auth, then checks the matching database profile's `role = founder` using server-side credentials. Browser-supplied user IDs and roles are never trusted.
+- The endpoint reads at most 100 private candidate rows and exposes the original-document URL/hash, extracted candidate evidence, eligibility, gate reasons, and current review metadata only after the founder check.
+- Supported decisions are deliberately limited to `mark_reviewed` and `reject`. Marking reviewed preserves `verification_pending`; quarantined candidates cannot be cleared by this action. Rejection changes only the private candidate status to `rejected`.
+- There is no approve, publish, or write to `public.opportunities` path in this endpoint. A future separate verification and publication authorization stage is required.
+- Candidate table RLS is enabled and the live database grants table access only to `service_role` and `postgres`; no authenticated or anonymous candidate policies were found. The endpoint therefore uses service credentials only after independently verifying the signed-in founder.
+- Deno tests cover request validation, review-only status preservation, quarantine blocking, rejection, and rejected-row immutability. CI now tests and type-checks this endpoint.
+- Limitation: the current table stores only the latest review note, not an append-only decision history. Do not describe it as a complete audit trail until a dedicated review-events table and transactional write path are implemented. The endpoint is committed but not deployed or wired into the founder dashboard.
+- NJP remains inactive. No candidate was inserted, approved, or published by this milestone.
