@@ -119,7 +119,7 @@ Deno.test("keeps duplicate result when best-effort private PDF cleanup times out
   let storageCalls = 0;
   let cleanupAborted = false;
   const result = await ingestCandidateIntoPrivateQueue(
-    validCandidate,
+    { ...validCandidate, sourceDocumentSha256: sha },
     "116936c1-91ab-44d6-8b3a-167d9127d26c",
     "duplicate-cleanup-timeout",
     config,
