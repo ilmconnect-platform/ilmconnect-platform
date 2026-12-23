@@ -27,9 +27,20 @@ const safeOfficialUrl = (raw, domain) => {
   } catch { return null; }
 };
 const safeHttpsUrl = (raw) => {
+  if (typeof raw !== "string" || /\\s|\\\\/.test(raw)) return null;
   try {
     const url = new URL(raw);
-    return url.protocol === "https:" && !url.port && !url.username && !url.password ? url.href : null;
+    const hostname = url.hostname.toLowerCase();
+    const normalizedHostname = hostname.replace(/\\.+$/, "");
+    const localHostname = normalizedHostname === "localhost" ||
+      normalizedHostname.endsWith(".localhost") ||
+      normalizedHostname.endsWith(".local") ||
+      normalizedHostname === "0.0.0.0";
+    const ipv4Literal = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(normalizedHostname);
+    const ipv6Literal = normalizedHostname.startsWith("[") && normalizedHostname.endsWith("]");
+    if (url.protocol !== "https:" || url.port || url.username || url.password ||
+        localHostname || ipv4Literal || ipv6Literal) return null;
+    return url.href;
   } catch { return null; }
 };
 const showStatus = (message, isError = false) => {
