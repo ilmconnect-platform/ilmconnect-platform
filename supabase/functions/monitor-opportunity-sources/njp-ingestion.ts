@@ -9,6 +9,7 @@ import type {
   CandidatePersistenceConfig,
   FetchLike,
 } from "./candidate-persistence.ts";
+import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
 import {
   extractNJPAdvertisementText,
   type ExtractedNjpPdfText,
@@ -59,6 +60,8 @@ export async function ingestNJPDocumentIntoPrivateQueue(
   dependencies: {
     extractor?: PdfTextExtractor;
     fetcher?: FetchLike;
+    storageConfig?: PrivateOpportunityDocumentConfig;
+    storageFetcher?: FetchLike;
   } = {},
 ): Promise<NjpDocumentIngestionResult> {
   if (!isUuid(sourceId)) {
@@ -120,6 +123,14 @@ export async function ingestNJPDocumentIntoPrivateQueue(
     njpDocumentDedupeKey(evidence),
     config,
     dependencies.fetcher,
+    dependencies.storageConfig ? {
+      privateDocument: {
+        bytes: originalPdfBytes,
+        sha256: reviewedDocumentSha256,
+        config: dependencies.storageConfig,
+        storageFetcher: dependencies.storageFetcher,
+      },
+    } : {},
   );
   return {
     ingestion,
