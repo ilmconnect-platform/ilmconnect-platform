@@ -58,13 +58,16 @@ Deno.test("preview request parser accepts small JSON and rejects oversized decla
 });
 
 Deno.test("preview request parser times out on a stalled request body", async () => {
-  const stalled = new Request("https://example.test/preview", {
+  const stalledInit: RequestInit = {
     method: "POST",
     body: new ReadableStream<Uint8Array>({
       pull() { return new Promise(() => {}); },
     }),
-    duplex: "half",
-  });
+  };
+  // Deno requires the Node-compatible duplex flag for streaming Request bodies,
+  // but its DOM RequestInit type does not currently declare that property.
+  Object.defineProperty(stalledInit, "duplex", { value: "half" });
+  const stalled = new Request("https://example.test/preview", stalledInit);
   await assertRejects(() => readPreviewRequest(stalled, 5), DOMException);
 });
 
