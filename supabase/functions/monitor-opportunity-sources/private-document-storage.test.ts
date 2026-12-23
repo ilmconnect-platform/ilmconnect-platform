@@ -75,6 +75,7 @@ Deno.test("rejects tampered hash, non-PDF bytes, and oversized files before uplo
 });
 
 Deno.test("rejects storage redirects and does not follow them", async () => {
+  const sha = await hash(bytes);
   let calls = 0;
   await assertRejects(
     () => storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
