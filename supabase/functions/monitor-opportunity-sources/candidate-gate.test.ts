@@ -74,6 +74,24 @@ Deno.test("rejects unsafe application URL and empty eligibility", () => {
   assertEquals(result.reasons.includes("Eligibility details are missing."), true);
 });
 
+Deno.test("rejects local and IP-literal application URLs", () => {
+  for (const applicationUrl of [
+    "https://localhost/apply",
+    "https://portal.localhost/apply",
+    "https://portal.local/apply",
+    "https://127.0.0.1/apply",
+    "https://192.168.1.10/apply",
+    "https://[::1]/apply",
+  ]) {
+    const result = assessCandidateForReview({ ...validCandidate, applicationUrl });
+    assertEquals(result.acceptedForReview, false);
+    assertEquals(
+      result.reasons.includes("Application URL must be a valid HTTPS URL without credentials or a custom port."),
+      true,
+    );
+  }
+});
+
 Deno.test("rejects missing title and issuer", () => {
   const result = assessCandidateForReview({ ...validCandidate, title: "  ", issuer: "" });
   assertEquals(result.acceptedForReview, false);
