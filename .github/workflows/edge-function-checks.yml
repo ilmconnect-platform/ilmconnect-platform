@@ -9,6 +9,8 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "script.js"
+      - "founder-opportunity-review.js"
+      - "founder-opportunity-review.html"
   push:
     branches:
       - main
@@ -20,6 +22,8 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "script.js"
+      - "founder-opportunity-review.js"
+      - "founder-opportunity-review.html"
 
 permissions:
   contents: read
