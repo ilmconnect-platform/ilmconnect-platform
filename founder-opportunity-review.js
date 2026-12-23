@@ -11,6 +11,7 @@ let selectedId = null;
 let busy = false;
 let previewExpiryTimer = null;
 let queueLoadGeneration = 0;
+let previewRequestGeneration = 0;
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -49,6 +50,7 @@ const showStatus = (message, isError = false) => {
 };
 
 function clearPrivateQueueView(message) {
+  previewRequestGeneration++;
   candidates = [];
   auditEvents = [];
   selectedId = null;
@@ -123,6 +125,7 @@ function linkField(label, url, text) {
     : field(label, "No safe HTTPS link available");
 }
 function renderDetail() {
+  previewRequestGeneration++;
   if (previewExpiryTimer !== null) {
     window.clearTimeout(previewExpiryTimer);
     previewExpiryTimer = null;
@@ -169,6 +172,8 @@ async function loadOriginalPreview() {
   const target = $("originalPreview");
   if (!button || !target || !selectedId) return;
   const requestedCandidateId = selectedId;
+  const requestGeneration = ++previewRequestGeneration;
+  const isCurrentRequest = () => requestGeneration === previewRequestGeneration && selectedId === requestedCandidateId;
   if (previewExpiryTimer !== null) {
     window.clearTimeout(previewExpiryTimer);
     previewExpiryTimer = null;
@@ -177,13 +182,14 @@ async function loadOriginalPreview() {
   target.textContent = "Checking Founder session and requesting a short-lived private link…";
   try {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (!isCurrentRequest()) return;
     if (sessionError || !sessionData?.session?.access_token) {
       throw new Error("Please sign in again with the Founder account.");
     }
     const { data, error } = await supabase.functions.invoke("preview-opportunity-candidate-document", {
       body: { candidateId: requestedCandidateId },
     });
-    if (selectedId !== requestedCandidateId) return;
+    if (!isCurrentRequest()) return;
     if (error || !data?.previewUrl) {
       throw new Error(error?.message || data?.error || "Private PDF preview is unavailable.");
     }
@@ -218,10 +224,12 @@ async function loadOriginalPreview() {
     }, expiresIn * 1000);
     showStatus("Private PDF preview loaded. Its signed link expires in " + String(expiresIn) + " seconds.");
   } catch (error) {
-    target.textContent = error instanceof Error ? error.message : "Private PDF preview failed.";
-    showStatus("Private PDF preview could not be loaded.", true);
+    if (isCurrentRequest()) {
+      target.textContent = error instanceof Error ? error.message : "Private PDF preview failed.";
+      showStatus("Private PDF preview could not be loaded.", true);
+    }
   } finally {
-    button.disabled = false;
+    if (isCurrentRequest()) button.disabled = false;
   }
 }
 
