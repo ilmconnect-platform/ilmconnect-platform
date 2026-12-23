@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/**"
+      - "supabase/migrations/**"
       - ".github/workflows/edge-function-checks.yml"
       - "sw.js"
       - "sw.test.js"
@@ -14,6 +15,7 @@ on:
       - feature/lecture-upload-size-hardening
     paths:
       - "supabase/functions/**"
+      - "supabase/migrations/**"
       - ".github/workflows/edge-function-checks.yml"
       - "sw.js"
       - "sw.test.js"
