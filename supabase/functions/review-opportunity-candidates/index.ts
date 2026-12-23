@@ -149,10 +149,17 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const currentStatus = rows[0].status;
+    if (currentStatus !== "verification_pending" &&
+        currentStatus !== "quarantined" &&
+        currentStatus !== "rejected") {
+      return json({ error: "Candidate has an unsupported review status." }, 409, origin);
+    }
+
     let patch;
     try {
       patch = buildCandidateReviewPatch(
-        { status: rows[0].status },
+        { status: currentStatus },
         request,
         founderId,
         new Date().toISOString(),
@@ -164,7 +171,7 @@ Deno.serve(async (req: Request) => {
       }, 409, origin);
     }
     const update = await serviceRequest(
-      `opportunity_candidates?id=eq.${encodeURIComponent(request.candidateId)}&status=eq.${encodeURIComponent(rows[0].status)}`,
+      `opportunity_candidates?id=eq.${encodeURIComponent(request.candidateId)}&status=eq.${encodeURIComponent(currentStatus)}`,
       {
         method: "PATCH",
         headers: { prefer: "return=representation" },
