@@ -108,3 +108,34 @@ Deno.test("does not follow an unsafe redirect from the listing page", async () =
   ).catch((error) => error instanceof Error && error.message.includes("redirects"));
   assertEquals(result, true);
 });
+
+
+Deno.test("caps each discovery run at ten detail pages and fetches them sequentially", async () => {
+  const links = Array.from({ length: 15 }, (_, index) =>
+    `<a href="/jobs/detail/${index + 1}">Vacancy ${index + 1}</a>`
+  ).join("");
+  const requested: string[] = [];
+  let activeDetailRequests = 0;
+  let maxActiveDetailRequests = 0;
+  const result = await discoverNJPDetailEvidence(listingUrl, async (input) => {
+    const url = String(input);
+    requested.push(url);
+    if (url === listingUrl) {
+      return new Response(links, { headers: { "content-type": "text/html" } });
+    }
+    activeDetailRequests++;
+    maxActiveDetailRequests = Math.max(maxActiveDetailRequests, activeDetailRequests);
+    await Promise.resolve();
+    activeDetailRequests--;
+    return new Response("<html>No structured posting</html>", {
+      headers: { "content-type": "text/html" },
+    });
+  });
+
+  assertEquals(result.detailPagesChecked, 10);
+  assertEquals(result.outcomes.length, 10);
+  assertEquals(requested.length, 11);
+  assertEquals(maxActiveDetailRequests, 1);
+  assertEquals(requested[1], "https://www.njp.gov.pk/jobs/detail/1");
+  assertEquals(requested[10], "https://www.njp.gov.pk/jobs/detail/10");
+});
