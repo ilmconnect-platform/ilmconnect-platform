@@ -23,6 +23,8 @@ function loadUploadHelper(xhrBehavior = "success", session = { access_token: "to
       });
       if (xhrBehavior === "timeout") queueMicrotask(() => this.ontimeout());
       if (xhrBehavior === "abort") queueMicrotask(() => this.onabort());
+      if (xhrBehavior === "network") queueMicrotask(() => this.onerror());
+      if (xhrBehavior === "http-error") queueMicrotask(() => { this.status = 403; this.responseText = JSON.stringify({ message: "new row violates storage policy" }); this.onload(); });
     }
   }
   const context = {
@@ -61,6 +63,16 @@ test("upload helper reports a clear timeout failure", async () => {
 test("upload helper reports cancellation", async () => {
   const h = loadUploadHelper("abort");
   await assert.rejects(h.upload(file, "lecture-videos", "user-1", () => {}), /Upload was cancelled/);
+});
+
+test("upload helper reports network failures without returning a storage path", async () => {
+  const h = loadUploadHelper("network");
+  await assert.rejects(h.upload(file, "lecture-videos", "user-1", () => {}), /Network error during upload/);
+});
+
+test("upload helper surfaces Storage authorization errors", async () => {
+  const h = loadUploadHelper("http-error");
+  await assert.rejects(h.upload(file, "lecture-videos", "user-1", () => {}), /new row violates storage policy/);
 });
 
 test("upload helper refuses a session belonging to another account", async () => {
