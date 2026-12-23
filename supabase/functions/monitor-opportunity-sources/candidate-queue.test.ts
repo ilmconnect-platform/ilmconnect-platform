@@ -88,6 +88,18 @@ Deno.test("maps impossible calendar dates to null for quarantine persistence", (
   assertEquals(row.deadline, null);
 });
 
+Deno.test("rejects non-string deduplication keys without throwing a type error", () => {
+  for (const invalid of [null, 42, {}, []]) {
+    let message = "";
+    try {
+      buildCandidateQueueInsert(validCandidate, null, invalid as unknown as string);
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    assertEquals(message, "A non-empty deduplication key is required.");
+  }
+});
+
 Deno.test("maps a null candidate payload to quarantine without throwing", () => {
   const row = buildCandidateQueueInsert(null as unknown as OpportunityCandidate, null, "null-candidate");
   assertEquals(row.status, "quarantined");
