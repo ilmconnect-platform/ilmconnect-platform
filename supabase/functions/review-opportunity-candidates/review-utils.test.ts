@@ -117,6 +117,18 @@ const validNJPRecord = () => ({
   source_document_stored_at: reviewedAt,
   eligibility: {
     reviewedDocumentSha256: hash,
+    requiresManualExtraction: false,
+    evidenceReview: {
+      documentHashMatches: true,
+      evidenceIntegrityPassed: true,
+      decision: "ready_for_human_review",
+      requiresHumanApproval: true,
+      conflicts: [],
+      checks: [
+        { criterion: "education", pageNumber: 1, status: "matched" },
+        { criterion: "age", pageNumber: 2, status: "matched" },
+      ],
+    },
     education: "Bachelor degree",
     age: "18 to 28 years",
     eligibilityEvidence: [
@@ -152,10 +164,18 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   ];
   const duplicateCriterionEvidence = validNJPRecord();
   duplicateCriterionEvidence.eligibility.eligibilityEvidence[1].criterion = "education";
+  const failedIntegrityReview = validNJPRecord();
+  failedIntegrityReview.eligibility.evidenceReview.evidenceIntegrityPassed = false;
+  failedIntegrityReview.eligibility.evidenceReview.decision = "hold_for_correction";
+  const missingIntegrityReview = validNJPRecord();
+  delete missingIntegrityReview.eligibility.evidenceReview;
+  const manualExtractionRequired = validNJPRecord();
+  manualExtractionRequired.eligibility.requiresManualExtraction = true;
 
   for (const invalid of [
     missingStorage, wrongHash, failedEvidence, unmatchedLine, wrongCriterionValue,
     invalidPage, unknownCriterion, missingAgeEvidence, duplicateCriterionEvidence,
+    failedIntegrityReview, missingIntegrityReview, manualExtractionRequired,
   ]) {
     let threw = false;
     try { assertNJPOriginalEvidenceReady(invalid); } catch { threw = true; }
