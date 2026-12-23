@@ -44,3 +44,6 @@ jobs:
 
       - name: Type-check private opportunity review endpoint
         run: deno check supabase/functions/review-opportunity-candidates/index.ts
+
+      - name: Syntax-check Founder review browser module
+        run: node --check founder-opportunity-review.js
