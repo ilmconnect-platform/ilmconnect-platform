@@ -25,8 +25,13 @@ Deno.test("inactive NJP source stops before discovery, PDF retrieval, or queue i
   let discoveryCalled = false;
   let pdfCalled = false;
   let ingestCalled = false;
+  let storageCalled = false;
   const result = await runRegistryGatedNJPDiscovery(registryConfig, candidateConfig, {
     lookup: async () => ({ status: "found_inactive", source }),
+    storageFetcher: async () => {
+      storageCalled = true;
+      throw new Error("must not access private storage for an inactive source");
+    },
     discover: async () => {
       discoveryCalled = true;
       throw new Error("must not run for an inactive source");
@@ -44,6 +49,7 @@ Deno.test("inactive NJP source stops before discovery, PDF retrieval, or queue i
   assertEquals(discoveryCalled, false);
   assertEquals(pdfCalled, false);
   assertEquals(ingestCalled, false);
+  assertEquals(storageCalled, false);
 });
 
 Deno.test("missing, ambiguous, and mismatched registry results stop discovery", async () => {
