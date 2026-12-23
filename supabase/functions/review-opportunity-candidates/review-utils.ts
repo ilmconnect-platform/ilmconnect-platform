@@ -153,6 +153,7 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
       !Array.isArray(conflicts) || conflicts.length !== 0) {
     throw new Error("NJP eligibility evidence is missing, conflicting, or incomplete.");
   }
+  const evidencedCriteria = new Set<string>();
   for (const item of evidence) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new Error("NJP eligibility evidence entry is invalid.");
@@ -166,8 +167,22 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
         !entry.sourceLine.toLowerCase().includes(entry.value.trim().toLowerCase())) {
       throw new Error("NJP eligibility evidence does not contain a verifiable original-PDF page and source line.");
     }
+    if (evidencedCriteria.has(entry.criterion)) {
+      throw new Error("NJP eligibility criterion has duplicate source evidence.");
+    }
+    evidencedCriteria.add(entry.criterion);
     if (eligibility[entry.criterion] !== entry.value) {
       throw new Error("NJP extracted eligibility value does not match its recorded source evidence.");
+    }
+  }
+
+  // Every extracted criterion must have its own source-backed evidence row.
+  // Otherwise an unreferenced extracted value could slip through the review gate.
+  for (const criterion of NJP_ELIGIBILITY_CRITERIA) {
+    if (!Object.prototype.hasOwnProperty.call(eligibility, criterion)) continue;
+    const value = eligibility[criterion];
+    if (typeof value !== "string" || !value.trim() || !evidencedCriteria.has(criterion)) {
+      throw new Error("An extracted NJP eligibility value is missing matching original-PDF evidence.");
     }
   }
 }
