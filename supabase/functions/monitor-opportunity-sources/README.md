@@ -202,3 +202,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Search results also surfaced older official advertisement PDFs and changing notice summaries. Do not infer current vacancy status from a search snippet or treat an old advertisement as active.
 - No FPSC parser, candidate extraction, or ingestion was added. Before implementation, obtain a bounded official listing-page response and the linked original advertisement PDF, then verify link relationships, dates, issuer text, and page-level eligibility evidence with sanitized fixtures and negative tests.
 - This is a research/documentation checkpoint only. It does not change the source registry, activate FPSC, wire the parser to monitoring, insert candidates, deploy an Edge Function, schedule checks, or publish jobs.
+
+
+## FPSC official advertisement status checkpoint — 23 December 2026
+- The official FPSC domain exposed Consolidated Advertisement No. 4-A/2026 as an original PDF under the registered government source host. The PDF is dated 27 November 2026 and states an online application closing date of 14 December 2026.
+- As of this 23 December 2026 checkpoint, that application deadline has passed. The official FPSC homepage is showing later recruitment-test and schedule updates, so this advertisement must not be treated as an open vacancy or re-published as a newly available opportunity.
+- The official PDF provides a reliable source artifact for a future source-specific fixture, but no FPSC parser, PDF field extractor, candidate row, or status automation was added in this checkpoint. A parser must separately validate the official listing page, preserve the original PDF, and test publication/deadline/status extraction before any candidate intake.
+- Keep FPSC inactive until its source-specific parser and original-document verification path are implemented and tested. Do not infer active status from search snippets or cached summaries.
+- Documentation only: no registry changes, activation, monitor wiring, candidate insertion, deployment, scheduling, or publishing.
