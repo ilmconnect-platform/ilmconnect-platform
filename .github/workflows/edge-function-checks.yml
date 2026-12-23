@@ -37,13 +37,16 @@ jobs:
         run: deno test --allow-net=www.njp.gov.pk supabase/functions/monitor-opportunity-sources/njp-live-compat.test.ts
 
       - name: Test private opportunity review and document preview rules
-        run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts supabase/functions/review-opportunity-candidates/document-preview-utils.test.ts
+        run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts supabase/functions/review-opportunity-candidates/document-preview-utils.test.ts supabase/functions/preview-opportunity-candidate-document/preview-utils.test.ts
 
       - name: Type-check opportunity source monitor
         run: deno check supabase/functions/monitor-opportunity-sources/index.ts
 
       - name: Type-check private opportunity review endpoint
         run: deno check supabase/functions/review-opportunity-candidates/index.ts
+
+      - name: Type-check private PDF preview endpoint
+        run: deno check supabase/functions/preview-opportunity-candidate-document/index.ts
 
       - name: Syntax-check Founder review browser module
         run: node --check founder-opportunity-review.js
