@@ -1,4 +1,4 @@
-import { readPreviewRequest, validateCandidatePreviewRecord } from "./preview-utils.ts";
+import { readPreviewRequest, validateCandidatePreviewRecord, validateSignedPreviewUrl } from "./preview-utils.ts";
 
 const base = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -66,3 +66,25 @@ async function assertRejects(action: () => Promise<unknown>, errorType: new (...
   try { await action(); } catch (error) { caught = error; }
   if (!(caught instanceof errorType)) throw new Error("Expected " + errorType.name + ".");
 }
+
+Deno.test("validates signed preview origin, bucket, and exact object path", () => {
+  const project = "https://project.supabase.co";
+  const path = base.source_document_storage_path;
+  const signed = `/storage/v1/object/sign/opportunity-original-documents/${path}?token=short-lived`;
+  assertEquals(
+    validateSignedPreviewUrl(signed, project, "opportunity-original-documents", path),
+    new URL(signed, project).toString(),
+  );
+  assertThrows(() => validateSignedPreviewUrl(
+    `/storage/v1/object/sign/opportunity-original-documents/other/${"c".repeat(64)}.pdf?token=x`,
+    project, "opportunity-original-documents", path,
+  ));
+  assertThrows(() => validateSignedPreviewUrl(
+    `https://attacker.example/storage/v1/object/sign/opportunity-original-documents/${path}?token=x`,
+    project, "opportunity-original-documents", path,
+  ));
+  assertThrows(() => validateSignedPreviewUrl(
+    `/storage/v1/object/sign/lecture-pdfs/${path}?token=x`,
+    project, "opportunity-original-documents", path,
+  ));
+});
