@@ -51,6 +51,24 @@ Deno.test("reuses a duplicate object only after verifying its exact content hash
   assertEquals(result.reusedExistingObject, true);
 });
 
+Deno.test("rejects a same-size duplicate object with different content", async () => {
+  const sha = await hash(bytes);
+  const differentBytes = new TextEncoder().encode("%PDF-1.7 altered fixture bytes");
+  assertEquals(differentBytes.byteLength, bytes.byteLength);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
+      calls++;
+      return calls === 1
+        ? new Response("duplicate", { status: 409 })
+        : new Response(differentBytes, { status: 200 });
+    }),
+    Error,
+    "content-hash",
+  );
+  assertEquals(calls, 2);
+});
+
 Deno.test("bounds duplicate-object verification before hashing downloaded bytes", async () => {
   const sha = await hash(bytes);
   let calls = 0;
