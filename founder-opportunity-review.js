@@ -1,0 +1,158 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const supabase = createClient(
+  "https://kwwefexvactnrsaogvik.supabase.co",
+  "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ",
+);
+const endpoint = "review-opportunity-candidates";
+let candidates = [];
+let auditEvents = [];
+let selectedId = null;
+let busy = false;
+
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+const safeOfficialUrl = (raw, domain) => {
+  try {
+    const url = new URL(raw);
+    const host = String(domain || "").toLowerCase().replace(/^www\./, "");
+    const actual = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (url.protocol !== "https:" || !host || !(actual === host || actual.endsWith("." + host)) ||
+        url.username || url.password) return null;
+    return url.href;
+  } catch { return null; }
+};
+const safeHttpsUrl = (raw) => {
+  try { const u = new URL(raw); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; }
+  catch { return null; }
+};
+const showStatus = (message, isError = false) => {
+  $("reviewStatus").textContent = message;
+  $("reviewStatus").style.color = isError ? "#ff9aa9" : "#18d2b8";
+};
+
+async function loadQueue() {
+  if (busy) return;
+  showStatus("Verifying Founder access and loading private records…");
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session) {
+    showStatus("Please sign in to IlmConnect with the Founder account.", true);
+    $("candidateList").innerHTML = '<a class="review-toplink" href="login.html?switch=1">Open secure login</a>';
+    return;
+  }
+  const { data, error } = await supabase.functions.invoke(endpoint, { method: "GET" });
+  if (error || !data || !Array.isArray(data.candidates)) {
+    showStatus(error?.message || data?.error || "Founder access could not be verified.", true);
+    $("candidateList").textContent = "Private queue unavailable. Check Founder account and retry.";
+    return;
+  }
+  candidates = data.candidates;
+  auditEvents = Array.isArray(data.auditEvents) ? data.auditEvents : [];
+  $("queueCount").textContent = "(" + candidates.length + ")";
+  renderList();
+  if (selectedId && candidates.some((c) => c.id === selectedId)) renderDetail();
+  else if (candidates.length) { selectedId = candidates[0].id; renderList(); renderDetail(); }
+  else {
+    $("candidateDetail").innerHTML = "<h2>Candidate details</h2><p class='muted'>No private candidates are currently queued.</p>";
+    renderHistory();
+  }
+  showStatus("Founder access verified. Private queue loaded.");
+}
+
+function renderList() {
+  const list = $("candidateList");
+  if (!candidates.length) { list.textContent = "No candidates in the private queue."; return; }
+  list.innerHTML = candidates.map((c) => `
+    <button type="button" class="review-item" data-id="${escapeHtml(c.id)}" aria-pressed="${c.id === selectedId}">
+      <strong>${escapeHtml(c.title)}</strong><br>
+      <small>${escapeHtml(c.issuer)} · ${escapeHtml(c.opportunity_type)}</small><br>
+      <span class="review-tag">${escapeHtml(c.status)}</span>
+      <span class="review-tag">Deadline: ${escapeHtml(c.deadline)}</span>
+    </button>`).join("");
+  list.querySelectorAll("[data-id]").forEach((button) => button.addEventListener("click", () => {
+    selectedId = button.dataset.id;
+    renderList(); renderDetail();
+  }));
+}
+
+function field(label, value) {
+  return `<div class="review-field"><strong>${escapeHtml(label)}</strong><div>${escapeHtml(value || "Not provided")}</div></div>`;
+}
+function linkField(label, url, text) {
+  return url ? `<div class="review-field"><strong>${escapeHtml(label)}</strong><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text || "Open official link")}</a></div>`
+    : field(label, "No safe HTTPS link available");
+}
+function renderDetail() {
+  const c = candidates.find((item) => item.id === selectedId);
+  if (!c) return;
+  const originalUrl = safeOfficialUrl(c.source_document_url, c.official_domain);
+  const sourceUrl = safeOfficialUrl(c.canonical_url, c.official_domain);
+  const appUrl = safeHttpsUrl(c.application_url);
+  const payload = c.candidate_payload && typeof c.candidate_payload === "object" ? c.candidate_payload : {};
+  const evidence = payload.eligibility_evidence ?? payload.evidence ?? c.eligibility;
+  const readOnly = c.status === "rejected";
+  $("candidateDetail").innerHTML = `
+    <h2 style="font-size:16px;margin:0 0 8px">${escapeHtml(c.title)}</h2>
+    <span class="review-tag">${escapeHtml(c.status)}</span>
+    <span class="review-tag">${escapeHtml(c.opportunity_type)}</span>
+    ${field("Issuing authority", c.issuer)}
+    ${field("Official domain", c.official_domain)}
+    ${linkField("Original advertisement / PDF", originalUrl, "Open original document on official domain")}
+    ${field("Original PDF SHA-256", c.source_document_sha256)}
+    ${linkField("Official listing", sourceUrl, "Open official listing")}
+    ${linkField("Application URL", appUrl, "Open application page")}
+    ${field("Published", c.published_on)}
+    ${field("Application opens", c.application_opens_on)}
+    ${field("Deadline", c.deadline)}
+    <div class="review-field"><strong>Eligibility / extracted evidence</strong><pre class="review-json">${escapeHtml(JSON.stringify(evidence, null, 2))}</pre></div>
+    <div class="review-field"><strong>Automated gate reasons</strong><pre class="review-json">${escapeHtml(JSON.stringify(c.gate_reasons ?? [], null, 2))}</pre></div>
+    <div class="review-field"><strong>Review note</strong><textarea id="reviewNote" maxlength="1500" placeholder="Write at least 10 characters describing what you checked…">${escapeHtml(c.review_notes || "")}</textarea></div>
+    <div class="review-actions">
+      <button type="button" class="review-btn" id="markReviewed" ${readOnly || c.status !== "verification_pending" ? "disabled" : ""}>Mark reviewed (not approval)</button>
+      <button type="button" class="review-btn danger" id="rejectCandidate" ${readOnly ? "disabled" : ""}>Reject candidate</button>
+    </div>
+    <p class="muted">Reviewed by: ${escapeHtml(c.reviewed_by || "Not reviewed")} · ${escapeHtml(c.reviewed_at || "")}</p>
+  `;
+  $("markReviewed")?.addEventListener("click", () => submitReview("mark_reviewed"));
+  $("rejectCandidate")?.addEventListener("click", () => submitReview("reject"));
+  renderHistory();
+}
+
+function renderHistory() {
+  const events = auditEvents.filter((e) => e.candidate_id === selectedId);
+  $("reviewHistory").innerHTML = "<h2 style='font-size:15px;margin:0 0 8px'>Decision history</h2>" +
+    (events.length ? events.map((e) => `
+      <div class="review-history">
+        <strong>${escapeHtml(e.action)}</strong> · ${escapeHtml(e.previous_status)} → ${escapeHtml(e.resulting_status)}<br>
+        <span>${escapeHtml(e.review_note)}</span><br>
+        <time>${escapeHtml(e.created_at)} · Founder ID: ${escapeHtml(e.reviewer_id)}</time>
+      </div>`).join("") : "<p class='muted'>No review events recorded for this candidate.</p>");
+}
+
+async function submitReview(action) {
+  if (busy) return;
+  const note = $("reviewNote")?.value?.trim() || "";
+  if (note.length < 10 || note.length > 1500) {
+    showStatus("Review note must be between 10 and 1500 characters.", true);
+    return;
+  }
+  if (action === "reject" && !window.confirm("Reject this private candidate? This decision is recorded in the review history.")) return;
+  busy = true;
+  document.querySelectorAll(".review-actions button").forEach((b) => b.disabled = true);
+  showStatus("Saving Founder review decision…");
+  const { data, error } = await supabase.functions.invoke(endpoint, {
+    body: { candidateId: selectedId, action, note },
+  });
+  busy = false;
+  if (error || data?.error) {
+    showStatus(error?.message || data.error || "Review could not be saved.", true);
+    renderDetail();
+    return;
+  }
+  showStatus("Review saved. Reloading private history…");
+  await loadQueue();
+}
+$("reloadQueue")?.addEventListener("click", loadQueue);
+loadQueue();
