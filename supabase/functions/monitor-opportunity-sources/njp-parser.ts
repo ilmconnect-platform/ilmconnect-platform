@@ -43,6 +43,15 @@ function textValue(value: unknown): string | null {
   return null;
 }
 
+function decodeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&amp;|&#0*38;|&#x0*26;/gi, "&")
+    .replace(/&quot;|&#0*34;|&#x0*22;/gi, '"')
+    .replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
+    .replace(/&lt;|&#0*60;|&#x0*3c;/gi, "<")
+    .replace(/&gt;|&#0*62;|&#x0*3e;/gi, ">");
+}
+
 function isoDate(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const input = value.trim();
@@ -123,7 +132,8 @@ function findAdvertisementPdf(html: string, baseUrl: URL): string | null {
     const label = (match[2] ?? "").replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ").trim().toLowerCase();
     const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-    const rawHref = href?.[1] ?? href?.[2] ?? href?.[3];
+    const rawHrefValue = href?.[1] ?? href?.[2] ?? href?.[3];
+    const rawHref = rawHrefValue ? decodeHtmlAttribute(rawHrefValue) : null;
     if (!rawHref || !/\.pdf(?:[?#]|$)/i.test(rawHref)) continue;
     if (!/(advertisement|job ad|vacancy notice|download ad|original ad)/i.test(label)) continue;
     const safe = safeSameHostUrl(rawHref, baseUrl);
