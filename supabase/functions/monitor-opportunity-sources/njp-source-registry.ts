@@ -31,6 +31,64 @@ function validUuid(value: unknown): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+const NJP_REGISTRY_MAX_RESPONSE_BYTES = 64 * 1024;
+
+async function readRegistryJson(response: Response): Promise<unknown> {
+  const declared = response.headers.get("content-length");
+  if (declared !== null &&
+    (!/^\d+$/.test(declared) || Number(declared) > NJP_REGISTRY_MAX_RESPONSE_BYTES)) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // Preserve the size rejection.
+    }
+    throw new Error("Source registry response has an invalid or oversized Content-Length.");
+  }
+  if (!response.body) throw new Error("Source registry response body is empty.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  let body = "";
+  let cancelled = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > NJP_REGISTRY_MAX_RESPONSE_BYTES) {
+        cancelled = true;
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the size rejection.
+        }
+        throw new Error("Source registry response exceeded the configured size limit.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch (error) {
+    if (!cancelled) {
+      try {
+        await reader.cancel(error);
+      } catch {
+        // Preserve the original stream failure.
+      }
+    }
+    if (error instanceof Error && error.message.includes("configured size limit")) {
+      throw error;
+    }
+    throw new Error("Source registry response could not be read safely.");
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("Source registry returned invalid JSON.");
+  }
+}
+
 /**
  * Performs a read-only exact-match lookup in the approved source registry.
  * Inactive rows are returned as inactive and must never start discovery.
@@ -94,7 +152,7 @@ export async function lookupNJPSourceRegistry(
       }
       throw new Error(`Source registry lookup failed (HTTP ${response.status}).`);
     }
-    rows = await response.json();
+    rows = await readRegistryJson(response);
   } catch (error) {
     if (controller.signal.aborted) {
       throw new Error("Source registry lookup timed out.");
