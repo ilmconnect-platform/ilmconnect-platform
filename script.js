@@ -143,6 +143,10 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
   await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", uploadUrl, true);
+    // Avoid an upload spinner hanging forever on an unstable mobile connection.
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.ontimeout = () => reject(new Error("Upload timed out. Check your internet connection and try again."));
+    xhr.onabort = () => reject(new Error("Upload was cancelled before it completed."));
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
