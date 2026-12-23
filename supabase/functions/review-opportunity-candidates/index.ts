@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
+  assertCandidateReviewRowIdentity,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -128,6 +129,11 @@ Deno.serve(async (req: Request) => {
     if (!currentResponse.ok) throw new Error("Candidate review record could not be loaded.");
     const rows = await currentResponse.json();
     if (!Array.isArray(rows) || rows.length !== 1) return json({ error: "Candidate not found." }, 404, origin);
+    try {
+      assertCandidateReviewRowIdentity(rows[0], request.candidateId);
+    } catch {
+      return json({ error: "Candidate not found." }, 404, origin);
+    }
 
     if (request.action === "mark_reviewed") {
       try {
@@ -164,7 +170,7 @@ Deno.serve(async (req: Request) => {
     );
     if (!update.ok) throw new Error("Candidate review decision could not be saved.");
     const updated = await update.json();
-    if (!Array.isArray(updated) || updated.length !== 1) {
+    if (!Array.isArray(updated) || updated.length !== 1 || updated[0]?.id !== request.candidateId) {
       return json({ error: "Candidate changed during review; refresh and retry." }, 409, origin);
     }
     return json({ candidate: updated[0] }, 200, origin);
