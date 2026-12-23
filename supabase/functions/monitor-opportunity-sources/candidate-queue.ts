@@ -13,9 +13,9 @@ export type OpportunityCandidateQueueInsert = {
   source_document_url: string;
   source_document_sha256: string;
   application_url: string | null;
-  published_on: string;
+  published_on: string | null;
   application_opens_on: string | null;
-  deadline: string;
+  deadline: string | null;
   eligibility: Record<string, unknown>;
   candidate_payload: Record<string, unknown>;
   dedupe_key: string;
@@ -25,6 +25,14 @@ export type OpportunityCandidateQueueInsert = {
   source_document_storage_size?: number;
   source_document_stored_at?: string;
 };
+
+function safeDate(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? value
+    : null;
+}
 
 /**
  * Maps a discovered candidate to the private intake table shape.
@@ -61,9 +69,9 @@ export function buildCandidateQueueInsert(
     source_document_url: textValue(safeCandidate.sourceDocumentUrl),
     source_document_sha256: textValue(safeCandidate.sourceDocumentSha256).trim().toLowerCase(),
     application_url: typeof safeCandidate.applicationUrl === "string" ? safeCandidate.applicationUrl : null,
-    published_on: textValue(safeCandidate.publishedOn),
-    application_opens_on: typeof safeCandidate.applicationOpensOn === "string" ? safeCandidate.applicationOpensOn : null,
-    deadline: textValue(safeCandidate.deadline),
+    published_on: safeDate(safeCandidate.publishedOn),
+    application_opens_on: safeDate(safeCandidate.applicationOpensOn),
+    deadline: safeDate(safeCandidate.deadline),
     eligibility,
     candidate_payload: { ...safeCandidate },
     dedupe_key: normalizedDedupeKey,
