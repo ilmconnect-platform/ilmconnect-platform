@@ -88,3 +88,18 @@ Deno.test("validates signed preview origin, bucket, and exact object path", () =
     project, "opportunity-original-documents", path,
   ));
 });
+
+Deno.test("rejects insecure project origins and signed URLs with embedded credentials", () => {
+  const path = base.source_document_storage_path;
+  const signedPath = `/storage/v1/object/sign/opportunity-original-documents/${path}?token=x`;
+  assertThrows(() => validateSignedPreviewUrl(signedPath, "http://project.supabase.co", "opportunity-original-documents", path));
+  assertThrows(() => validateSignedPreviewUrl(signedPath, "https://user:pass@project.supabase.co", "opportunity-original-documents", path));
+  assertThrows(() => validateSignedPreviewUrl(
+    `https://user:pass@project.supabase.co${signedPath}`,
+    "https://project.supabase.co", "opportunity-original-documents", path,
+  ));
+  assertThrows(() => validateSignedPreviewUrl(
+    `http://project.supabase.co${signedPath}`,
+    "https://project.supabase.co", "opportunity-original-documents", path,
+  ));
+});
