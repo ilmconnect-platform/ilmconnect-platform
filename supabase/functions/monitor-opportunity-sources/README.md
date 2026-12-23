@@ -210,3 +210,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - The official PDF provides a reliable source artifact for a future source-specific fixture, but no FPSC parser, PDF field extractor, candidate row, or status automation was added in this checkpoint. A parser must separately validate the official listing page, preserve the original PDF, and test publication/deadline/status extraction before any candidate intake.
 - Keep FPSC inactive until its source-specific parser and original-document verification path are implemented and tested. Do not infer active status from search snippets or cached summaries.
 - Documentation only: no registry changes, activation, monitor wiring, candidate insertion, deployment, scheduling, or publishing.
+
+
+## FPSC official listing-state follow-up — 23 December 2026
+- A fresh official-domain search result for the FPSC homepage now shows a latest update titled “Commencement of Screening (MCQ)/Typing/Shorthand/Computer Literacy Tests for Posts Advertised under Consolidated Advertisement Nos. 04-A & B/2026”. This is a recruitment-process update, not a new application window.
+- The official Consolidated Advertisement 4-A/2026 PDF states the application closing date was 14 December 2026. Treat that advertisement as closed to new applications; any later test/admission updates belong to the existing recruitment lifecycle and must not reopen its application status.
+- The homepage search snapshot is not a captured HTML fixture and does not establish a stable selector or a complete listing/archive response. A production parser still requires a bounded official response and linked original documents, plus fixtures for open, closed, test-stage, corrected, and withdrawn states.
+- No source was activated and no candidate was inserted. This remains documentation-only; no monitor wiring, deployment, scheduling, or publishing occurred.
