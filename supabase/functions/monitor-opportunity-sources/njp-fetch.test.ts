@@ -123,18 +123,23 @@ Deno.test("reports a timeout while streaming the HTML response body", async () =
 });
 
 Deno.test("classifies network fetch failures without exposing upstream error details", async () => {
-  await assertRejects(
+  const networkError = await assertRejects(
     () => fetchOfficialNJPHtml(pageUrl, async () => {
       throw new TypeError("sensitive transport detail must not escape");
     }),
     Error,
     "network-level error",
   );
-  await assertRejects(
+  assertEquals(networkError.message, "NJP official page request failed (network-level error).");
+  assertEquals(networkError.message.includes("sensitive transport detail"), false);
+
+  const unexpectedError = await assertRejects(
     () => fetchOfficialNJPHtml(pageUrl, async () => {
       throw new Error("sensitive internal detail must not escape");
     }),
     Error,
     "unexpected fetch error",
   );
+  assertEquals(unexpectedError.message, "NJP official page request failed (unexpected fetch error).");
+  assertEquals(unexpectedError.message.includes("sensitive internal detail"), false);
 });
