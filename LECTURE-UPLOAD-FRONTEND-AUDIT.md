@@ -86,3 +86,13 @@ Limitations: `public.lectures` currently has no board or chapter metadata column
 - Verified the columns exist in Supabase and re-fetched frontend files to confirm controls, insert fields, mapping, filters, and display are present.
 - No old records were backfilled with guessed metadata. Existing rows remain valid and show unspecified values until updated.
 - Real account/browser/mobile acceptance testing is still outstanding; feature branch is not merged or deployed.
+
+
+## Private-media offline and syntax-check follow-up — 23 December 2026
+
+- Updated the service worker to bypass offline-cache fallback for signed Storage URLs, requests carrying a `token` query parameter, and requests carrying an `Authorization` header.
+- Offline fallback is now limited to same-origin requests; cross-origin requests are not looked up in the local cache.
+- Bumped the service-worker cache name to invalidate the prior cache generation after this behavior change.
+- Added CI syntax checks for both `script.js` and `sw.js` using `node --check`.
+- Verified GitHub Actions run for commit `45171bc3c2f91a3b0524bf4b42d8333d19d370de`: the Deno type-check job completed successfully, including the new lecture frontend/service-worker syntax-check step.
+- This is static code/CI verification only. It does not replace real signed-URL expiry tests or role-based access acceptance tests on mobile and desktop. No deployment or live bucket/source changes were made.
