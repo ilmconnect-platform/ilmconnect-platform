@@ -19,6 +19,15 @@ export function isCandidateReviewStatus(
     value === "rejected";
 }
 
+/** Build an optimistic-lock filter so overlapping reviews cannot overwrite each other. */
+export function candidateReviewVersionFilter(value: unknown): string {
+  if (value === null) return "reviewed_at=is.null";
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) {
+    throw new Error("Candidate review version is invalid.");
+  }
+  return `reviewed_at=eq.${encodeURIComponent(value)}`;
+}
+
 /** Ensure a database response belongs to the exact candidate requested. */
 export function assertCandidateReviewRowIdentity(
   row: unknown,
