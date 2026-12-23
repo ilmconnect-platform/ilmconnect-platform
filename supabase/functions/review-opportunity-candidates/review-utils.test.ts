@@ -134,7 +134,7 @@ Deno.test("NJP review requires matched evidence and the canonical privately stor
 
 Deno.test("NJP review is blocked when original PDF is absent, hash differs, or evidence is incomplete", () => {
   const missingStorage = validNJPRecord();
-  missingStorage.source_document_storage_path = null;
+  missingStorage.source_document_storage_path = null as unknown as string;
   const wrongHash = validNJPRecord();
   wrongHash.eligibility.reviewedDocumentSha256 = "b".repeat(64);
   const failedEvidence = validNJPRecord();
