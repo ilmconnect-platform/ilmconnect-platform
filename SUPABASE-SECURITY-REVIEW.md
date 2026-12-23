@@ -86,3 +86,15 @@ A fresh read-only database check reviewed `opportunity_sources`, `monitoring_run
 - The source registry currently contains eight records: six government-job sources and two scholarship sources. All eight are inactive and set to a six-hour check interval. No source monitoring is currently active.
 
 This was a read-only review. No RLS policy, grant, source activation, or opportunity record was changed. The monitor Edge Function remains an undeployed health-check scaffold; source-specific parsing, original-ad verification, eligibility/date extraction, application-link validation, quarantine/review, and scheduling remain incomplete.
+
+## Follow-up — 23 December 2026: live Auth and database advisor recheck
+
+A fresh read-only check of the connected Supabase project completed on 23 December 2026:
+
+- Health checks returned no reported issues.
+- Security Advisor still reports leaked-password protection as disabled. This is an Auth dashboard setting and remains an owner action; it was not changed during this review.
+- The advisor reports six authenticated-executable `SECURITY DEFINER` RPCs: `create_teacher_test`, `founder_review_teacher_application`, `founder_review_test`, `grade_written_test_answer`, `start_test`, and `submit_test_attempt`.
+- Live privilege checks confirmed that none of these six functions is executable by `anon`; all six are executable by `authenticated`. Their current definitions use an empty explicit search path and contain caller/role/ownership checks appropriate to their workflows. These warnings are therefore retained for ongoing review rather than silenced by removing the required frontend grants.
+- The advisor reports 12 RLS-enabled tables without policies, including internal audit, review, monitoring, and opportunity tables. Treat this as a fail-closed configuration signal, not proof of exposure; do not add client grants or broad policies without a separately reviewed access design.
+
+This was a read-only inspection. No Auth setting, database grant, function definition, policy, or user data was changed. Re-run role-based negative acceptance tests before release.
