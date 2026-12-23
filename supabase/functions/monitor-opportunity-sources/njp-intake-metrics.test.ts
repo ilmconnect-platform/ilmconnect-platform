@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
+import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 
 Deno.test("NJP intake metrics distinguish queued, duplicate, rejected and failed outcomes", () => {
   assertEquals(summarizeNJPIntakeOutcomes([
@@ -17,4 +17,10 @@ Deno.test("empty NJP intake reports zero outcomes", () => {
   assertEquals(summarizeNJPIntakeOutcomes([]), {
     candidates_discovered: 0, queued: 0, duplicates: 0, discovery_rejected: 0, intake_failed: 0,
   });
+});
+
+Deno.test("NJP intake failure detection flags any failed candidate without flagging safe outcomes", () => {
+  assertEquals(hasNJPIntakeFailures([{ status: "verification_pending" }, { status: "quarantined" }, { status: "duplicate" }, { status: "discovery_rejected" }]), false);
+  assertEquals(hasNJPIntakeFailures([{ status: "verification_pending" }, { status: "intake_failed" }]), true);
+  assertEquals(hasNJPIntakeFailures([]), false);
 });
