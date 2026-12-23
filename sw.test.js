@@ -122,3 +122,35 @@ test("non-GET requests are left to the browser network stack", () => {
   });
   assert.equal(responded, false);
 });
+
+test("same-origin successful network response is returned without cache lookup", async () => {
+  let networkCalls = 0;
+  const harness = loadFetchHandler({
+    fetchImpl: async () => {
+      networkCalls += 1;
+      return "fresh-public-asset";
+    }
+  });
+  assert.equal(
+    await harness.dispatch(request("https://ilmconnect.example/style.css")),
+    "fresh-public-asset"
+  );
+  assert.equal(networkCalls, 1);
+  assert.deepEqual(harness.cacheCalls, []);
+});
+
+test("cross-origin successful network response is allowed without local cache lookup", async () => {
+  let networkCalls = 0;
+  const harness = loadFetchHandler({
+    fetchImpl: async () => {
+      networkCalls += 1;
+      return "fresh-cross-origin-asset";
+    }
+  });
+  assert.equal(
+    await harness.dispatch(request("https://cdn.example/style.css")),
+    "fresh-cross-origin-asset"
+  );
+  assert.equal(networkCalls, 1);
+  assert.deepEqual(harness.cacheCalls, []);
+});
