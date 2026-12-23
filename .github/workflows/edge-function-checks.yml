@@ -5,6 +5,9 @@ on:
     paths:
       - "supabase/functions/**"
       - ".github/workflows/edge-function-checks.yml"
+      - "sw.js"
+      - "sw.test.js"
+      - "script.js"
   push:
     branches:
       - main
@@ -12,6 +15,9 @@ on:
     paths:
       - "supabase/functions/**"
       - ".github/workflows/edge-function-checks.yml"
+      - "sw.js"
+      - "sw.test.js"
+      - "script.js"
 
 permissions:
   contents: read
@@ -53,3 +59,6 @@ jobs:
 
       - name: Syntax-check lecture frontend and service worker
         run: node --check script.js && node --check sw.js
+
+      - name: Test service worker private-media cache policy
+        run: node --test sw.test.js
