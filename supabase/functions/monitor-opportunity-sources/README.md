@@ -178,3 +178,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Tests cover the empty state, hidden script/comment text, advertisement-number detection, unsafe URL variants, oversized/unknown content, and conflicting signals.
 - Live official page inspection on 23 December 2026 showed "No active advertisement!" on the main advertisement page. This confirms the empty-state text for that snapshot only; it does not establish a stable markup contract or validate any advertisement/PDF extraction.
 - The parser is not wired to the monitor or candidate queue. KPPSC remains inactive; no monitoring, ingestion, or publishing was enabled.
+
+
+## PPSC official-source compatibility checkpoint — 23 December 2026
+- Rechecked the registered official PPSC host and the likely Jobs/Advertisement page paths from the research environment. The official host and those page paths did not return readable page content to this environment, so no trustworthy current HTML fixture or stable markup contract was obtained.
+- Search results from third-party job-summary sites are not accepted as substitutes for the official PPSC page or original advertisement PDF. They may be useful discovery leads only; they cannot establish current listing state, eligibility, deadlines, or authenticity for ingestion.
+- No PPSC parser or PDF extractor has been enabled or added on the basis of third-party markup. Keep PPSC inactive and do not create candidate records until an authorized fetch returns official-host HTML and an original advertisement document that can be independently checked.
+- Next validation gate: capture a bounded official-host response; confirm exact page path, content type, redirect behavior, visible listing-state markers, and same-host original-PDF links; then add sanitized fixtures and negative tests before implementing any extraction.
+- This checkpoint is documentation only. It does not change the source registry, activate PPSC, connect a parser to the monitor, insert candidates, deploy an Edge Function, or enable scheduled monitoring.
