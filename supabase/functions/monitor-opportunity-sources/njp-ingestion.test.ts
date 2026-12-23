@@ -119,7 +119,7 @@ Deno.test("rejects missing or malformed source-registry identity before persiste
 Deno.test("stores the exact original PDF privately before inserting its queue metadata", async () => {
   const hash = await sha256Hex(pdfBytes);
   let uploadedUrl = "";
-  let inserted: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   const result = await ingestNJPDocumentIntoPrivateQueue(
     evidence(hash), sourceId, pdfBytes, config,
     {
@@ -132,15 +132,15 @@ Deno.test("stores the exact original PDF privately before inserting its queue me
         return new Response("{}", { status: 200 });
       },
       fetcher: async (_input, init) => {
-        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return new Response(JSON.stringify([{ id: "candidate-stored" }]), { status: 201 });
       },
     },
   );
   assertEquals(uploadedUrl, `https://project.supabase.co/storage/v1/object/opportunity-original-documents/${sourceId}/${hash}.pdf`);
-  assertEquals(inserted?.source_document_storage_path, `${sourceId}/${hash}.pdf`);
-  assertEquals(inserted?.source_document_storage_size, pdfBytes.byteLength);
-  assertEquals(typeof inserted?.source_document_stored_at, "string");
+  assertEquals(insertedRows[0]?.source_document_storage_path, `${sourceId}/${hash}.pdf`);
+  assertEquals(insertedRows[0]?.source_document_storage_size, pdfBytes.byteLength);
+  assertEquals(typeof insertedRows[0]?.source_document_stored_at, "string");
   assertEquals(result.ingestion.persistence, { inserted: true, candidateId: "candidate-stored" });
 });
 
