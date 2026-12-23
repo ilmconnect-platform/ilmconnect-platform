@@ -94,6 +94,14 @@ export function assessCandidateForReview(candidate: OpportunityCandidate): Candi
   if (!isRealIsoDate(candidate.deadline)) {
     reasons.push("Application deadline is missing or invalid.");
   }
+
+  if (
+    isRealIsoDate(candidate.publishedOn) &&
+    isRealIsoDate(candidate.deadline) &&
+    candidate.publishedOn > new Date().toISOString().slice(0, 10)
+  ) {
+    reasons.push("Publication date cannot be in the future.");
+  }
   if (candidate.applicationOpensOn !== null && !isRealIsoDate(candidate.applicationOpensOn)) {
     reasons.push("Application opening date is invalid.");
   }
