@@ -139,3 +139,41 @@ Deno.test("caps each discovery run at ten detail pages and fetches them sequenti
   assertEquals(requested[1], "https://www.njp.gov.pk/jobs/detail/1");
   assertEquals(requested[10], "https://www.njp.gov.pk/jobs/detail/10");
 });
+
+
+Deno.test("isolates one failed detail request and continues checking later listings", async () => {
+  const requested: string[] = [];
+  const result = await discoverNJPDetailEvidence(listingUrl, async (input) => {
+    const url = String(input);
+    requested.push(url);
+    if (url === listingUrl) {
+      return new Response(
+        '<a href="/jobs/detail/first">First Vacancy</a><a href="/jobs/detail/second">Second Vacancy</a>',
+        { headers: { "content-type": "text/html" } },
+      );
+    }
+    if (url === "https://www.njp.gov.pk/jobs/detail/first") {
+      throw new Error("temporary detail request failure");
+    }
+    return new Response("<html>No structured posting</html>", {
+      headers: { "content-type": "text/html" },
+    });
+  });
+
+  assertEquals(requested, [
+    listingUrl,
+    "https://www.njp.gov.pk/jobs/detail/first",
+    "https://www.njp.gov.pk/jobs/detail/second",
+  ]);
+  assertEquals(result.detailPagesChecked, 2);
+  assertEquals(result.outcomes.map((item) => item.ok), [false, false]);
+  if (!result.outcomes[0].ok) {
+    assertEquals(result.outcomes[0].reasons[0],
+      "The official detail page or original PDF could not be fetched safely.");
+  }
+  if (!result.outcomes[1].ok) {
+    assertEquals(result.outcomes[1].reasons.includes(
+      "No schema.org JobPosting record was found.",
+    ), true);
+  }
+});
