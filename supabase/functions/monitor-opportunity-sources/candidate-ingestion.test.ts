@@ -178,3 +178,39 @@ Deno.test("does not delete a private PDF after an ambiguous queue persistence fa
   // before the connection failed. Keep the PDF rather than risk a dangling row.
   assertEquals(storageMethods, ["POST"]);
 });
+
+
+Deno.test("rejects a private PDF whose hash differs from the candidate queue hash before storage", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 mismatched hash fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const actualSha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let storageCalls = 0;
+  let queueCalls = 0;
+  await assertRejects(
+    () => ingestCandidateIntoPrivateQueue(
+      validCandidate,
+      "116936c1-91ab-44d6-8b3a-167d9127d26c",
+      "mismatched-document-hash",
+      config,
+      async () => {
+        queueCalls++;
+        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201 });
+      },
+      {
+        privateDocument: {
+          bytes: pdf,
+          sha256: actualSha,
+          config,
+          storageFetcher: async () => {
+            storageCalls++;
+            return new Response("unexpected");
+          },
+        },
+      },
+    ),
+    Error,
+    "must match the candidate queue document hash",
+  );
+  assertEquals(storageCalls, 0);
+  assertEquals(queueCalls, 0);
+});
