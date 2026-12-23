@@ -53,7 +53,7 @@ Deno.test("reuses a duplicate object only after verifying its exact content hash
 
 Deno.test("rejects a same-size duplicate object with different content", async () => {
   const sha = await hash(bytes);
-  const differentBytes = new TextEncoder().encode("%PDF-1.7 altered fixture bytes");
+  const differentBytes = new TextEncoder().encode("%PDF-1.7 other fixture bytes");
   assertEquals(differentBytes.byteLength, bytes.byteLength);
   let calls = 0;
   await assertRejects(
