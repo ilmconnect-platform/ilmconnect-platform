@@ -63,5 +63,8 @@ jobs:
       - name: Test lecture signed URL refresh safeguards
         run: node --test lecture-media.test.js
 
+      - name: Test lecture upload timeout and cancellation safeguards
+        run: node --test lecture-upload.test.js
+
       - name: Test service worker private-media cache policy
         run: node --test sw.test.js
