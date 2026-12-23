@@ -74,3 +74,29 @@ export function validateCandidatePreviewRecord(
   }
   return { objectPath: expectedPath, size: size! };
 }
+
+/** Accept only the signed URL for the exact expected object in this project's private bucket. */
+export function validateSignedPreviewUrl(
+  raw: unknown,
+  projectUrl: string,
+  bucket: string,
+  objectPath: string,
+): string {
+  if (typeof raw !== "string" || !raw) throw new Error("Storage returned an invalid preview URL.");
+  const project = new URL(projectUrl);
+  let preview: URL;
+  if (/^https:\/\//i.test(raw)) {
+    preview = new URL(raw);
+  } else if (raw.startsWith("/storage/v1/object/sign/")) {
+    preview = new URL(raw, project);
+  } else if (raw.startsWith("/object/sign/")) {
+    preview = new URL(`/storage/v1${raw}`, project);
+  } else {
+    throw new Error("Storage returned an unexpected preview URL.");
+  }
+  const expectedPath = `/storage/v1/object/sign/${bucket}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+  if (preview.origin !== project.origin || preview.pathname !== expectedPath) {
+    throw new Error("Storage returned a preview URL for an unexpected document.");
+  }
+  return preview.toString();
+}
