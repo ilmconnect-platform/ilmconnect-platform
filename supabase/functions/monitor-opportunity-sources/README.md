@@ -160,3 +160,13 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Deno tests cover request validation, review-only status preservation, quarantine blocking, rejection, and rejected-row immutability. CI now tests and type-checks this endpoint.
 - Limitation: the current table stores only the latest review note, not an append-only decision history. Do not describe it as a complete audit trail until a dedicated review-events table and transactional write path are implemented. The endpoint is committed but not deployed or wired into the founder dashboard.
 - NJP remains inactive. No candidate was inserted, approved, or published by this milestone.
+
+
+## Founder review screen and append-only history (23 December 2026)
+- Added `founder-opportunity-review.html` and its browser module. The main app links to it only inside the existing Founder-only permission panel; the review API independently verifies the signed-in user and database Founder role, so hiding/showing the link is not treated as security.
+- The screen reads the private queue and decision history through the Edge Function. It escapes displayed values and only opens the original document when its HTTPS hostname matches the registered official domain. Application links must also be HTTPS.
+- Added and applied migration `20261223070000_add_private_opportunity_review_events.sql`. It creates an append-only event table with RLS enabled, no client policies, and only service-role SELECT/INSERT privileges. UPDATE/DELETE/TRUNCATE are revoked from service_role. A database trigger records each founder review decision when the candidate row is changed.
+- Verified in the live database: RLS enabled; no policies; only postgres and service_role grants; service_role has SELECT/INSERT only; the trigger exists; no audit events were generated during setup.
+- Security advisor reports an informational RLS-without-policy notice for this table. That is intentional: direct client access is denied, while the founder-only Edge Function uses service credentials after server-side role verification. The advisor also reports several pre-existing SECURITY DEFINER warnings on unrelated test/teacher RPC functions; they were not changed in this milestone.
+- The screen and Edge Function are committed but not deployed or merged. The SQL audit migration is already applied. No candidate rows were created, no jobs were published, and NJP remains inactive.
+- Original document handling currently provides a validated official-domain link that opens in a separate tab; it does not proxy, cache, or embed the PDF. A future secure preview should use a dedicated allowlisted fetch/storage flow rather than trusting arbitrary browser URLs.
