@@ -27,6 +27,8 @@ Deno.test("maps a structurally complete candidate to verification_pending", () =
   assertEquals(row.source_document_sha256, "a".repeat(64));
   assertEquals(row.dedupe_key, "digest-key");
   assertEquals(row.candidate_payload.title, validCandidate.title);
+  assertEquals(row.published_on, "2026-12-01");
+  assertEquals(row.deadline, "2026-12-31");
 });
 
 Deno.test("maps an incomplete candidate to quarantine with gate reasons", () => {
@@ -68,11 +70,22 @@ Deno.test("maps malformed runtime candidate fields to a quarantined safe row", (
   assertEquals(row.source_document_url, "");
   assertEquals(row.source_document_sha256, "");
   assertEquals(row.application_url, null);
-  assertEquals(row.published_on, "");
+  assertEquals(row.published_on, null);
   assertEquals(row.application_opens_on, null);
-  assertEquals(row.deadline, "");
+  assertEquals(row.deadline, null);
   assertEquals(row.eligibility, {});
   assertEquals(row.gate_reasons.length > 0, true);
+});
+
+Deno.test("maps impossible calendar dates to null for quarantine persistence", () => {
+  const row = buildCandidateQueueInsert({
+    ...validCandidate,
+    publishedOn: "2026-02-30",
+    deadline: "not-a-date",
+  }, null, "invalid-dates");
+  assertEquals(row.status, "quarantined");
+  assertEquals(row.published_on, null);
+  assertEquals(row.deadline, null);
 });
 
 Deno.test("maps a null candidate payload to quarantine without throwing", () => {
