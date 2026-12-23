@@ -108,7 +108,14 @@ Deno.serve(async (req: Request) => {
       if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413, origin);
       return json({ error: "Invalid JSON body." }, 400, origin);
     }
-    const request = parseCandidateReviewRequest(body);
+    let request;
+    try {
+      request = parseCandidateReviewRequest(body);
+    } catch (error) {
+      return json({
+        error: error instanceof Error ? error.message : "Invalid review request.",
+      }, 400, origin);
+    }
     const currentResponse = await serviceRequest(
       `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
     );
