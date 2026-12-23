@@ -46,6 +46,14 @@ Deno.test("review request body rejects oversized declared and streamed payloads"
   await assertRejects(() => readBoundedJsonBody(streamed, 8192), RangeError);
 });
 
+Deno.test("review request body cancels a stalled stream after the timeout", async () => {
+  const stalled = new ReadableStream<Uint8Array>({ pull() { return new Promise(() => {}); } });
+  const init: RequestInit = { method: "POST", body: stalled };
+  Object.defineProperty(init, "duplex", { value: "half" });
+  const request = new Request("https://example.test/review", init);
+  await assertRejects(() => readBoundedJsonBody(request), DOMException);
+});
+
 Deno.test("review request body rejects malformed JSON and invalid UTF-8", async () => {
   const malformed = new Request("https://example.test/review", { method: "POST", body: "{" });
   await assertRejects(() => readBoundedJsonBody(malformed), SyntaxError);
