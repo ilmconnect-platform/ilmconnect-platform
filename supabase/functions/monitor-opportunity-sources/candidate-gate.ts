@@ -31,12 +31,14 @@ function isHttpsUrl(value: string): URL | null {
   try {
     const url = new URL(value);
     const hostname = url.hostname.toLowerCase();
-    const isLocalHostname = hostname === "localhost" ||
-      hostname.endsWith(".localhost") ||
-      hostname.endsWith(".local") ||
-      hostname === "0.0.0.0";
-    const isIpv4Literal = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
-    const isIpv6Literal = hostname.startsWith("[") && hostname.endsWith("]");
+    // A trailing DNS root dot must not bypass local-host checks.
+    const normalizedHostname = hostname.replace(/\.+$/, "");
+    const isLocalHostname = normalizedHostname === "localhost" ||
+      normalizedHostname.endsWith(".localhost") ||
+      normalizedHostname.endsWith(".local") ||
+      normalizedHostname === "0.0.0.0";
+    const isIpv4Literal = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(normalizedHostname);
+    const isIpv6Literal = normalizedHostname.startsWith("[") && normalizedHostname.endsWith("]");
     if (
       url.protocol !== "https:" || url.username || url.password || url.port ||
       isLocalHostname || isIpv4Literal || isIpv6Literal
