@@ -1,4 +1,5 @@
 import {
+  assertCandidateReviewRowIdentity,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -10,6 +11,15 @@ const founderId = "22222222-2222-4222-8222-222222222222";
 const sourceId = "33333333-3333-4333-8333-333333333333";
 const hash = "a".repeat(64);
 const reviewedAt = "2026-12-23T10:00:00.000Z";
+
+Deno.test("candidate review verifies exact database row identity", () => {
+  assertCandidateReviewRowIdentity({ id: candidateId, status: "verification_pending" }, candidateId);
+  for (const row of [null, {}, { id: "99999999-9999-4999-8999-999999999999" }, []]) {
+    let threw = false;
+    try { assertCandidateReviewRowIdentity(row, candidateId); } catch { threw = true; }
+    if (!threw) throw new Error("Mismatched candidate row identity was accepted.");
+  }
+});
 
 Deno.test("review request body accepts bounded valid JSON", async () => {
   const request = new Request("https://example.test/review", {
