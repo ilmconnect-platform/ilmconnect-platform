@@ -10,6 +10,15 @@ export type CandidateReviewRow = {
   status: "verification_pending" | "quarantined" | "rejected";
 };
 
+/** Narrow untrusted database status values before building a review patch. */
+export function isCandidateReviewStatus(
+  value: unknown,
+): value is CandidateReviewRow["status"] {
+  return value === "verification_pending" ||
+    value === "quarantined" ||
+    value === "rejected";
+}
+
 /** Ensure a database response belongs to the exact candidate requested. */
 export function assertCandidateReviewRowIdentity(
   row: unknown,
