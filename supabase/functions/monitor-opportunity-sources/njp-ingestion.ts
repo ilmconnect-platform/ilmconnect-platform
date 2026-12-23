@@ -128,7 +128,7 @@ export async function ingestNJPDocumentIntoPrivateQueue(
   const ingestion = await ingestCandidateIntoPrivateQueue(
     candidate,
     sourceId,
-    njpDocumentDedupeKey(evidence),
+    njpDocumentDedupeKey({ ...evidence, sourceDocumentSha256: reviewedDocumentSha256 }),
     config,
     dependencies.fetcher,
     dependencies.storageConfig ? {
