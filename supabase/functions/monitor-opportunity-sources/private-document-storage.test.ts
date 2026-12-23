@@ -190,10 +190,8 @@ Deno.test("times out while reading a stalled duplicate PDF response body", async
     () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 10 }, (_input, init) => {
       calls++;
       if (calls === 1) return Promise.resolve(new Response("duplicate", { status: 409 }));
-      let controllerRef: ReadableStreamDefaultController<Uint8Array> | undefined;
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
-          controllerRef = controller;
           init?.signal?.addEventListener("abort", () => {
             observedAbort = true;
             controller.error(new DOMException("Aborted", "AbortError"));
