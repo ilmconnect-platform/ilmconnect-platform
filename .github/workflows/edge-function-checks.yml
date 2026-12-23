@@ -36,8 +36,8 @@ jobs:
         continue-on-error: true
         run: deno test --allow-net=www.njp.gov.pk supabase/functions/monitor-opportunity-sources/njp-live-compat.test.ts
 
-      - name: Test private opportunity review rules
-        run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts
+      - name: Test private opportunity review and document preview rules
+        run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts supabase/functions/review-opportunity-candidates/document-preview-utils.test.ts
 
       - name: Type-check opportunity source monitor
         run: deno check supabase/functions/monitor-opportunity-sources/index.ts
