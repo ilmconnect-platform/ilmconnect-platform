@@ -9,6 +9,7 @@ let candidates = [];
 let auditEvents = [];
 let selectedId = null;
 let busy = false;
+let previewExpiryTimer = null;
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -85,6 +86,10 @@ function linkField(label, url, text) {
     : field(label, "No safe HTTPS link available");
 }
 function renderDetail() {
+  if (previewExpiryTimer !== null) {
+    window.clearTimeout(previewExpiryTimer);
+    previewExpiryTimer = null;
+  }
   const c = candidates.find((item) => item.id === selectedId);
   if (!c) return;
   const originalUrl = safeOfficialUrl(c.source_document_url, c.official_domain);
@@ -127,6 +132,10 @@ async function loadOriginalPreview() {
   const target = $("originalPreview");
   if (!button || !target || !selectedId) return;
   const requestedCandidateId = selectedId;
+  if (previewExpiryTimer !== null) {
+    window.clearTimeout(previewExpiryTimer);
+    previewExpiryTimer = null;
+  }
   button.disabled = true;
   target.textContent = "Checking Founder session and requesting a short-lived private link…";
   try {
@@ -163,7 +172,14 @@ async function loadOriginalPreview() {
     frame.referrerPolicy = "no-referrer";
     frame.style.cssText = "display:block;width:100%;height:520px;margin-top:10px;border:1px solid #1e354d;border-radius:10px;background:#08101a";
     target.append(link, frame);
-    showStatus("Private PDF preview loaded. Its signed link expires in " + String(data.expiresIn || 60) + " seconds.");
+    const expiresIn = Number.isInteger(data.expiresIn) && data.expiresIn > 0 && data.expiresIn <= 120 ? data.expiresIn : 60;
+    previewExpiryTimer = window.setTimeout(() => {
+      if (selectedId !== requestedCandidateId || !target.isConnected) return;
+      target.replaceChildren(document.createTextNode("This private preview link has expired. Load it again to request a fresh secure link."));
+      previewExpiryTimer = null;
+      showStatus("Private PDF preview link expired. Request a new preview when needed.");
+    }, expiresIn * 1000);
+    showStatus("Private PDF preview loaded. Its signed link expires in " + String(expiresIn) + " seconds.");
   } catch (error) {
     target.textContent = error instanceof Error ? error.message : "Private PDF preview failed.";
     showStatus("Private PDF preview could not be loaded.", true);
