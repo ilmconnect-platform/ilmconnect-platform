@@ -115,10 +115,25 @@ function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
 }
 
 function safeApplicationUrl(raw: string, baseUrl: URL): string | null {
-  if (/\s|\\/.test(raw)) return null;
+  if (/\\s|\\\\/.test(raw)) return null;
   try {
     const url = new URL(raw, baseUrl);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const hostname = url.hostname.toLowerCase();
+    const isLocalHostname = hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "0.0.0.0" ||
+      hostname === "[::1]";
+    const isIpv4Literal = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname);
+    const isIpv6Literal = hostname.startsWith("[") && hostname.endsWith("]");
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.port ||
+      isLocalHostname ||
+      isIpv4Literal ||
+      isIpv6Literal
+    ) return null;
     return url.toString();
   } catch {
     return null;
