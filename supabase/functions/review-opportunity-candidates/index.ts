@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
+  readBoundedJsonBody,
 } from "./review-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -45,7 +46,7 @@ async function serviceRequest(path: string, init: RequestInit = {}): Promise<Res
 
 async function requireFounder(req: Request): Promise<string | null> {
   const authorization = req.headers.get("authorization") ?? "";
-  if (!/^Bearer\s+\S+$/i.test(authorization)) return null;
+  if (!/^Bearer\\s+\\S+$/i.test(authorization)) return null;
   const userResponse = await fetch(new URL("/auth/v1/user", SUPABASE_URL!), {
     headers: { apikey: ANON_KEY!, authorization },
   });
@@ -99,7 +100,12 @@ Deno.serve(async (req: Request) => {
     }
 
     let body: unknown;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON body." }, 400, origin); }
+    try {
+      body = await readBoundedJsonBody(req);
+    } catch (error) {
+      if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413, origin);
+      return json({ error: "Invalid JSON body." }, 400, origin);
+    }
     const request = parseCandidateReviewRequest(body);
     const currentResponse = await serviceRequest(
       `opportunity_candidates?select=id,status&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
