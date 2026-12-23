@@ -191,3 +191,11 @@ Deno.test("rejects a non-JSON registry response even when its body looks like JS
     "JSON content type",
   );
 });
+
+
+Deno.test("accepts structured-suffix JSON registry content types", async () => {
+  const result = await lookupNJPSourceRegistry(config, async () => new Response(JSON.stringify([source]), {
+    headers: { "content-type": "application/vnd.postgrest+json; charset=utf-8" },
+  }));
+  assertEquals(result.status, "found_inactive");
+});
