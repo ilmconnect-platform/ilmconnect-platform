@@ -16,3 +16,7 @@ export function summarizeNJPIntakeOutcomes(outcomes: readonly NjpIntakeMetricInp
     intake_failed: outcomes.filter((item) => item.status === "intake_failed").length,
   };
 }
+
+export function hasNJPIntakeFailures(outcomes: readonly NjpIntakeMetricInput[]): boolean {
+  return outcomes.some((item) => item.status === "intake_failed");
+}
