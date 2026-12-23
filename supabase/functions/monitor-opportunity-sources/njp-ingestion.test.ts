@@ -115,3 +115,55 @@ Deno.test("rejects missing or malformed source-registry identity before persiste
   }
   assertEquals(called, false);
 });
+
+Deno.test("stores the exact original PDF privately before inserting its queue metadata", async () => {
+  const hash = await sha256Hex(pdfBytes);
+  let uploadedUrl = "";
+  let inserted: Record<string, unknown> | null = null;
+  const result = await ingestNJPDocumentIntoPrivateQueue(
+    evidence(hash), sourceId, pdfBytes, config,
+    {
+      extractor: async () => extractedPdf,
+      storageConfig: config,
+      storageFetcher: async (input, init) => {
+        uploadedUrl = String(input);
+        assertEquals(init?.method, "POST");
+        assertEquals(new Headers(init?.headers).get("content-type"), "application/pdf");
+        return new Response("{}", { status: 200 });
+      },
+      fetcher: async (_input, init) => {
+        inserted = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify([{ id: "candidate-stored" }]), { status: 201 });
+      },
+    },
+  );
+  assertEquals(uploadedUrl, `https://project.supabase.co/storage/v1/object/opportunity-original-documents/${sourceId}/${hash}.pdf`);
+  assertEquals(inserted?.source_document_storage_path, `${sourceId}/${hash}.pdf`);
+  assertEquals(inserted?.source_document_storage_size, pdfBytes.byteLength);
+  assertEquals(typeof inserted?.source_document_stored_at, "string");
+  assertEquals(result.ingestion.persistence, { inserted: true, candidateId: "candidate-stored" });
+});
+
+Deno.test("does not insert a candidate when private PDF storage fails", async () => {
+  const hash = await sha256Hex(pdfBytes);
+  let databaseCalled = false;
+  let failed = false;
+  try {
+    await ingestNJPDocumentIntoPrivateQueue(
+      evidence(hash), sourceId, pdfBytes, config,
+      {
+        extractor: async () => extractedPdf,
+        storageConfig: config,
+        storageFetcher: async () => new Response("storage unavailable", { status: 503 }),
+        fetcher: async () => {
+          databaseCalled = true;
+          return new Response(JSON.stringify([{ id: "must-not-insert" }]), { status: 201 });
+        },
+      },
+    );
+  } catch {
+    failed = true;
+  }
+  assertEquals(failed, true);
+  assertEquals(databaseCalled, false);
+});
