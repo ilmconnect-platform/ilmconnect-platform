@@ -6,7 +6,11 @@ export const MAX_PRIVATE_OPPORTUNITY_PDF_BYTES = 10 * 1024 * 1024;
 export type PrivateOpportunityDocumentConfig = {
   supabaseUrl: string;
   serviceRoleKey: string;
+  timeoutMs?: number;
 };
+
+const DEFAULT_STORAGE_TIMEOUT_MS = 10_000;
+const MAX_STORAGE_TIMEOUT_MS = 60_000;
 
 export type PrivateOpportunityDocumentResult = {
   storagePath: string;
@@ -16,6 +20,10 @@ export type PrivateOpportunityDocumentResult = {
 };
 
 function validateConfig(config: PrivateOpportunityDocumentConfig): URL {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_STORAGE_TIMEOUT_MS) {
+    throw new Error("Private document storage timeout must be between 1 and 60000 milliseconds.");
+  }
   if (!config.serviceRoleKey.trim()) throw new Error("Private document storage credentials are unavailable.");
   let base: URL;
   try { base = new URL(config.supabaseUrl); } catch { throw new Error("Private document storage URL is invalid."); }
@@ -28,6 +36,19 @@ function validateConfig(config: PrivateOpportunityDocumentConfig): URL {
 function storageObjectUrl(base: URL, path: string): URL {
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   return new URL(`/storage/v1/object/${OPPORTUNITY_DOCUMENT_BUCKET}/${encodedPath}`, base);
+}
+
+async function withStorageTimeout<T>(timeoutMs: number, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await operation(controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Private document storage request timed out.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function digestHex(bytes: Uint8Array): Promise<string> {
@@ -70,39 +91,47 @@ export async function storePrivateOpportunityPdf(
     "cache-control": "no-store",
   };
 
-  const upload = await fetcher(url, {
-    method: "POST",
-    redirect: "manual",
-    headers: { ...headers, "x-upsert": "false" },
-    body: (() => { const copy = new ArrayBuffer(bytes.byteLength); new Uint8Array(copy).set(bytes); return copy; })(),
-  });
-  if (upload.status >= 300 && upload.status < 400) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
+  const uploadStatus = await withStorageTimeout(timeoutMs, async (signal) => {
+    const upload = await fetcher(url, {
+      method: "POST",
+      redirect: "manual",
+      signal,
+      headers: { ...headers, "x-upsert": "false" },
+      body: (() => { const copy = new ArrayBuffer(bytes.byteLength); new Uint8Array(copy).set(bytes); return copy; })(),
+    });
+    const status = upload.status;
+    if (status >= 300 && status < 400) {
+      await upload.body?.cancel();
+      throw new Error("Private document storage rejected an unexpected redirect.");
+    }
+    if (status !== 409 && !upload.ok) {
+      await upload.body?.cancel();
+      throw new Error(`Private PDF upload failed (HTTP ${status}).`);
+    }
     await upload.body?.cancel();
-    throw new Error("Private document storage rejected an unexpected redirect.");
-  }
+    return status;
+  });
 
   let reusedExistingObject = false;
-  if (upload.status === 409) {
-    await upload.body?.cancel();
-    const existing = await fetcher(url, {
-      method: "GET",
-      redirect: "manual",
-      headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
+  if (uploadStatus === 409) {
+    reusedExistingObject = await withStorageTimeout(timeoutMs, async (signal) => {
+      const existing = await fetcher(url, {
+        method: "GET",
+        redirect: "manual",
+        signal,
+        headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
+      });
+      if (!existing.ok || existing.status >= 300 && existing.status < 400) {
+        await existing.body?.cancel();
+        throw new Error("Existing private PDF object could not be verified.");
+      }
+      const existingBytes = new Uint8Array(await existing.arrayBuffer());
+      if (existingBytes.byteLength !== bytes.byteLength || await digestHex(existingBytes) !== actualSha256) {
+        throw new Error("Existing private PDF object failed its content-hash check.");
+      }
+      return true;
     });
-    if (!existing.ok || existing.status >= 300 && existing.status < 400) {
-      await existing.body?.cancel();
-      throw new Error("Existing private PDF object could not be verified.");
-    }
-    const existingBytes = new Uint8Array(await existing.arrayBuffer());
-    if (existingBytes.byteLength !== bytes.byteLength || await digestHex(existingBytes) !== actualSha256) {
-      throw new Error("Existing private PDF object failed its content-hash check.");
-    }
-    reusedExistingObject = true;
-  } else if (!upload.ok) {
-    await upload.body?.cancel();
-    throw new Error(`Private PDF upload failed (HTTP ${upload.status}).`);
-  } else {
-    await upload.body?.cancel();
   }
 
   return {
@@ -124,15 +153,19 @@ export async function deletePrivateOpportunityPdf(
   const expectedPath = buildCandidateDocumentObjectPath({ sourceId, sha256 });
   if (storagePath !== expectedPath) throw new Error("Refusing to delete a non-canonical private document path.");
   const base = validateConfig(config);
-  const response = await fetcher(storageObjectUrl(base, storagePath), {
-    method: "DELETE",
-    redirect: "manual",
-    headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
-  });
-  if (response.status >= 300 && response.status < 400) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
+  return await withStorageTimeout(timeoutMs, async (signal) => {
+    const response = await fetcher(storageObjectUrl(base, storagePath), {
+      method: "DELETE",
+      redirect: "manual",
+      signal,
+      headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      throw new Error("Private document cleanup rejected an unexpected redirect.");
+    }
     await response.body?.cancel();
-    throw new Error("Private document cleanup rejected an unexpected redirect.");
-  }
-  await response.body?.cancel();
-  return response.ok || response.status === 404;
+    return response.ok || response.status === 404;
+  });
 }
