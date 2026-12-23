@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   assertCandidateReviewRowIdentity,
+  isCandidateReviewStatus,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -150,9 +151,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const currentStatus = rows[0].status;
-    if (currentStatus !== "verification_pending" &&
-        currentStatus !== "quarantined" &&
-        currentStatus !== "rejected") {
+    if (!isCandidateReviewStatus(currentStatus)) {
       return json({ error: "Candidate has an unsupported review status." }, 409, origin);
     }
 
