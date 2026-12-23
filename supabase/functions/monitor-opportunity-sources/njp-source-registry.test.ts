@@ -180,3 +180,14 @@ Deno.test("reports a timeout while reading a registry response body", async () =
     "timed out",
   );
 });
+
+
+Deno.test("rejects a non-JSON registry response even when its body looks like JSON", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async () => new Response("[]", {
+      headers: { "content-type": "text/html; charset=utf-8" },
+    })),
+    Error,
+    "JSON content type",
+  );
+});
