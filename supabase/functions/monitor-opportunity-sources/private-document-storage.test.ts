@@ -1,0 +1,106 @@
+import { assertEquals, assertRejects } from "jsr:@std/assert";
+import {
+  deletePrivateOpportunityPdf,
+  storePrivateOpportunityPdf,
+} from "./private-document-storage.ts";
+
+const bytes = new TextEncoder().encode("%PDF-1.7 exact fixture bytes");
+const sourceId = "116936c1-91ab-44d6-8b3a-167d9127d26c";
+const config = { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" };
+
+async function hash(input: Uint8Array): Promise<string> {
+  const copy = new ArrayBuffer(input.byteLength);
+  new Uint8Array(copy).set(input);
+  const digest = await crypto.subtle.digest("SHA-256", copy);
+  return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.test("uploads exact PDF bytes to a source/hash-derived private path", async () => {
+  const sha = await hash(bytes);
+  let url = "";
+  let request: RequestInit | undefined;
+  const result = await storePrivateOpportunityPdf(
+    sourceId, sha, bytes, config,
+    async (input, init) => {
+      url = String(input);
+      request = init;
+      return new Response("{}", { status: 200 });
+    },
+    () => new Date("2026-12-23T00:00:00.000Z"),
+  );
+  assertEquals(url, `https://project.supabase.co/storage/v1/object/opportunity-original-documents/${sourceId}/${sha}.pdf`);
+  assertEquals(request?.method, "POST");
+  assertEquals(new Headers(request?.headers).get("x-upsert"), "false");
+  assertEquals(new Headers(request?.headers).get("content-type"), "application/pdf");
+  assertEquals(request?.body instanceof Uint8Array, true);
+  assertEquals(result.storagePath, `${sourceId}/${sha}.pdf`);
+  assertEquals(result.size, bytes.byteLength);
+  assertEquals(result.reusedExistingObject, false);
+  assertEquals(result.storedAt, "2026-12-23T00:00:00.000Z");
+});
+
+Deno.test("reuses a duplicate object only after verifying its exact content hash", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  const result = await storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
+    calls++;
+    return calls === 1 ? new Response("duplicate", { status: 409 }) : new Response(bytes, { status: 200 });
+  });
+  assertEquals(calls, 2);
+  assertEquals(result.reusedExistingObject, true);
+});
+
+Deno.test("rejects tampered hash, non-PDF bytes, and oversized files before upload", async () => {
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, "a".repeat(64), bytes, config, async () => {
+      calls++;
+      return new Response("unexpected");
+    }),
+    Error,
+    "SHA-256",
+  );
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, await hash(bytes), new TextEncoder().encode("not a pdf"), config),
+    Error,
+    "PDF signature",
+  );
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, "a".repeat(64), new Uint8Array(10 * 1024 * 1024 + 1), config),
+    Error,
+    "size",
+  );
+  assertEquals(calls, 0);
+});
+
+Deno.test("rejects storage redirects and does not follow them", async () => {
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, await hash(bytes), bytes, config, async () => {
+      calls++;
+      return new Response(null, { status: 302, headers: { location: "https://attacker.example/file" } });
+    }),
+    Error,
+    "redirect",
+  );
+  assertEquals(calls, 1);
+});
+
+Deno.test("cleanup deletes only the exact canonical source/hash object", async () => {
+  const sha = await hash(bytes);
+  let method = "";
+  const removed = await deletePrivateOpportunityPdf(
+    `${sourceId}/${sha}.pdf`, sourceId, sha, config,
+    async (_input, init) => {
+      method = String(init?.method);
+      return new Response(null, { status: 204 });
+    },
+  );
+  assertEquals(removed, true);
+  assertEquals(method, "DELETE");
+  await assertRejects(
+    () => deletePrivateOpportunityPdf("other/path.pdf", sourceId, sha, config),
+    Error,
+    "canonical",
+  );
+});
