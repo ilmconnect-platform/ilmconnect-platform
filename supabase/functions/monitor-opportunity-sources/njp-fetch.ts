@@ -51,12 +51,17 @@ export async function fetchOfficialNJPHtml(
       signal: controller.signal,
       headers: { accept: "text/html, application/xhtml+xml" },
     });
-  } catch {
+  } catch (error) {
     clearTimeout(timer);
     if (controller.signal.aborted) {
       throw new Error("NJP official page request timed out.");
     }
-    throw new Error("NJP official page request failed.");
+    // Expose only a coarse, non-sensitive class for CI diagnostics. Never log
+    // the upstream exception message, which may contain request details.
+    if (error instanceof TypeError) {
+      throw new Error("NJP official page request failed (network-level error).");
+    }
+    throw new Error("NJP official page request failed (unexpected fetch error).");
   }
 
   try {
