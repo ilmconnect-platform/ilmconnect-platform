@@ -53,6 +53,19 @@ Deno.test("rejects invalid calendar dates", () => {
   assertEquals(result.reasons.includes("Publication date is missing or invalid."), true);
 });
 
+Deno.test("rejects an application opening date earlier than publication", () => {
+  const result = assessCandidateForReview({
+    ...validCandidate,
+    publishedOn: "2026-12-10",
+    applicationOpensOn: "2026-12-09",
+  });
+  assertEquals(result.acceptedForReview, false);
+  assertEquals(
+    result.reasons.includes("Application opening date cannot be earlier than the publication date."),
+    true,
+  );
+});
+
 Deno.test("rejects a deadline earlier than the publication date", () => {
   const result = assessCandidateForReview({
     ...validCandidate,
