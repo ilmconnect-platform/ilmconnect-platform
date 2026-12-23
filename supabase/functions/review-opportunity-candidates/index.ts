@@ -28,7 +28,7 @@ function json(data: unknown, status = 200, origin: string | null = null): Respon
   });
   if (origin === ALLOWED_ORIGIN) {
     headers.set("access-control-allow-origin", ALLOWED_ORIGIN);
-    headers.set("access-control-allow-headers", "authorization, apikey, content-type");
+    headers.set("access-control-allow-headers", "authorization, x-client-info, apikey, content-type");
     headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
   }
   return new Response(JSON.stringify(data), { status, headers });
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       status: 204,
       headers: {
         "access-control-allow-origin": ALLOWED_ORIGIN,
-        "access-control-allow-headers": "authorization, apikey, content-type",
+        "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
         "access-control-allow-methods": "GET, POST, OPTIONS",
         "vary": "Origin",
       },
