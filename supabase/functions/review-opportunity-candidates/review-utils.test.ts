@@ -1,5 +1,6 @@
 import {
   assertCandidateReviewRowIdentity,
+  isCandidateReviewStatus,
   assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
@@ -11,6 +12,15 @@ const founderId = "22222222-2222-4222-8222-222222222222";
 const sourceId = "33333333-3333-4333-8333-333333333333";
 const hash = "a".repeat(64);
 const reviewedAt = "2026-12-23T10:00:00.000Z";
+
+Deno.test("candidate review accepts only known database statuses", () => {
+  for (const status of ["verification_pending", "quarantined", "rejected"]) {
+    if (!isCandidateReviewStatus(status)) throw new Error("Known candidate status was rejected.");
+  }
+  for (const status of [null, undefined, "", "approved", "published", 1, {}, []]) {
+    if (isCandidateReviewStatus(status)) throw new Error("Unknown candidate status was accepted.");
+  }
+});
 
 Deno.test("candidate review verifies exact database row identity", () => {
   assertCandidateReviewRowIdentity({ id: candidateId, status: "verification_pending" }, candidateId);
