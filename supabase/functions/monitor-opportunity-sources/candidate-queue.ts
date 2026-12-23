@@ -44,10 +44,10 @@ export function buildCandidateQueueInsert(
   sourceId: string | null,
   dedupeKey: string,
 ): OpportunityCandidateQueueInsert {
-  const normalizedDedupeKey = dedupeKey.trim();
-  if (!normalizedDedupeKey) {
+  if (typeof dedupeKey !== "string" || !dedupeKey.trim()) {
     throw new Error("A non-empty deduplication key is required.");
   }
+  const normalizedDedupeKey = dedupeKey.trim();
 
   const safeCandidate = candidate && typeof candidate === "object" && !Array.isArray(candidate)
     ? candidate
