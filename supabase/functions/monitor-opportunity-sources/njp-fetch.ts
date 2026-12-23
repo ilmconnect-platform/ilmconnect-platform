@@ -120,6 +120,9 @@ export async function fetchOfficialNJPHtml(
       if (error instanceof Error && error.message.includes("configured size limit")) {
         throw error;
       }
+      if (controller.signal.aborted) {
+        throw new Error("NJP official page request timed out.");
+      }
       throw new Error("NJP page response could not be read as valid UTF-8 HTML.");
     } finally {
       reader.releaseLock();
