@@ -149,6 +149,6 @@ Deno.serve(async (req: Request) => {
     return json({ candidate: updated[0] }, 200, origin);
   } catch (error) {
     console.error("private opportunity review failed", error);
-    return json({ error: error instanceof Error ? error.message : "Review request failed." }, 500, origin);
+    return json({ error: "Request failed. Please try again later." }, 500, origin);
   }
 });
