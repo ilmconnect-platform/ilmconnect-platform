@@ -23,7 +23,7 @@ import type {
 export type NjpPrivateIntakeOutcome =
   | { listingUrl: string; status: "verification_pending" | "quarantined" | "duplicate"; result: NjpDocumentIngestionResult }
   | { listingUrl: string; status: "discovery_rejected"; reasons: string[] }
-  | { listingUrl: string; status: "document_unavailable" };
+  | { listingUrl: string; status: "intake_failed" };
 
 export type NjpMonitorOrchestrationResult =
   | { status: "source_inactive"; registry: Extract<NjpSourceLookupResult, { status: "found_inactive" }> }
@@ -109,7 +109,7 @@ export async function runRegistryGatedNJPDiscovery(
       // Do not fabricate a queue row when the original bytes or safe write fail.
       intake.push({
         listingUrl: outcome.listing.canonicalUrl,
-        status: "document_unavailable",
+        status: "intake_failed",
       });
     }
   }
