@@ -107,3 +107,76 @@ Deno.test("cleanup deletes only the exact canonical source/hash object", async (
     "canonical",
   );
 });
+
+
+Deno.test("rejects invalid storage timeout before making a request", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 0 }, async () => {
+      calls++;
+      return new Response("unexpected");
+    }),
+    Error,
+    "timeout",
+  );
+  assertEquals(calls, 0);
+});
+
+Deno.test("aborts a stalled private PDF upload at the configured timeout", async () => {
+  const sha = await hash(bytes);
+  let observedAbort = false;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 5 }, (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          observedAbort = true;
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+      }),
+    ),
+    Error,
+    "timed out",
+  );
+  assertEquals(observedAbort, true);
+});
+
+Deno.test("aborts a stalled duplicate-object verification request", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  let observedAbort = false;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 5 }, (_input, init) => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("duplicate", { status: 409 }));
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          observedAbort = true;
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+      });
+    }),
+    Error,
+    "timed out",
+  );
+  assertEquals(calls, 2);
+  assertEquals(observedAbort, true);
+});
+
+Deno.test("aborts a stalled private PDF cleanup request", async () => {
+  const sha = await hash(bytes);
+  let observedAbort = false;
+  await assertRejects(
+    () => deletePrivateOpportunityPdf(String(sourceId) + "/" + sha + ".pdf", sourceId, sha, { ...config, timeoutMs: 5 }, (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          observedAbort = true;
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+      }),
+    ),
+    Error,
+    "timed out",
+  );
+  assertEquals(observedAbort, true);
+});
