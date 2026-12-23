@@ -1,6 +1,12 @@
 # Official opportunity source monitor
 
-This function is a **source-health checker only**. It does not scrape job listings, infer eligibility, verify advertisements, or publish opportunities. That is deliberate: publication must wait for source-specific parsers and a separate verification/review workflow.
+This function performs bounded official-source health checks and contains an opt-in, registry-gated NJP private-intake path. It never verifies or publishes opportunities. Publication must wait for a separate verification/review workflow.
+
+## Current wiring and activation boundary
+- The monitor calls the NJP registry-gated discovery/private-intake orchestration only when NJP_PRIVATE_INTAKE_ENABLED is exactly true and the exact approved NJP source is included in the current due-source batch.
+- The orchestration performs a read-only exact source-registry lookup. Missing, duplicate, malformed, mismatched, or inactive registry records block NJP network requests and candidate writes.
+- When all gates pass, the flow performs bounded listing/detail discovery, retrieves the original PDF, re-fetches and integrity-checks the document during ingestion, and writes only to the private candidate queue as verification_pending, quarantined, or duplicate/no-op outcomes. It never writes to public.opportunities or auto-approves/publishes.
+- **Operational status:** NJP is currently inactive. The Edge Function is not deployed and no scheduler is enabled, so no live unattended NJP intake is active. The optional CI live smoke test is non-blocking; current live parser compatibility remains unconfirmed.
 
 ## Safety controls
 - Requires Supabase Edge Function JWT verification and a separate `x-monitor-secret` header.
@@ -35,16 +41,16 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Dedicated Deno tests cover accepted and rejected cases; CI runs these alongside the monitor helper tests.
 
 - Added a pure queue-row mapper for the private `public.opportunity_candidates` table. Structurally complete candidates map to `verification_pending`; candidates that fail the gate map to `quarantined` with the gate reasons preserved. The mapper requires a non-empty deduplication key and normalizes display/domain/hash fields.
-- The mapper is not yet called by a discovery or persistence worker; no candidate ingestion is active.
+- The mapper is used by the NJP ingestion path described below. Its output is persisted only to the private candidate queue when the monitor's explicit NJP feature gate and exact active source-registry check both pass.
 
 - Added a server-side candidate persistence helper that writes only to the private candidate queue using the Supabase service-role credential. It rejects non-HTTPS database URLs, never exposes the credential to browser code, and uses `resolution=ignore-duplicates` so repeat discoveries cannot overwrite an existing review decision.
-- Persistence has unit tests for successful inserts, duplicate keys, rejected database URLs, and sanitized database errors. This helper is not yet invoked by a source parser or deployed Edge Function.
+- Persistence has unit tests for successful inserts, duplicate keys, rejected database URLs, and sanitized database errors. This helper is used by the NJP ingestion path, which is reachable only through the opt-in registry-gated monitor path. The Edge Function has not been deployed or scheduled.
 
 ## National Jobs Portal parser (evidence extraction only)
 - Added a listing-link extractor and conservative detail-page parser for the registered official `www.njp.gov.pk` host. Listing links are limited to unique same-host job-detail pages under the jobs path; script/style blocks are excluded before link scanning. Detail extraction accepts exactly one explicit schema.org `JobPosting` JSON-LD record and one clearly labelled same-host PDF advertisement link.
 - It rejects lookalike hosts, HTTP pages, ambiguous multiple postings, missing dates, impossible dates, missing descriptions, and pages without an unambiguous original-ad PDF link.
 - It preserves the structured job description as source evidence and marks eligibility for manual extraction. It does not infer qualifications or prove the hiring organization is authentic.
-- The parser is not wired to the source monitor or candidate persistence worker. A separate bounded PDF fetch, SHA-256 calculation, document-content extraction, source-to-registry binding, and manual verification are still required before a candidate can be queued.
+- The parser is wired into bounded NJP discovery and the registry-gated private-intake orchestration. Source-registry validation, original-PDF integrity review, and the manual-review status gate remain required before any candidate can enter the private queue.
 - NJP source remains inactive; no scheduled discovery or automatic publication is enabled.
 
 
@@ -52,20 +58,20 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Added `njp-fetch.ts` for server-side retrieval of NJP listing/detail HTML only. It validates the exact registered `www.njp.gov.pk` HTTPS host, rejects credentials, ports, whitespace and backslashes through the shared source URL validator, uses manual redirect handling, accepts only HTML/XHTML, and enforces a streamed byte limit plus an abort timeout.
 - The helper returns the HTML bytes as UTF-8 text and source URL only; it does not parse or trust opportunity fields. It rejects redirects, non-success responses, unexpected content types, invalid/oversized Content-Length values, oversized streamed bodies, invalid UTF-8, and timed-out requests.
 - Deno tests cover success/request settings, redirects/status/content type, declared and streamed size limits, lookalike hosts, invalid options, and abort timeout. CI includes the new test file.
-- This helper is not yet wired to listing/detail parsing or candidate persistence. NJP remains inactive; no scheduled fetching, PDF retrieval, hashing, or publication is enabled.
+- This helper is wired into the bounded NJP discovery path. It runs only through the opt-in monitor path described below; NJP remains inactive in the registry, and no scheduled monitor is deployed.
 
 
 ## NJP bounded evidence discovery
 - Added `njp-discovery.ts` to connect the bounded official HTML fetch helper with the listing-link and detail-evidence parsers. One invocation fetches the registered listing page, extracts same-host detail links, and checks at most ten detail pages sequentially (one network request at a time).
 - Each detail result is returned as accepted structured evidence or a rejection with reasons. A failed/unsafe detail fetch is rejected without exposing raw network errors.
-- The discovery helper deliberately does not download original PDFs, calculate hashes, call candidate ingestion, or publish listings. It is a tested evidence-discovery layer only; no live NJP fetch has been used to assert markup compatibility.
+- Discovery retrieves and hashes the original PDF for accepted detail evidence. The registry-gated orchestration then re-fetches the PDF and passes its bytes to private ingestion. No live NJP fetch has yet established current markup compatibility.
 
 
 ## NJP original PDF retrieval and hashing
 - Added `njp-pdf.ts` to retrieve a PDF only from the exact registered NJP HTTPS host. It uses manual redirect handling, a 15-second abort timeout, a 10 MiB streamed byte limit, a Content-Length pre-check, strict `application/pdf` content type, and a `%PDF-` signature check.
 - Returns the source URL, bytes, byte count, and SHA-256 digest. The hash identifies the downloaded bytes; it does not prove the issuer, authenticity, eligibility, or document contents.
 - Five Deno tests cover successful hashing, redirect/status/content-type rejection, declared and streamed size limits, lookalike hosts, invalid signatures/options, and timeout abort. CI run `51117621756` completed successfully: **49 tests passed, 0 failed**, Deno type-check successful.
-- PDF retrieval/hash is a standalone helper only. It is not yet called by the NJP discovery flow or candidate ingestion. No document is currently being fetched unattended and no opportunity is verified or published.
+- PDF retrieval/hash is used by NJP discovery and is repeated immediately before private ingestion. It remains dormant while NJP is inactive and the feature gate is off; no live unattended intake is claimed. No opportunity is verified or published.
 
 
 ## NJP discovery with original-document integrity evidence
@@ -94,7 +100,7 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Added `njp-pdf-text.ts` using the pinned JSR package `@lino/pdf-parse@0.3.3`, whose package documentation declares Deno compatibility and PDF.js-based text extraction.
 - Extraction is capped at 30 pages and 120,000 combined characters. It preserves page numbers, rejects invalid/incomplete parser output, and refuses image-only/scanned PDFs with no selectable text.
 - The output is untrusted document text only. It does not infer or populate eligibility, publication dates, application dates, issuer authenticity, or open/closed status. Any scanned document or over-limit document remains for manual review/OCR; extracted fields still require evidence-backed mapping and independent verification.
-- Added injected-parser unit tests and included them in the Deno CI suite. This helper is not wired to discovery or persistence; NJP remains inactive and no monitoring is deployed or scheduled.
+- Added injected-parser unit tests and included them in the Deno CI suite. The extraction helper is used by the private-ingestion evidence path; NJP remains inactive and no monitoring is deployed or scheduled.
 
 
 ## NJP explicit eligibility evidence extraction
@@ -110,7 +116,7 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - The review requires the expected discovery SHA-256 and the reviewed PDF SHA-256 to match before any evidence item can pass. It separately detects missing pages, missing source lines, changed criterion labels, changed values, malformed evidence, and unresolved repeated-label conflicts.
 - A successful integrity check is only marked `ready_for_human_review`; every result explicitly retains `requiresHumanApproval: true`. It does not authenticate the issuer, decide whether a person is eligible, mark a candidate verified, or publish an opportunity.
 - Added Deno tests for exact matches, changed document hashes, missing pages/lines, altered criteria/values, unresolved conflicts, empty evidence, and malformed hashes. The test is included in the Edge Function CI suite.
-- This is an offline evidence-review helper. It is not yet connected to a founder review screen or live NJP discovery/ingestion. NJP remains inactive; no live monitoring or automatic publishing is enabled.
+- This evidence-review helper is used by the NJP ingestion path and is also available to the founder review workflow. It still requires human approval; NJP remains inactive and live parser compatibility is unconfirmed.
 
 
 ## NJP safe private candidate ingestion
@@ -119,7 +125,7 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - If extraction fails, the PDF hash differs, evidence is missing/conflicting, or a line/value does not match, the candidate is routed to the private queue as `quarantined`. A successful evidence check is routed only as `verification_pending`.
 - Queue persistence continues to use the server-only service-role credential, exact source ID, document-hash deduplication, and duplicate-ignore behavior. No service-role secret is exposed to browser code.
 - Added tests for successful evidence-backed intake, hash mismatch quarantine, extraction-failure quarantine, and rejection of invalid source-registry identity. CI includes the new tests.
-- This is a tested orchestration helper, not an active NJP crawler. It is not yet called by the source monitor or a deployed Edge Function. NJP remains inactive; no monitoring schedule or automatic publishing is enabled.
+- This orchestration helper is imported and called by index.ts only when NJP_PRIVATE_INTAKE_ENABLED is exactly true and the exact approved NJP source is among the due sources. It performs exact source-registry lookup before discovery and writes only to the private candidate queue. The function is not deployed or scheduled, and NJP remains inactive.
 
 
 ## Live NJP parser compatibility status — 22 December 2026
@@ -141,14 +147,14 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Discovery is blocked unless exactly one matching registry row is active. Inactive, missing, ambiguous, and mismatched registry results return without making any request to NJP.
 - Even on an active source, this stage only collects listing/detail evidence. It does not persist candidates, verify or publish opportunities, or activate a source.
 - Added tests for inactive and invalid registry states blocking discovery, and for the active path using only the registry's registered listing URL. The test is included in the Edge Function CI workflow.
-- This helper is not yet wired into the deployed scheduled monitor. NJP remains inactive, and live parser compatibility remains unconfirmed because the CI runner could not fetch the official site.
+- This orchestration helper is wired into index.ts, but the Edge Function is not deployed or scheduled. It is invoked only when NJP_PRIVATE_INTAKE_ENABLED is exactly true and the exact NJP source is due; the registry lookup must also find one exact active record. NJP remains inactive and live parser compatibility remains unconfirmed.
 
 ## NJP registry-gated private PDF intake
 - Extended the registry-gated orchestration to process discovered NJP detail records sequentially. It re-fetches each original PDF from the exact official host and passes the exact bytes into the existing SHA-256 and page-level eligibility evidence review.
 - A passing structural intake is stored only as `verification_pending`; failed or missing extraction/evidence remains `quarantined`. Duplicate document hashes are reported as duplicates and do not overwrite prior review decisions.
 - Missing/ambiguous/mismatched/inactive registry states stop before NJP discovery, PDF retrieval, or candidate insertion. Discovery failures and unsafe PDF/queue failures are reported as bounded outcomes rather than being treated as successful intake.
 - Added tests for inactive-source no-network/no-write behavior, invalid registry states, registered listing URL use, original-PDF refetch, source UUID propagation, and quarantine routing.
-- The orchestration remains a helper, not connected to the deployed health-check Edge Function or a scheduler. NJP remains inactive; no candidates were inserted and no opportunities were published by this change.
+- The orchestration is connected to the monitor's opt-in code path, but the Edge Function is not deployed or scheduled. It can write only to the private queue after the exact source-registry gate; NJP remains inactive, and this code change did not insert candidates or publish opportunities.
 
 
 ## Founder-only private candidate review endpoint (23 December 2026)
