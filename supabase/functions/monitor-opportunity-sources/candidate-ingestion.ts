@@ -40,6 +40,9 @@ export async function ingestCandidateIntoPrivateQueue(
   const privateDocument = options.privateDocument;
   if (privateDocument) {
     if (!sourceId) throw new Error("A registered source ID is required before storing an original document.");
+    if (row.source_document_sha256 !== privateDocument.sha256) {
+      throw new Error("Private PDF SHA-256 must match the candidate queue document hash.");
+    }
     stored = await storePrivateOpportunityPdf(sourceId, privateDocument.sha256, privateDocument.bytes, privateDocument.config, privateDocument.storageFetcher ?? fetcher);
     row.source_document_storage_path = stored.storagePath;
     row.source_document_storage_size = stored.size;
