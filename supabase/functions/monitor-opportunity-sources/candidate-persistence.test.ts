@@ -73,3 +73,57 @@ Deno.test("reports database errors without exposing response bodies", async () =
     "HTTP 500",
   );
 });
+
+
+Deno.test("rejects candidate queue redirects without following them", async () => {
+  let requestInit: RequestInit | undefined;
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async (_input, init) => {
+        requestInit = init;
+        return new Response("", {
+          status: 307,
+          headers: { location: "https://attacker.example/collect" },
+        });
+      },
+    ),
+    Error,
+    "redirects are not accepted",
+  );
+  assertEquals(requestInit?.redirect, "manual");
+});
+
+Deno.test("aborts and reports a timed-out candidate queue insert", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 5 },
+      (_input, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+      }),
+    ),
+    Error,
+    "timed out",
+  );
+});
+
+Deno.test("rejects invalid candidate queue timeout before making a request", async () => {
+  let called = false;
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 0 },
+      async () => {
+        called = true;
+        return new Response("[]");
+      },
+    ),
+    Error,
+    "timeout",
+  );
+  assertEquals(called, false);
+});
