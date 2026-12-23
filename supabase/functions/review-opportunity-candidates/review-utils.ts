@@ -42,9 +42,13 @@ const NJP_ELIGIBILITY_CRITERIA = new Set([
 export async function readBoundedJsonBody(
   req: Request,
   maxBytes = MAX_REVIEW_REQUEST_BYTES,
+  timeoutMs = REVIEW_REQUEST_TIMEOUT_MS,
 ): Promise<unknown> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
     throw new Error("Invalid request body limit.");
+  }
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
+    throw new Error("Invalid request body timeout.");
   }
   const declaredLength = req.headers.get("content-length");
   if (declaredLength !== null) {
@@ -58,7 +62,7 @@ export async function readBoundedJsonBody(
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
-  const timeoutSignal = AbortSignal.timeout(REVIEW_REQUEST_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
     const fail = () => reject(new DOMException("Review request body timed out.", "TimeoutError"));
     if (timeoutSignal.aborted) fail();
