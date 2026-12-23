@@ -20,6 +20,12 @@ export type CandidateReviewPatch = {
 export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
 export const MAX_STORED_NJP_PDF_BYTES = 10 * 1024 * 1024;
 
+const NJP_ELIGIBILITY_CRITERIA = new Set([
+  "education", "qualification", "degree", "discipline", "age",
+  "domicile", "experience", "gender", "nationality", "quota",
+  "minimumMarks", "fieldOfStudy", "requiredDocuments", "eligibilityCriteria",
+]);
+
 /** Read a JSON request without allowing an unbounded body to be buffered. */
 export async function readBoundedJsonBody(
   req: Request,
@@ -152,7 +158,8 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
       throw new Error("NJP eligibility evidence entry is invalid.");
     }
     const entry = item as Record<string, unknown>;
-    if (typeof entry.criterion !== "string" || !entry.criterion.trim() ||
+    if (typeof entry.criterion !== "string" ||
+        !NJP_ELIGIBILITY_CRITERIA.has(entry.criterion) ||
         typeof entry.value !== "string" || !entry.value.trim() ||
         !Number.isSafeInteger(entry.pageNumber) || (entry.pageNumber as number) < 1 ||
         typeof entry.sourceLine !== "string" || !entry.sourceLine.trim() ||
