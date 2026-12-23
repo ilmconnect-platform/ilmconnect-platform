@@ -861,3 +861,9 @@ Students can:
 - Added tests proving inactive and invalid states do not call discovery, and the active state passes the registered listing URL. Included the new test in the Deno CI workflow.
 - This remains an isolated helper and is not wired into the deployed monitor or a scheduler. It does not persist candidates, verify, or publish. NJP remains inactive.
 - CI run 51126736578 completed successfully for the preceding registry lookup milestone: unit/type-check job succeeded. Its non-blocking live NJP smoke-test step failed to fetch the official site, so live parser compatibility is still unconfirmed. The newly added orchestration test has been added to the workflow but its own run has not yet been observed.
+
+## Milestone 80 — Registry-gated NJP private PDF intake (23 December 2026)
+- Connected the exact source-registry gate to bounded NJP discovery and sequential original-PDF retrieval. Each PDF is re-fetched from the official NJP host and the exact bytes are passed into the existing hash and original-page eligibility evidence review.
+- Candidates can enter only the private queue as `verification_pending` or `quarantined`; duplicate document hashes are reported without overwriting earlier decisions. No automatic verification or publication is possible in this path.
+- Added tests proving inactive/missing/ambiguous/mismatched sources stop before discovery or writes, active sources use only the registered listing URL, and original PDF bytes plus the registry UUID are passed into the private ingestion helper.
+- This is not deployed or scheduled and is not wired into the existing monitor Edge Function. NJP remains inactive. No live crawl or candidate insertion was performed. CI for this new integration still needs to be observed.
