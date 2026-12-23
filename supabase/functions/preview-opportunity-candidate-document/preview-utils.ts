@@ -54,7 +54,10 @@ export type CandidatePreviewRecord = {
 export function validateCandidatePreviewRecord(
   row: CandidatePreviewRecord,
 ): { objectPath: string; size: number } {
-  if (!row || typeof row.id !== "string") throw new Error("Candidate record is invalid.");
+  if (!row || typeof row.id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.id)) {
+    throw new Error("Candidate record ID is invalid.");
+  }
   if (typeof row.source_id !== "string") throw new Error("Registered source identity is missing.");
   if (typeof row.source_document_sha256 !== "string") throw new Error("Original PDF digest is missing.");
   const expectedPath = buildCandidateDocumentObjectPath({
