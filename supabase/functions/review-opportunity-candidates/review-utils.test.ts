@@ -117,14 +117,13 @@ const validNJPRecord = () => ({
   source_document_stored_at: reviewedAt,
   eligibility: {
     reviewedDocumentSha256: hash,
-    evidenceReview: {
-      documentHashMatches: true,
-      evidenceIntegrityPassed: true,
-      decision: "ready_for_human_review",
-      requiresHumanApproval: true,
-      conflicts: [],
-      checks: [{ status: "matched" }, { status: "matched" }],
-    },
+    education: "Bachelor degree",
+    age: "18 to 28 years",
+    eligibilityEvidence: [
+      { criterion: "education", value: "Bachelor degree", pageNumber: 1, sourceLine: "Education: Bachelor degree" },
+      { criterion: "age", value: "18 to 28 years", pageNumber: 2, sourceLine: "Age: 18 to 28 years" },
+    ],
+    eligibilityConflicts: [],
   },
 });
 
