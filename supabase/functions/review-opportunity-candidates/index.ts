@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
+  assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
   readBoundedJsonBody,
@@ -13,6 +14,7 @@ const ALLOWED_ORIGIN = "https://ilmconnect-platform.github.io";
 const CANDIDATE_FIELDS = [
   "id", "source_id", "opportunity_type", "title", "issuer", "official_domain",
   "canonical_url", "source_document_url", "source_document_sha256",
+  "source_document_storage_path", "source_document_storage_size", "source_document_stored_at",
   "application_url", "published_on", "application_opens_on", "deadline",
   "eligibility", "candidate_payload", "status", "gate_reasons",
   "discovered_at", "last_seen_at", "reviewed_by", "reviewed_at", "review_notes",
@@ -78,7 +80,7 @@ Deno.serve(async (req: Request) => {
       },
     });
   }
-  if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403, origin);
   if (!["GET", "POST"].includes(req.method)) return json({ error: "Method not allowed." }, 405, origin);
   if (!configured()) return json({ error: "Review service is not configured." }, 503, origin);
 
@@ -108,11 +110,22 @@ Deno.serve(async (req: Request) => {
     }
     const request = parseCandidateReviewRequest(body);
     const currentResponse = await serviceRequest(
-      `opportunity_candidates?select=id,status&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
+      `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
     );
     if (!currentResponse.ok) throw new Error("Candidate review record could not be loaded.");
     const rows = await currentResponse.json();
     if (!Array.isArray(rows) || rows.length !== 1) return json({ error: "Candidate not found." }, 404, origin);
+
+    if (request.action === "mark_reviewed") {
+      try {
+        assertNJPOriginalEvidenceReady(rows[0]);
+      } catch (error) {
+        return json({
+          error: error instanceof Error ? error.message : "NJP original-document evidence is incomplete.",
+          decision: "hold_for_correction",
+        }, 409, origin);
+      }
+    }
 
     const patch = buildCandidateReviewPatch(
       { status: rows[0].status },
