@@ -214,3 +214,66 @@ Deno.test("rejects a private PDF whose hash differs from the candidate queue has
   assertEquals(storageCalls, 0);
   assertEquals(queueCalls, 0);
 });
+
+Deno.test("persists private PDF metadata only after the exact document upload succeeds", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 metadata persistence fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let insertedRow: Record<string, unknown> | null = null;
+  let storageMethod = "";
+  const result = await ingestCandidateIntoPrivateQueue(
+    { ...validCandidate, sourceDocumentSha256: sha },
+    "116936c1-91ab-44d6-8b3a-167d9127d26c",
+    "private-pdf-metadata",
+    config,
+    async (_input, init) => {
+      insertedRow = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify([{ id: "candidate-with-document" }]), { status: 201 });
+    },
+    {
+      privateDocument: {
+        bytes: pdf,
+        sha256: sha,
+        config,
+        storageFetcher: async (_input, init) => {
+          storageMethod = String(init?.method);
+          return new Response("{}", { status: 200 });
+        },
+      },
+    },
+  );
+
+  assertEquals(storageMethod, "POST");
+  assertEquals(result.persistence, { inserted: true, candidateId: "candidate-with-document" });
+  assertEquals(insertedRow?.source_document_storage_path, `116936c1-91ab-44d6-8b3a-167d9127d26c/${sha}.pdf`);
+  assertEquals(insertedRow?.source_document_storage_size, pdf.byteLength);
+  assertEquals(typeof insertedRow?.source_document_stored_at, "string");
+});
+
+Deno.test("removes a newly uploaded private PDF when queue persistence confirms a duplicate", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 duplicate cleanup fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  const storageMethods: string[] = [];
+  const result = await ingestCandidateIntoPrivateQueue(
+    { ...validCandidate, sourceDocumentSha256: sha },
+    "116936c1-91ab-44d6-8b3a-167d9127d26c",
+    "private-pdf-duplicate-cleanup",
+    config,
+    async () => new Response("[]", { status: 201 }),
+    {
+      privateDocument: {
+        bytes: pdf,
+        sha256: sha,
+        config,
+        storageFetcher: async (_input, init) => {
+          storageMethods.push(String(init?.method));
+          return new Response(null, { status: 204 });
+        },
+      },
+    },
+  );
+
+  assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
+  assertEquals(storageMethods, ["POST", "DELETE"]);
+});
