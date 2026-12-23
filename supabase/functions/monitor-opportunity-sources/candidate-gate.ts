@@ -19,15 +19,15 @@ export type CandidateGateResult = {
   reasons: string[];
 };
 
-function isRealIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+function isRealIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function isHttpsUrl(value: string): URL | null {
-  // Reject raw whitespace and backslashes before URL parsing can normalize them.
-  if (/\s|\\/.test(value)) return null;
+function isHttpsUrl(value: unknown): URL | null {
+  // Reject non-string input, raw whitespace, and backslashes before URL parsing can normalize them.
+  if (typeof value !== "string" || /\s|\\/.test(value)) return null;
   try {
     const url = new URL(value);
     const hostname = url.hostname.toLowerCase();
@@ -55,9 +55,18 @@ function isHttpsUrl(value: string): URL | null {
  */
 export function assessCandidateForReview(candidate: OpportunityCandidate): CandidateGateResult {
   const reasons: string[] = [];
-  const title = candidate.title.trim();
-  const issuer = candidate.issuer.trim();
-  const domain = candidate.officialDomain.trim().toLowerCase();
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return {
+      status: "verification_pending",
+      acceptedForReview: false,
+      reasons: ["Candidate payload is missing or invalid."],
+    };
+  }
+  const title = typeof candidate.title === "string" ? candidate.title.trim() : "";
+  const issuer = typeof candidate.issuer === "string" ? candidate.issuer.trim() : "";
+  const domain = typeof candidate.officialDomain === "string"
+    ? candidate.officialDomain.trim().toLowerCase()
+    : "";
 
   if (!["government_job", "scholarship"].includes(candidate.opportunityType)) {
     reasons.push("Unsupported opportunity type.");
@@ -79,7 +88,10 @@ export function assessCandidateForReview(candidate: OpportunityCandidate): Candi
     reasons.push("Original advertisement/document must be HTTPS on the exact official source domain.");
   }
 
-  if (!/^[a-f0-9]{64}$/i.test(candidate.sourceDocumentSha256.trim())) {
+  if (
+    typeof candidate.sourceDocumentSha256 !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(candidate.sourceDocumentSha256.trim())
+  ) {
     reasons.push("Original document SHA-256 hash is missing or malformed.");
   }
 
