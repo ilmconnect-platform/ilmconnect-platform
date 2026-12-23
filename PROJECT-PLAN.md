@@ -883,3 +883,14 @@ Students can:
 - The endpoint has no approval-to-publication action and never writes to the public `opportunities` table. NJP remains inactive and the endpoint is not deployed or connected to the founder UI yet.
 - Added Deno unit tests and CI type-checking for the endpoint.
 - Remaining before founder use: immutable append-only review event history, original-PDF secure preview/download handling, frontend founder review UI, deployment/auth integration tests, and end-to-end authorization tests using separate founder and non-founder accounts.
+
+
+## 22. Founder review interface and immutable decision history (23 December 2026)
+- Added a Founder-only entry point inside the existing Founder permission panel and a standalone mobile-friendly private review screen that keeps the main app layout/styles unchanged.
+- The review screen displays issuer, official domain, original document URL/hash, eligibility evidence, automated gate reasons, application dates/URL, review notes, and decision history.
+- Browser rendering escapes untrusted candidate content. Original document links are opened only when HTTPS host matches the registered official domain; application links require HTTPS. This is an external official link, not a PDF proxy or embedded preview.
+- Added and applied the private review-events migration. The event table has RLS enabled, no anon/authenticated policies or grants, and service_role SELECT/INSERT only. A trigger appends the previous/new status, reviewer, action, note, and timestamp.
+- Live database verification confirmed RLS, no policies, the trigger, and restricted service-role grants. The event table is empty because no review action has been taken.
+- Supabase security advisor's no-policy notice for this table is intentional. It also reports existing SECURITY DEFINER RPC warnings on unrelated functions; no unrelated RPCs were modified.
+- Still pending: deploy the review Edge Function, verify Founder vs non-Founder behavior using separate accounts, add end-to-end tests, and build an allowlisted secure PDF preview/storage flow. The screen is not live until the PR is merged and static site is published.
+- No candidate was created or published. NJP source remains inactive.
