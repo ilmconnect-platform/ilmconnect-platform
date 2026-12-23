@@ -101,8 +101,18 @@ Deno.serve(async (req: Request) => {
     if (!signResponse.ok) throw new Error("Private original PDF is not available for preview.");
     const signed = await signResponse.json();
     if (typeof signed?.signedURL !== "string") throw new Error("Storage did not return a signed preview URL.");
-    const previewUrl = new URL(signed.signedURL, SUPABASE_URL!);
-    if (previewUrl.origin !== new URL(SUPABASE_URL!).origin ||
+    const projectUrl = new URL(SUPABASE_URL!);
+    let previewUrl: URL;
+    if (/^https:\/\//i.test(signed.signedURL)) {
+      previewUrl = new URL(signed.signedURL);
+    } else if (signed.signedURL.startsWith("/storage/v1/object/sign/")) {
+      previewUrl = new URL(signed.signedURL, projectUrl);
+    } else if (signed.signedURL.startsWith("/object/sign/")) {
+      previewUrl = new URL(`/storage/v1${signed.signedURL}`, projectUrl);
+    } else {
+      throw new Error("Storage returned an unexpected preview URL.");
+    }
+    if (previewUrl.origin !== projectUrl.origin ||
         !previewUrl.pathname.startsWith("/storage/v1/object/sign/")) {
       throw new Error("Storage returned an unexpected preview URL.");
     }
