@@ -118,3 +118,41 @@ Deno.test("rejects invalid registry timeout configuration before fetching", asyn
   );
   assertEquals(called, false);
 });
+
+
+Deno.test("rejects an oversized declared registry response before parsing", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async () => new Response("[]", {
+      headers: { "content-type": "application/json", "content-length": String(70 * 1024) },
+    })),
+    Error,
+    "oversized Content-Length",
+  );
+});
+
+Deno.test("rejects a registry response that exceeds the byte cap while streaming", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async () => new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(40 * 1024));
+          controller.enqueue(new Uint8Array(30 * 1024));
+          controller.close();
+        },
+      }),
+      { headers: { "content-type": "application/json" } },
+    )),
+    Error,
+    "configured size limit",
+  );
+});
+
+Deno.test("rejects malformed registry JSON without exposing response contents", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async () => new Response("not-json", {
+      headers: { "content-type": "application/json" },
+    })),
+    Error,
+    "invalid JSON",
+  );
+});
