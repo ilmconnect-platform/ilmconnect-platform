@@ -112,3 +112,28 @@ Deno.test("aborts and reports a timed-out PDF request", async () => {
     "timed out",
   );
 });
+
+
+Deno.test("reports a timeout while streaming the original PDF body", async () => {
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(pdfUrl, async (_url, init) => {
+      const signal = init?.signal;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("%PDF-"));
+          signal?.addEventListener("abort", () => {
+            controller.error(new DOMException("Aborted", "AbortError"));
+          }, { once: true });
+        },
+        pull() {
+          return new Promise<void>(() => {});
+        },
+      });
+      return new Response(body, {
+        headers: { "content-type": "application/pdf" },
+      });
+    }, { timeoutMs: 10 }),
+    Error,
+    "timed out",
+  );
+});
