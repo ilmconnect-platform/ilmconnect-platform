@@ -51,6 +51,34 @@ async function withStorageTimeout<T>(timeoutMs: number, operation: (signal: Abor
   }
 }
 
+async function readBoundedResponseBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!response.body) throw new Error("Existing private PDF object has no response body.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Existing private PDF object exceeds the original document size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 async function digestHex(bytes: Uint8Array): Promise<string> {
   const copy = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(copy).set(bytes);
@@ -126,7 +154,7 @@ export async function storePrivateOpportunityPdf(
         await existing.body?.cancel();
         throw new Error("Existing private PDF object could not be verified.");
       }
-      const existingBytes = new Uint8Array(await existing.arrayBuffer());
+      const existingBytes = await readBoundedResponseBytes(existing, bytes.byteLength);
       if (existingBytes.byteLength !== bytes.byteLength || await digestHex(existingBytes) !== actualSha256) {
         throw new Error("Existing private PDF object failed its content-hash check.");
       }
