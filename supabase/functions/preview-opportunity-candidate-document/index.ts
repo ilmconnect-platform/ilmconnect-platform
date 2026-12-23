@@ -129,6 +129,6 @@ Deno.serve(async (req: Request) => {
     }, 200, origin);
   } catch (error) {
     console.error("private opportunity document preview failed", error);
-    return json({ error: error instanceof Error ? error.message : "Preview request failed." }, 500, origin);
+    return json({ error: "Request failed. Please try again later." }, 500, origin);
   }
 });
