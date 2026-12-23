@@ -90,7 +90,12 @@ Deno.serve(async (req: Request) => {
         `opportunity_candidates?select=${CANDIDATE_FIELDS}&order=discovered_at.desc&limit=100`,
       );
       if (!response.ok) throw new Error("Private candidate queue could not be loaded.");
-      return json({ candidates: await response.json() }, 200, origin);
+      const candidates = await response.json();
+      const historyResponse = await serviceRequest(
+        "opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&order=created_at.desc&limit=300",
+      );
+      if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
+      return json({ candidates, auditEvents: await historyResponse.json() }, 200, origin);
     }
 
     let body: unknown;
