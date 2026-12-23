@@ -143,9 +143,18 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let njpIntake: Record<string, unknown> = { enabled: false, status: "disabled", candidates_discovered: 0, queued: 0 };
+    const njpSourceIsDue = dueSources.some((source) =>
+      source.official_domain === "www.njp.gov.pk" &&
+      source.listing_url === "https://www.njp.gov.pk/jobs/live"
+    );
+    let njpIntake: Record<string, unknown> = {
+      enabled: NJP_PRIVATE_INTAKE_ENABLED,
+      status: NJP_PRIVATE_INTAKE_ENABLED ? "not_due" : "disabled",
+      candidates_discovered: 0,
+      queued: 0,
+    };
     let njpFailure = false;
-    if (NJP_PRIVATE_INTAKE_ENABLED) {
+    if (NJP_PRIVATE_INTAKE_ENABLED && njpSourceIsDue) {
       try {
         if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
           throw new Error("NJP private intake requires server-side Supabase credentials.");
