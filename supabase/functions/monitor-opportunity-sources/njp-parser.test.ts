@@ -131,3 +131,40 @@ Deno.test("preserves issuer calendar dates in offset timestamps", () => {
     assertEquals(result.evidence.deadline, "2026-12-31");
   }
 });
+
+
+Deno.test("rejects an invalid timestamp even when its calendar date looks valid", () => {
+  const html = validHtml.replace(
+    '"validThrough": "2026-12-31"',
+    '"validThrough": "2026-12-31T25:61:00Z"',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "The structured closing date is missing or invalid.",
+    ), true);
+  }
+});
+
+Deno.test("supports a JobPosting inside schema.org @graph with an array @type", () => {
+  const html = validHtml.replace(
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+    '<script type="application/ld+json">' +
+      JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [{
+          "@type": ["Thing", "JobPosting"],
+          "title": "Junior Clerk",
+          "hiringOrganization": { "name": "Example Federal Department" },
+          "datePosted": "2026-12-01",
+          "validThrough": "2026-12-31",
+          "description": "Qualification details are in the official advertisement.",
+        }],
+      }) +
+      "</script>",
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, true);
+  if (result.ok) assertEquals(result.evidence.title, "Junior Clerk");
+});
