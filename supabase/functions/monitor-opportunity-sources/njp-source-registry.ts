@@ -23,6 +23,7 @@ export type NjpSourceLookupResult =
 export type NjpSourceRegistryConfig = {
   supabaseUrl: string;
   serviceRoleKey: string;
+  timeoutMs?: number;
 };
 
 function validUuid(value: unknown): value is string {
@@ -59,19 +60,53 @@ export async function lookupNJPSourceRegistry(
     official_domain: `eq.${NJP_OFFICIAL_DOMAIN}`,
   }).toString();
 
-  const response = await fetcher(endpoint, {
-    method: "GET",
-    headers: {
-      apikey: config.serviceRoleKey,
-      authorization: `Bearer ${config.serviceRoleKey}`,
-      accept: "application/json",
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`Source registry lookup failed (HTTP ${response.status}).`);
+  const timeoutMs = config.timeoutMs ?? 10_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
+    throw new Error("Source registry timeout must be between 1 and 60000 milliseconds.");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let rows: unknown;
+  try {
+    const response = await fetcher(endpoint, {
+      method: "GET",
+      redirect: "manual",
+      signal: controller.signal,
+      headers: {
+        apikey: config.serviceRoleKey,
+        authorization: `Bearer ${config.serviceRoleKey}`,
+        accept: "application/json",
+      },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve redirect rejection.
+      }
+      throw new Error("Source registry redirects are not accepted.");
+    }
+    if (!response.ok) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve HTTP status failure.
+      }
+      throw new Error(`Source registry lookup failed (HTTP ${response.status}).`);
+    }
+    rows = await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("Source registry lookup timed out.");
+    }
+    if (error instanceof Error && error.message.includes("Source registry")) {
+      throw error;
+    }
+    throw new Error("Source registry lookup request failed.");
+  } finally {
+    clearTimeout(timer);
   }
 
-  const rows: unknown = await response.json();
   if (!Array.isArray(rows)) {
     throw new Error("Source registry returned an unexpected response.");
   }
