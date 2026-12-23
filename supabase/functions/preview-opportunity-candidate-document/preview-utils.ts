@@ -75,7 +75,7 @@ export function validateCandidatePreviewRecord(
   return { objectPath: expectedPath, size: size! };
 }
 
-/** Accept only the signed URL for the exact expected object in this project's private bucket. */
+/** Accept only HTTPS signed URLs for the exact expected object in this project's private bucket. */
 export function validateSignedPreviewUrl(
   raw: unknown,
   projectUrl: string,
@@ -84,6 +84,9 @@ export function validateSignedPreviewUrl(
 ): string {
   if (typeof raw !== "string" || !raw) throw new Error("Storage returned an invalid preview URL.");
   const project = new URL(projectUrl);
+  if (project.protocol !== "https:" || project.username || project.password || project.port) {
+    throw new Error("Preview project URL must use a standard HTTPS origin.");
+  }
   let preview: URL;
   if (/^https:\/\//i.test(raw)) {
     preview = new URL(raw);
@@ -95,7 +98,8 @@ export function validateSignedPreviewUrl(
     throw new Error("Storage returned an unexpected preview URL.");
   }
   const expectedPath = `/storage/v1/object/sign/${bucket}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
-  if (preview.origin !== project.origin || preview.pathname !== expectedPath) {
+  if (preview.protocol !== "https:" || preview.username || preview.password ||
+      preview.origin !== project.origin || preview.pathname !== expectedPath) {
     throw new Error("Storage returned a preview URL for an unexpected document.");
   }
   return preview.toString();
