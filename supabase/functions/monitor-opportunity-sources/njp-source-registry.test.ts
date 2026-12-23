@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert";
+import { assertEquals, assertRejects } from "jsr:@std/assert";
 import {
   lookupNJPSourceRegistry,
   NJP_OFFICIAL_DOMAIN,
@@ -33,6 +33,7 @@ Deno.test("looks up the exact NJP registry row and preserves inactive state", as
   assertEquals(url.searchParams.get("source_name"), `eq.${NJP_SOURCE_NAME}`);
   assertEquals(url.searchParams.get("official_domain"), `eq.${NJP_OFFICIAL_DOMAIN}`);
   assertEquals(requestInit?.method, "GET");
+  assertEquals(requestInit?.redirect, "manual");
   assertEquals(new Headers(requestInit?.headers).get("authorization"), "Bearer server-only-secret");
   assertEquals(result.status, "found_inactive");
   if (result.status === "found_inactive") assertEquals(result.source.id, source.id);
@@ -72,5 +73,48 @@ Deno.test("does not accept malformed source IDs or unsafe database URLs", async 
   } catch {
     // Expected: no HTTP request to an untrusted database endpoint.
   }
+  assertEquals(called, false);
+});
+
+
+Deno.test("rejects registry redirects instead of following them", async () => {
+  let requestInit: RequestInit | undefined;
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async (_input, init) => {
+      requestInit = init;
+      return new Response("", {
+        status: 302,
+        headers: { location: "https://attacker.example/collect" },
+      });
+    }),
+    Error,
+    "redirects are not accepted",
+  );
+  assertEquals(requestInit?.redirect, "manual");
+});
+
+Deno.test("aborts and reports a timed-out registry request", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry({ ...config, timeoutMs: 5 }, (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+      })),
+    Error,
+    "timed out",
+  );
+});
+
+Deno.test("rejects invalid registry timeout configuration before fetching", async () => {
+  let called = false;
+  await assertRejects(
+    () => lookupNJPSourceRegistry({ ...config, timeoutMs: 0 }, async () => {
+      called = true;
+      return Response.json([source]);
+    }),
+    Error,
+    "timeout",
+  );
   assertEquals(called, false);
 });
