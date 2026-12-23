@@ -69,36 +69,42 @@ async function loadQueue() {
   if (busy) return;
   const requestGeneration = ++queueLoadGeneration;
   showStatus("Verifying Founder access and loading private records…");
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (requestGeneration !== queueLoadGeneration) return;
-  if (!sessionData?.session) {
-    clearPrivateQueueView("Please sign in to IlmConnect with the Founder account.");
-    $("candidateList").innerHTML = '<a class="review-toplink" href="login.html?switch=1">Open secure login</a>';
-    return;
-  }
-  const { data, error } = await supabase.functions.invoke(endpoint, { method: "GET" });
-  if (requestGeneration !== queueLoadGeneration) return;
-  if (error || !data || !Array.isArray(data.candidates)) {
-    clearPrivateQueueView(error?.message || data?.error || "Founder access could not be verified.");
-    $("candidateList").textContent = "Private queue unavailable. Check Founder account and retry.";
-    return;
-  }
-  candidates = data.candidates;
-  auditEvents = Array.isArray(data.auditEvents) ? data.auditEvents : [];
-  $("queueCount").textContent = "(" + candidates.length + ")";
-  renderList();
-  if (selectedId && candidates.some((c) => c.id === selectedId)) renderDetail();
-  else if (candidates.length) { selectedId = candidates[0].id; renderList(); renderDetail(); }
-  else {
-    if (previewExpiryTimer !== null) {
-      window.clearTimeout(previewExpiryTimer);
-      previewExpiryTimer = null;
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (requestGeneration !== queueLoadGeneration) return;
+    if (sessionError || !sessionData?.session) {
+      clearPrivateQueueView("Please sign in to IlmConnect with the Founder account.");
+      $("candidateList").innerHTML = '<a class="review-toplink" href="login.html?switch=1">Open secure login</a>';
+      return;
     }
-    selectedId = null;
-    $("candidateDetail").innerHTML = "<h2>Candidate details</h2><p class='muted'>No private candidates are currently queued.</p>";
-    renderHistory();
+    const { data, error } = await supabase.functions.invoke(endpoint, { method: "GET" });
+    if (requestGeneration !== queueLoadGeneration) return;
+    if (error || !data || !Array.isArray(data.candidates)) {
+      clearPrivateQueueView(error?.message || data?.error || "Founder access could not be verified.");
+      $("candidateList").textContent = "Private queue unavailable. Check Founder account and retry.";
+      return;
+    }
+    candidates = data.candidates;
+    auditEvents = Array.isArray(data.auditEvents) ? data.auditEvents : [];
+    $("queueCount").textContent = "(" + candidates.length + ")";
+    renderList();
+    if (selectedId && candidates.some((c) => c.id === selectedId)) renderDetail();
+    else if (candidates.length) { selectedId = candidates[0].id; renderList(); renderDetail(); }
+    else {
+      if (previewExpiryTimer !== null) {
+        window.clearTimeout(previewExpiryTimer);
+        previewExpiryTimer = null;
+      }
+      selectedId = null;
+      $("candidateDetail").innerHTML = "<h2>Candidate details</h2><p class='muted'>No private candidates are currently queued.</p>";
+      renderHistory();
+    }
+    showStatus("Founder access verified. Private queue loaded.");
+  } catch {
+    if (requestGeneration !== queueLoadGeneration) return;
+    clearPrivateQueueView("Private queue could not be reached. Check your connection and retry.");
+    $("candidateList").textContent = "Private queue unavailable. Check connection and retry.";
   }
-  showStatus("Founder access verified. Private queue loaded.");
 }
 
 function renderList() {
@@ -252,20 +258,30 @@ async function submitReview(action) {
     return;
   }
   if (action === "reject" && !window.confirm("Reject this private candidate? This decision is recorded in the review history.")) return;
+  const candidateId = selectedId;
+  if (!candidateId) {
+    showStatus("Select a candidate before saving a review.", true);
+    return;
+  }
   busy = true;
   document.querySelectorAll(".review-actions button").forEach((b) => b.disabled = true);
   showStatus("Saving Founder review decision…");
-  const { data, error } = await supabase.functions.invoke(endpoint, {
-    body: { candidateId: selectedId, action, note },
-  });
-  busy = false;
-  if (error || data?.error) {
-    showStatus(error?.message || data.error || "Review could not be saved.", true);
-    renderDetail();
-    return;
+  try {
+    const { data, error } = await supabase.functions.invoke(endpoint, {
+      body: { candidateId, action, note },
+    });
+    if (error || data?.error) {
+      showStatus(error?.message || data?.error || "Review could not be saved.", true);
+      return;
+    }
+    showStatus("Review saved. Reloading private history…");
+  } catch {
+    showStatus("Review request failed because the service could not be reached. Check the queue before retrying.", true);
+  } finally {
+    busy = false;
+    if (selectedId) renderDetail();
   }
-  showStatus("Review saved. Reloading private history…");
-  await loadQueue();
+  if (selectedId === candidateId) await loadQueue();
 }
 $("reloadQueue")?.addEventListener("click", loadQueue);
 loadQueue();
