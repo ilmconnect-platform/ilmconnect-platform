@@ -188,7 +188,7 @@ Deno.test("rejects a private PDF whose hash differs from the candidate queue has
   let queueCalls = 0;
   await assertRejects(
     () => ingestCandidateIntoPrivateQueue(
-      { ...validCandidate, sourceDocumentSha256: sha },
+      validCandidate,
       "116936c1-91ab-44d6-8b3a-167d9127d26c",
       "mismatched-document-hash",
       config,
