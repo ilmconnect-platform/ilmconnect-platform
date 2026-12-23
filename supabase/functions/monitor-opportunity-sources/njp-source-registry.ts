@@ -181,7 +181,14 @@ export async function lookupNJPSourceRegistry(
   if (rows.length === 0) return { status: "not_found" };
   if (rows.length !== 1) return { status: "ambiguous_registry", matches: rows.length };
 
-  const row = rows[0] as Partial<NjpSourceRegistryRow>;
+  const candidate = rows[0];
+  if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return {
+      status: "registry_mismatch",
+      reason: "The NJP registry row does not match the approved source identity and document requirements.",
+    };
+  }
+  const row = candidate as Partial<NjpSourceRegistryRow>;
   if (
     !validUuid(row.id) ||
     row.source_name !== NJP_SOURCE_NAME ||
