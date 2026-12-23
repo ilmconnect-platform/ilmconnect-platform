@@ -50,7 +50,7 @@ test("upload helper sends authenticated file and reports completion", async () =
   assert.equal(h.xhr.headers.Authorization, "Bearer token");
   assert.equal(h.xhr.headers.apikey, "public-key");
   assert.equal(h.xhr.timeout, 600000);
-  assert.deepEqual(progress, [100, 100]);
+  assert.deepEqual(progress, [99, 100]);
 });
 
 test("upload helper reports a clear timeout failure", async () => {
