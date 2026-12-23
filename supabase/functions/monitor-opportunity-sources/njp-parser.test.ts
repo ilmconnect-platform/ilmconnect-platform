@@ -75,3 +75,46 @@ Deno.test("rejects impossible dates and missing structured eligibility descripti
     assertEquals(result.reasons.some((reason) => reason.includes("description")), true);
   }
 });
+
+
+Deno.test("rejects a closing date earlier than the publication date", () => {
+  const html = validHtml.replace(
+    '"validThrough": "2026-12-31"',
+    '"validThrough": "2026-11-30"',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "The structured closing date is earlier than publication.",
+    ), true);
+  }
+});
+
+Deno.test("rejects multiple labelled original advertisement PDFs as ambiguous", () => {
+  const html = validHtml.replace(
+    "</body>",
+    '<a href="/uploads/advertisement-456.pdf">Download Advertisement</a></body>',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "Exactly one clearly labelled same-host original advertisement PDF was not found.",
+    ), true);
+  }
+});
+
+Deno.test("rejects external or credential-bearing advertisement PDF links", () => {
+  const html = validHtml.replace(
+    '<a href="/uploads/advertisement-123.pdf">Download Advertisement PDF</a>',
+    '<a href="https://outside.example/advertisement.pdf">Download Advertisement PDF</a>',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "Exactly one clearly labelled same-host original advertisement PDF was not found.",
+    ), true);
+  }
+});
