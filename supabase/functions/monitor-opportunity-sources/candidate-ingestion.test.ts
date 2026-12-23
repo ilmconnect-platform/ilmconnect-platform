@@ -73,3 +73,76 @@ Deno.test("reports duplicate ingestion without changing the candidate dispositio
   assertEquals(result.candidateStatus, "verification_pending");
   assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
 });
+
+
+Deno.test("does not insert a queue row when private PDF storage times out", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 ingestion timeout fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let queueCalls = 0;
+  let storageAborted = false;
+  await import("@std/assert").then(({ assertRejects }) => assertRejects(
+    () => ingestCandidateIntoPrivateQueue(
+      validCandidate,
+      "116936c1-91ab-44d6-8b3a-167d9127d26c",
+      "storage-timeout",
+      config,
+      async () => {
+        queueCalls++;
+        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201 });
+      },
+      {
+        privateDocument: {
+          bytes: pdf,
+          sha256: sha,
+          config: { ...config, timeoutMs: 5 },
+          storageFetcher: (_input, init) => new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              storageAborted = true;
+              reject(new DOMException("Aborted", "AbortError"));
+            }, { once: true });
+          }),
+        },
+      },
+    ),
+    Error,
+    "timed out",
+  ));
+  assertEquals(storageAborted, true);
+  assertEquals(queueCalls, 0);
+});
+
+Deno.test("keeps duplicate result when best-effort private PDF cleanup times out", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 cleanup timeout fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let storageCalls = 0;
+  let cleanupAborted = false;
+  const result = await ingestCandidateIntoPrivateQueue(
+    validCandidate,
+    "116936c1-91ab-44d6-8b3a-167d9127d26c",
+    "duplicate-cleanup-timeout",
+    config,
+    async () => new Response("[]", { status: 201 }),
+    {
+      privateDocument: {
+        bytes: pdf,
+        sha256: sha,
+        config: { ...config, timeoutMs: 5 },
+        storageFetcher: (_input, init) => {
+          storageCalls++;
+          if (storageCalls === 1) return Promise.resolve(new Response("{}", { status: 200 }));
+          return new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              cleanupAborted = true;
+              reject(new DOMException("Aborted", "AbortError"));
+            }, { once: true });
+          });
+        },
+      },
+    },
+  );
+  assertEquals(storageCalls, 2);
+  assertEquals(cleanupAborted, true);
+  assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
+});
