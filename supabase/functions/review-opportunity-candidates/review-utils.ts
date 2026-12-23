@@ -29,6 +29,7 @@ export type CandidateReviewPatch = {
 };
 
 export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
+export const REVIEW_REQUEST_TIMEOUT_MS = 8_000;
 export const MAX_STORED_NJP_PDF_BYTES = 10 * 1024 * 1024;
 
 const NJP_ELIGIBILITY_CRITERIA = new Set([
@@ -57,17 +58,23 @@ export async function readBoundedJsonBody(
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
+  const timeoutSignal = AbortSignal.timeout(REVIEW_REQUEST_TIMEOUT_MS);
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    const fail = () => reject(new DOMException("Review request body timed out.", "TimeoutError"));
+    if (timeoutSignal.aborted) fail();
+    else timeoutSignal.addEventListener("abort", fail, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await Promise.race([reader.read(), timeoutPromise]);
       if (done) break;
       totalBytes += value.byteLength;
-      if (totalBytes > maxBytes) {
-        await reader.cancel();
-        throw new RangeError("Request body is too large.");
-      }
+      if (totalBytes > maxBytes) throw new RangeError("Request body is too large.");
       chunks.push(value);
     }
+  } catch (error) {
+    try { await reader.cancel(error); } catch { /* The request stream may already be closed. */ }
+    throw error;
   } finally {
     reader.releaseLock();
   }
