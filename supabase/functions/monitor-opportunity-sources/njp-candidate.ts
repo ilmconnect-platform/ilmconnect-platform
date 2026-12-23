@@ -27,6 +27,7 @@ export function mapNJPDiscoveryEvidenceToCandidate(
     eligibility: extractedCriteria
       ? {
         ...extraction!.criteria,
+        reviewedDocumentSha256: evidence.sourceDocumentSha256.toLowerCase(),
         eligibilityEvidence: extraction!.evidence,
         eligibilityConflicts: extraction!.conflicts,
         requiresManualVerification: true,
