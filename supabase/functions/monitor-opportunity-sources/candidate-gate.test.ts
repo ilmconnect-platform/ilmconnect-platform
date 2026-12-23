@@ -78,6 +78,8 @@ Deno.test("rejects local and IP-literal application URLs", () => {
   for (const applicationUrl of [
     "https://localhost/apply",
     "https://portal.localhost/apply",
+    "https://localhost./apply",
+    "https://portal.local./apply",
     "https://portal.local/apply",
     "https://127.0.0.1/apply",
     "https://192.168.1.10/apply",
