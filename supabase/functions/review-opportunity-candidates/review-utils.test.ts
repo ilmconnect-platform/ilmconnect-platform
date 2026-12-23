@@ -123,7 +123,7 @@ const validNJPRecord = () => ({
       { criterion: "education", value: "Bachelor degree", pageNumber: 1, sourceLine: "Education: Bachelor degree" },
       { criterion: "age", value: "18 to 28 years", pageNumber: 2, sourceLine: "Age: 18 to 28 years" },
     ],
-    eligibilityConflicts: [],
+    eligibilityConflicts: [] as string[],
   },
 });
 
