@@ -10,6 +10,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
 const ALLOWED_ORIGIN = "https://ilmconnect-platform.github.io";
+const UPSTREAM_TIMEOUT_MS = 8_000;
 
 const CANDIDATE_FIELDS = [
   "id", "source_id", "opportunity_type", "title", "issuer", "official_domain",
@@ -43,7 +44,11 @@ async function serviceRequest(path: string, init: RequestInit = {}): Promise<Res
   headers.set("apikey", SERVICE_ROLE_KEY!);
   headers.set("authorization", `Bearer ${SERVICE_ROLE_KEY!}`);
   headers.set("content-type", "application/json");
-  return await fetch(new URL(`/rest/v1/${path}`, SUPABASE_URL!), { ...init, headers });
+  return await fetch(new URL(`/rest/v1/${path}`, SUPABASE_URL!), {
+    ...init,
+    headers,
+    signal: init.signal ?? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
 }
 
 async function requireFounder(req: Request): Promise<string | null> {
@@ -51,6 +56,7 @@ async function requireFounder(req: Request): Promise<string | null> {
   if (!/^Bearer\s+\S+$/i.test(authorization)) return null;
   const userResponse = await fetch(new URL("/auth/v1/user", SUPABASE_URL!), {
     headers: { apikey: ANON_KEY!, authorization },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!userResponse.ok) return null;
   const user = await userResponse.json();
