@@ -45,6 +45,7 @@ function textValue(value: unknown): string | null {
 
 function decodeHtmlAttribute(value: string): string {
   return value
+    .replace(/&nbsp;|&#0*160;|&#x0*a0;/gi, " ")
     .replace(/&amp;|&#0*38;|&#x0*26;/gi, "&")
     .replace(/&quot;|&#0*34;|&#x0*22;/gi, '"')
     .replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
@@ -129,8 +130,9 @@ function findAdvertisementPdf(html: string, baseUrl: URL): string | null {
   const anchors = html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi);
   for (const match of anchors) {
     const attributes = match[1] ?? "";
-    const label = (match[2] ?? "").replace(/<[^>]*>/g, " ")
-      .replace(/\s+/g, " ").trim().toLowerCase();
+    const label = decodeHtmlAttribute(
+      (match[2] ?? "").replace(/<[^>]*>/g, " "),
+    ).replace(/\s+/g, " ").trim().toLowerCase();
     const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
     const rawHrefValue = href?.[1] ?? href?.[2] ?? href?.[3];
     const rawHref = rawHrefValue ? decodeHtmlAttribute(rawHrefValue) : null;
