@@ -81,4 +81,3 @@ Deno.test("maps a null candidate payload to quarantine without throwing", () => 
   assertEquals(row.title, "");
   assertEquals(row.gate_reasons, ["Candidate payload is missing or invalid."]);
 });
-
