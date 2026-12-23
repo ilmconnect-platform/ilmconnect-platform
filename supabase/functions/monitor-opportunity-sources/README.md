@@ -217,3 +217,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - The official Consolidated Advertisement 4-A/2026 PDF states the application closing date was 14 December 2026. Treat that advertisement as closed to new applications; any later test/admission updates belong to the existing recruitment lifecycle and must not reopen its application status.
 - The homepage search snapshot is not a captured HTML fixture and does not establish a stable selector or a complete listing/archive response. A production parser still requires a bounded official response and linked original documents, plus fixtures for open, closed, test-stage, corrected, and withdrawn states.
 - No source was activated and no candidate was inserted. This remains documentation-only; no monitor wiring, deployment, scheduling, or publishing occurred.
+
+
+## NJP live compatibility check result — 23 December 2026
+- GitHub Actions run 407 (commit `e2a17e7`) executed the optional live NJP compatibility smoke test. The attempt failed before parsing because the official-page request returned an error (`NJP official page request failed.`). The workflow marks this step `continue-on-error`, so the overall CI job can pass without live compatibility being established.
+- The required fixture-based suite passed: 130 tests, 0 failures. Deno type checks and the remaining review, lecture, and service-worker checks also completed successfully in the run.
+- Do not report NJP live parser compatibility as verified from this run. Retry only as a separately observed check when the official host is reachable; preserve bounded fetch, exact-host, timeout, and size safeguards.
+- NJP remains inactive. This result does not activate a source, insert candidates, deploy an Edge Function, schedule monitoring, or publish opportunities.
