@@ -17,7 +17,8 @@ export function isSourceDue(
 ): boolean {
   if (!lastCheckedAt) return true;
   const lastChecked = Date.parse(lastCheckedAt);
-  // Malformed timestamps must not silently exclude a source forever.
+  // Invalid intervals or timestamps must not silently exclude a source forever.
+  if (!Number.isFinite(intervalMinutes) || intervalMinutes < 0) return true;
   return !Number.isFinite(lastChecked) ||
     now - lastChecked >= intervalMinutes * 60_000;
 }
