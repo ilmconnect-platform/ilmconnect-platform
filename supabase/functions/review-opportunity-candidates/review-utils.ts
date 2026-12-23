@@ -17,6 +17,61 @@ export type CandidateReviewPatch = {
   review_notes: string;
 };
 
+export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
+
+/** Read a JSON request without allowing an unbounded body to be buffered. */
+export async function readBoundedJsonBody(
+  req: Request,
+  maxBytes = MAX_REVIEW_REQUEST_BYTES,
+): Promise<unknown> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    throw new Error("Invalid request body limit.");
+  }
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0) {
+      throw new Error("Invalid content length.");
+    }
+    if (parsedLength > maxBytes) throw new RangeError("Request body is too large.");
+  }
+  if (!req.body) throw new SyntaxError("Request body is required.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Request body is too large.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let source: string;
+  try {
+    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new SyntaxError("Request body must be valid UTF-8.");
+  }
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new SyntaxError("Invalid JSON body.");
+  }
+}
+
 /** Validate founder review input without trusting browser-supplied identity or status. */
 export function parseCandidateReviewRequest(value: unknown): CandidateReviewRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
