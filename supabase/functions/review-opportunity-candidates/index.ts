@@ -113,6 +113,9 @@ Deno.serve(async (req: Request) => {
       body = await readBoundedJsonBody(req);
     } catch (error) {
       if (error instanceof RangeError) return json({ error: "Request body is too large." }, 413, origin);
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        return json({ error: "Request body timed out." }, 408, origin);
+      }
       return json({ error: "Invalid JSON body." }, 400, origin);
     }
     let request;
