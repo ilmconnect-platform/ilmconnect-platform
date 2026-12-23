@@ -118,3 +118,16 @@ Deno.test("rejects external or credential-bearing advertisement PDF links", () =
     ), true);
   }
 });
+
+
+Deno.test("preserves issuer calendar dates in offset timestamps", () => {
+  const html = validHtml
+    .replace('"datePosted": "2026-12-01"', '"datePosted": "2026-12-01T23:30:00-05:00"')
+    .replace('"validThrough": "2026-12-31"', '"validThrough": "2026-12-31T00:30:00+05:00"');
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, true);
+  if (result.ok) {
+    assertEquals(result.evidence.publishedOn, "2026-12-01");
+    assertEquals(result.evidence.deadline, "2026-12-31");
+  }
+});
