@@ -48,7 +48,7 @@ async function serviceRequest(path: string, init: RequestInit = {}): Promise<Res
 
 async function requireFounder(req: Request): Promise<string | null> {
   const authorization = req.headers.get("authorization") ?? "";
-  if (!/^Bearer\\s+\\S+$/i.test(authorization)) return null;
+  if (!/^Bearer\s+\S+$/i.test(authorization)) return null;
   const userResponse = await fetch(new URL("/auth/v1/user", SUPABASE_URL!), {
     headers: { apikey: ANON_KEY!, authorization },
   });
