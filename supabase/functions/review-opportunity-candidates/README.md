@@ -29,11 +29,12 @@ The opportunity bucket is private and currently empty. No anon/authenticated Sto
 - Deno tests cover path traversal, cross-source paths, malformed hashes, size metadata and preview expiry.
 - Migration `20261223080000_add_private_opportunity_document_storage.sql` creates the private PDF bucket and nullable, consistency-checked storage metadata fields.
 
-## Still required before preview is live
+## Integration status and remaining release gates
 
-1. Extend the trusted ingestion/persistence flow to upload the exact verified PDF bytes and set the storage metadata columns.
-2. Add integration tests for founder/non-founder access, missing objects, wrong stored content, expired links, and candidate-supplied path tampering.
-3. Connect the Founder review page to the preview endpoint and render the returned short-lived URL safely.
-4. Deploy the Edge Function only after branch review and explicit release authorization.
+- The trusted NJP ingestion path is wired through `njp-monitor-orchestration.ts`, `njp-ingestion.ts`, and `candidate-ingestion.ts`. It stores the exact fetched PDF bytes in the private bucket before inserting queue metadata, then records the canonical path, byte size, and storage timestamp on the private candidate row.
+- The storage helper verifies the PDF signature and SHA-256 before upload, rejects redirects, bounds file size and request time, and verifies an existing object byte-for-byte before reusing it. A newly uploaded object is removed if the queue insert confirms a duplicate; ambiguous database failures do not trigger risky cleanup.
+- The Founder review page already requests a short-lived signed URL from `preview-opportunity-candidate-document` only after the Founder clicks the preview control. It checks the returned candidate ID and Supabase storage origin/path before opening the private PDF.
+- Automated Deno tests cover the storage helper, ingestion ordering, metadata persistence, duplicate handling, failure isolation, and preview path validation. These are unit/integration-style tests with mocked network and storage responses; live Supabase authentication, storage, and browser preview still require an authorized runtime verification.
+- Before release, run the required SQL migrations in the intended Supabase project, deploy the relevant Edge Functions with JWT verification enabled, and test Founder/non-Founder access plus a real private PDF preview. These operations remain separate release actions and must not be inferred from branch CI.
 
-The private bucket and schema migration are live, but the bucket is empty. No candidate PDF has been uploaded, no signed URL has been issued, and the preview endpoint has not been deployed. NJP remains inactive and no listings are published.
+The code path is implemented but not live: the private bucket remains empty while NJP is inactive, no candidate PDF has been uploaded, no real signed preview URL has been issued, and the preview Edge Function has not been deployed. No listings are published.
