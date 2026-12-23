@@ -18,6 +18,7 @@ export type CandidateReviewPatch = {
 };
 
 export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
+export const MAX_STORED_NJP_PDF_BYTES = 10 * 1024 * 1024;
 
 /** Read a JSON request without allowing an unbounded body to be buffered. */
 export async function readBoundedJsonBody(
@@ -91,6 +92,72 @@ export function parseCandidateReviewRequest(value: unknown): CandidateReviewRequ
     throw new Error("Review notes must be between 10 and 1500 characters.");
   }
   return { candidateId: input.candidateId, action: input.action, note };
+}
+
+export type NjpOriginalEvidenceRecord = {
+  official_domain?: unknown;
+  source_id?: unknown;
+  source_document_sha256?: unknown;
+  source_document_storage_path?: unknown;
+  source_document_storage_size?: unknown;
+  source_document_stored_at?: unknown;
+  eligibility?: unknown;
+};
+
+/**
+ * A NJP candidate may be marked reviewed only when the ingestion-time evidence
+ * check passed against the same SHA-256 PDF and that exact PDF has private
+ * storage metadata. This is a review gate, not an approval or publish action.
+ */
+export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord): void {
+  if (record.official_domain !== "www.njp.gov.pk") return;
+
+  const sourceId = typeof record.source_id === "string" ? record.source_id : "";
+  const hash = typeof record.source_document_sha256 === "string"
+    ? record.source_document_sha256
+    : "";
+  const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!validUuid.test(sourceId) || !/^[0-9a-f]{64}$/.test(hash)) {
+    throw new Error("NJP source identity or original PDF hash is invalid.");
+  }
+  if (record.source_document_storage_path !== `${sourceId.toLowerCase()}/${hash}.pdf`) {
+    throw new Error("The verified original NJP PDF is not stored under its canonical private path.");
+  }
+  if (!Number.isSafeInteger(record.source_document_storage_size) ||
+      (record.source_document_storage_size as number) < 5 ||
+      (record.source_document_storage_size as number) > MAX_STORED_NJP_PDF_BYTES) {
+    throw new Error("The verified original NJP PDF storage size is missing or invalid.");
+  }
+  if (typeof record.source_document_stored_at !== "string" ||
+      !Number.isFinite(Date.parse(record.source_document_stored_at))) {
+    throw new Error("The verified original NJP PDF storage timestamp is missing or invalid.");
+  }
+
+  if (!record.eligibility || typeof record.eligibility !== "object" ||
+      Array.isArray(record.eligibility)) {
+    throw new Error("NJP eligibility evidence is missing.");
+  }
+  const eligibility = record.eligibility as Record<string, unknown>;
+  const review = eligibility.evidenceReview;
+  if (!review || typeof review !== "object" || Array.isArray(review)) {
+    throw new Error("NJP original-PDF evidence review is missing.");
+  }
+  const evidenceReview = review as Record<string, unknown>;
+  const checks = evidenceReview.checks;
+  const conflicts = evidenceReview.conflicts;
+  if (
+    evidenceReview.documentHashMatches !== true ||
+    evidenceReview.evidenceIntegrityPassed !== true ||
+    evidenceReview.decision !== "ready_for_human_review" ||
+    evidenceReview.requiresHumanApproval !== true ||
+    eligibility.reviewedDocumentSha256 !== hash ||
+    !Array.isArray(checks) || checks.length === 0 ||
+    !checks.every((item) => item && typeof item === "object" &&
+      (item as Record<string, unknown>).status === "matched") ||
+    !Array.isArray(conflicts) || conflicts.length !== 0
+  ) {
+    throw new Error("NJP eligibility evidence does not match the stored original PDF; hold for correction.");
+  }
 }
 
 /**
