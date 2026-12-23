@@ -138,25 +138,30 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
     throw new Error("NJP eligibility evidence is missing.");
   }
   const eligibility = record.eligibility as Record<string, unknown>;
-  const review = eligibility.evidenceReview;
-  if (!review || typeof review !== "object" || Array.isArray(review)) {
-    throw new Error("NJP original-PDF evidence review is missing.");
+  if (eligibility.reviewedDocumentSha256 !== hash) {
+    throw new Error("NJP eligibility evidence is not bound to the stored original PDF.");
   }
-  const evidenceReview = review as Record<string, unknown>;
-  const checks = evidenceReview.checks;
-  const conflicts = evidenceReview.conflicts;
-  if (
-    evidenceReview.documentHashMatches !== true ||
-    evidenceReview.evidenceIntegrityPassed !== true ||
-    evidenceReview.decision !== "ready_for_human_review" ||
-    evidenceReview.requiresHumanApproval !== true ||
-    eligibility.reviewedDocumentSha256 !== hash ||
-    !Array.isArray(checks) || checks.length === 0 ||
-    !checks.every((item) => item && typeof item === "object" &&
-      (item as Record<string, unknown>).status === "matched") ||
-    !Array.isArray(conflicts) || conflicts.length !== 0
-  ) {
-    throw new Error("NJP eligibility evidence does not match the stored original PDF; hold for correction.");
+  const evidence = eligibility.eligibilityEvidence;
+  const conflicts = eligibility.eligibilityConflicts;
+  if (!Array.isArray(evidence) || evidence.length === 0 ||
+      !Array.isArray(conflicts) || conflicts.length !== 0) {
+    throw new Error("NJP eligibility evidence is missing, conflicting, or incomplete.");
+  }
+  for (const item of evidence) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new Error("NJP eligibility evidence entry is invalid.");
+    }
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.criterion !== "string" || !entry.criterion.trim() ||
+        typeof entry.value !== "string" || !entry.value.trim() ||
+        !Number.isSafeInteger(entry.pageNumber) || (entry.pageNumber as number) < 1 ||
+        typeof entry.sourceLine !== "string" || !entry.sourceLine.trim() ||
+        !entry.sourceLine.toLowerCase().includes(entry.value.trim().toLowerCase())) {
+      throw new Error("NJP eligibility evidence does not contain a verifiable original-PDF page and source line.");
+    }
+    if (eligibility[entry.criterion] !== entry.value) {
+      throw new Error("NJP extracted eligibility value does not match its recorded source evidence.");
+    }
   }
 }
 
