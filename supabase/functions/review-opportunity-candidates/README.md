@@ -2,35 +2,38 @@
 
 ## Current storage inventory (checked 23 December 2026)
 
-The connected Supabase project currently has three private buckets:
+The connected Supabase project has four private buckets:
 
 - `lecture-pdfs` — PDF only, 25 MiB limit.
 - `lecture-videos` — MP4/WebM/QuickTime, 50 MiB limit.
 - `teacher-credentials` — PDF/JPEG/PNG, 10 MiB limit.
+- `opportunity-original-documents` — PDF only, 10 MiB limit; newly created for original government opportunity documents.
 
-There is no dedicated opportunity-advertisement document bucket yet. Do not place government-job or scholarship source PDFs in a lecture or teacher-credential bucket; those have different access purposes and existing RLS policies.
+The opportunity bucket is private and currently empty. No anon/authenticated Storage object policy was added. Server-side service-role access is required.
 
 ## Preview safety contract
 
-- Original advertisements belong in a dedicated **private** bucket named `opportunity-original-documents`; bucket creation and storage-policy migration are still pending.
-- The object key must be derived server-side from the exact registered source UUID and lowercase SHA-256 of the original PDF: `<source-uuid>/<sha256>.pdf`.
+- The original object key is derived server-side from the exact registered source UUID and lowercase SHA-256: `<source-uuid>/<sha256>.pdf`.
 - Never accept a bucket name or object key from the browser, candidate payload, or arbitrary URL.
-- The original PDF must first pass the existing registered-host HTTPS, no-redirect, PDF MIME/signature, timeout, streamed-size, and SHA-256 checks.
-- Store the exact bytes that were hashed. Re-check the stored object's identity/hash before issuing a preview URL.
-- Only the server-side Founder-authorized review endpoint may issue a signed URL. Default lifetime is 60 seconds and the helper caps it at 120 seconds.
-- The bucket must remain private. No public bucket, public object URL, browser service-role key, or long-lived signed URL.
-- Candidate review actions must remain separate from document access; a preview does not approve a listing or authorize publication.
+- The original PDF must first pass the registered-host HTTPS, no-redirect, PDF MIME/signature, timeout, streamed-size, and SHA-256 checks.
+- Store the exact bytes that were hashed and write storage metadata to the candidate row only from trusted server-side code.
+- The preview endpoint authenticates the bearer token, checks the current database profile role is `founder`, derives the expected object path again from source ID and hash, and asks private Storage for a signed URL.
+- Signed preview lifetime is 60 seconds. The bucket remains private; no public object URL or service-role key is exposed to the browser.
+- Candidate review actions remain separate from document access; preview does not approve a listing or authorize publication.
 
 ## Implemented in this branch
 
-`document-preview-utils.ts` provides canonical source/hash object-key derivation, exact path validation, a dedicated bucket-name constant, and a short signed-URL TTL cap. Its Deno tests cover malformed identities, path traversal/cross-source paths, and expiry limits.
+- `document-preview-utils.ts`: canonical object-key derivation and bounded signed-URL lifetime.
+- `preview-utils.ts`: validates the candidate's stored path against its registered source ID and original hash, and validates the stored size/timestamp metadata.
+- `preview-opportunity-candidate-document/index.ts`: Founder-only endpoint for issuing a short-lived signed URL after checking the database record.
+- Deno tests cover path traversal, cross-source paths, malformed hashes, size metadata and preview expiry.
+- Migration `20261223080000_add_private_opportunity_document_storage.sql` creates the private PDF bucket and nullable, consistency-checked storage metadata fields.
 
 ## Still required before preview is live
 
-1. Add a reviewed migration to create the private bucket with PDF-only MIME restriction and a strict byte limit.
-2. Add storage RLS so only the server-side service role can insert/read these source documents; no anon/authenticated storage-object policy.
-3. Extend candidate persistence with a trusted stored-object key and verified byte/hash metadata.
-4. Add a Founder-only server endpoint that re-derives the key from database source ID/hash, confirms object metadata, then issues a short-lived signed URL.
-5. Add integration tests for founder/non-founder access, missing objects, hash mismatch, expired links, and candidate-supplied path tampering.
+1. Extend the trusted ingestion/persistence flow to upload the exact verified PDF bytes and set the storage metadata columns.
+2. Add integration tests for founder/non-founder access, missing objects, wrong stored content, expired links, and candidate-supplied path tampering.
+3. Connect the Founder review page to the preview endpoint and render the returned short-lived URL safely.
+4. Deploy the Edge Function only after branch review and explicit release authorization.
 
-The utility is only a tested foundation. No bucket has been created, no PDF has been uploaded, no signed URL is issued, and no review endpoint has been deployed.
+The private bucket and schema migration are live, but the bucket is empty. No candidate PDF has been uploaded, no signed URL has been issued, and the preview endpoint has not been deployed. NJP remains inactive and no listings are published.
