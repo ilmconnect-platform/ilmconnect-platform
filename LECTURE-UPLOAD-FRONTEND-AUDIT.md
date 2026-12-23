@@ -96,3 +96,12 @@ Limitations: `public.lectures` currently has no board or chapter metadata column
 - Added CI syntax checks for both `script.js` and `sw.js` using `node --check`.
 - Verified GitHub Actions run for commit `45171bc3c2f91a3b0524bf4b42d8333d19d370de`: the Deno type-check job completed successfully, including the new lecture frontend/service-worker syntax-check step.
 - This is static code/CI verification only. It does not replace real signed-URL expiry tests or role-based access acceptance tests on mobile and desktop. No deployment or live bucket/source changes were made.
+
+
+## Service-worker cache-policy regression tests — 23 December 2026
+
+- Added a Node.js VM-based test harness in `sw.test.js` for the fetch-handler cache policy.
+- Covered signed Storage URL cache bypass on network failure, tokenized and Authorization-bearing request bypass, successful signed-media network pass-through without cache lookup, same-origin public offline fallback, cross-origin fallback rejection, and leaving non-GET requests untouched.
+- Added `node --test sw.test.js` to the GitHub Actions workflow and included the service-worker/frontend files in the workflow path filters.
+- GitHub Actions run `51287573601` completed successfully. Its job shows the service-worker cache-policy test step completed successfully alongside the existing parser, review, type-check, and syntax-check steps.
+- These are automated policy regression tests, not a substitute for browser-level signed URL expiry, authenticated role, and real-device acceptance tests. No deployment or source activation was performed.
