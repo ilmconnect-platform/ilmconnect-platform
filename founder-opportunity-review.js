@@ -37,6 +37,21 @@ const showStatus = (message, isError = false) => {
   $("reviewStatus").style.color = isError ? "#ff9aa9" : "#18d2b8";
 };
 
+function clearPrivateQueueView(message) {
+  candidates = [];
+  auditEvents = [];
+  selectedId = null;
+  if (previewExpiryTimer !== null) {
+    window.clearTimeout(previewExpiryTimer);
+    previewExpiryTimer = null;
+  }
+  $("queueCount").textContent = "(0)";
+  $("candidateList").textContent = "Private queue is hidden until Founder access is verified.";
+  $("candidateDetail").textContent = "Candidate details are hidden.";
+  $("reviewHistory").textContent = "Decision history is hidden.";
+  showStatus(message, true);
+}
+
 async function loadQueue() {
   if (busy) return;
   const requestGeneration = ++queueLoadGeneration;
@@ -44,14 +59,14 @@ async function loadQueue() {
   const { data: sessionData } = await supabase.auth.getSession();
   if (requestGeneration !== queueLoadGeneration) return;
   if (!sessionData?.session) {
-    showStatus("Please sign in to IlmConnect with the Founder account.", true);
+    clearPrivateQueueView("Please sign in to IlmConnect with the Founder account.");
     $("candidateList").innerHTML = '<a class="review-toplink" href="login.html?switch=1">Open secure login</a>';
     return;
   }
   const { data, error } = await supabase.functions.invoke(endpoint, { method: "GET" });
   if (requestGeneration !== queueLoadGeneration) return;
   if (error || !data || !Array.isArray(data.candidates)) {
-    showStatus(error?.message || data?.error || "Founder access could not be verified.", true);
+    clearPrivateQueueView(error?.message || data?.error || "Founder access could not be verified.");
     $("candidateList").textContent = "Private queue unavailable. Check Founder account and retry.";
     return;
   }
