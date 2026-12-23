@@ -146,3 +146,66 @@ Deno.test("keeps duplicate result when best-effort private PDF cleanup times out
   assertEquals(cleanupAborted, true);
   assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
 });
+
+Deno.test("cleans up a newly uploaded private PDF when queue persistence fails", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 queue failure fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  const storageMethods: string[] = [];
+  await assertRejects(
+    () => ingestCandidateIntoPrivateQueue(
+      validCandidate,
+      "116936c1-91ab-44d6-8b3a-167d9127d26c",
+      "queue-failure-cleanup",
+      config,
+      async () => new Response("database unavailable", { status: 503 }),
+      {
+        privateDocument: {
+          bytes: pdf,
+          sha256: sha,
+          config,
+          storageFetcher: async (_input, init) => {
+            storageMethods.push(String(init?.method));
+            return new Response(null, { status: init?.method === "POST" ? 200 : 204 });
+          },
+        },
+      },
+    ),
+    Error,
+    "Candidate queue insert failed (HTTP 503)",
+  );
+  assertEquals(storageMethods, ["POST", "DELETE"]);
+});
+
+Deno.test("preserves queue failure when orphan PDF cleanup also fails", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 failed cleanup fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  let storageCalls = 0;
+  await assertRejects(
+    () => ingestCandidateIntoPrivateQueue(
+      validCandidate,
+      "116936c1-91ab-44d6-8b3a-167d9127d26c",
+      "queue-failure-cleanup-fails",
+      config,
+      async () => new Response("database unavailable", { status: 503 }),
+      {
+        privateDocument: {
+          bytes: pdf,
+          sha256: sha,
+          config,
+          storageFetcher: async () => {
+            storageCalls++;
+            return storageCalls === 1
+              ? new Response(null, { status: 200 })
+              : new Response("storage unavailable", { status: 503 });
+          },
+        },
+      },
+    ),
+    Error,
+    "Candidate queue insert failed (HTTP 503)",
+  );
+  assertEquals(storageCalls, 2);
+});
+
