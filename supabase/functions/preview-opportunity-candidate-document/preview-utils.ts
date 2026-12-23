@@ -4,9 +4,10 @@ export const PREVIEW_SIGNED_URL_TTL_SECONDS = 60;
 export const PREVIEW_MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
 export const MAX_PREVIEW_REQUEST_BYTES = 1024;
+export const PREVIEW_REQUEST_TIMEOUT_MS = 8_000;
 
 /** Parse the small preview request without buffering an unbounded body. */
-export async function readPreviewRequest(req: Request): Promise<unknown> {
+export async function readPreviewRequest(req: Request, timeoutMs = PREVIEW_REQUEST_TIMEOUT_MS): Promise<unknown> {
   const declaredLength = req.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
@@ -17,9 +18,15 @@ export async function readPreviewRequest(req: Request): Promise<unknown> {
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    const fail = () => reject(new DOMException("Preview request body timed out.", "TimeoutError"));
+    if (timeoutSignal.aborted) fail();
+    else timeoutSignal.addEventListener("abort", fail, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await Promise.race([reader.read(), timeoutPromise]);
       if (done) break;
       total += value.byteLength;
       if (total > MAX_PREVIEW_REQUEST_BYTES) {
@@ -28,6 +35,9 @@ export async function readPreviewRequest(req: Request): Promise<unknown> {
       }
       chunks.push(value);
     }
+  } catch (error) {
+    try { await reader.cancel(error); } catch { /* The request stream may already be closed. */ }
+    throw error;
   } finally {
     reader.releaseLock();
   }
