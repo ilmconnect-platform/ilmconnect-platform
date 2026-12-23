@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 
 type OpportunitySource = {
   id: string;
@@ -13,6 +14,7 @@ type OpportunitySource = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const MONITOR_SECRET = Deno.env.get("OPPORTUNITY_MONITOR_SECRET");
+const NJP_PRIVATE_INTAKE_ENABLED = Deno.env.get("NJP_PRIVATE_INTAKE_ENABLED") === "true";
 
 const MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_SOURCES_PER_RUN = 10;
@@ -99,7 +101,11 @@ Deno.serve(async (req: Request) => {
         items_discovered: 0,
         items_verified: 0,
         items_published: 0,
-        details: { active_sources: allSources.length, due_sources: dueSources.length },
+        details: {
+          active_sources: allSources.length,
+          due_sources: dueSources.length,
+          njp_private_intake_enabled: NJP_PRIVATE_INTAKE_ENABLED,
+        },
       }]),
     });
     if (!runInsert.ok) throw new Error("Could not create the monitoring run record.");
@@ -137,31 +143,97 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let njpIntake: Record<string, unknown> = { enabled: false, status: "disabled", candidates_discovered: 0, queued: 0 };
+    let njpFailure = false;
+    if (NJP_PRIVATE_INTAKE_ENABLED) {
+      try {
+        if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+          throw new Error("NJP private intake requires server-side Supabase credentials.");
+        }
+        const njpResult = await runRegistryGatedNJPDiscovery(
+          { supabaseUrl: SUPABASE_URL, serviceRoleKey: SERVICE_ROLE_KEY },
+          { supabaseUrl: SUPABASE_URL, serviceRoleKey: SERVICE_ROLE_KEY },
+          { storageConfig: { supabaseUrl: SUPABASE_URL, serviceRoleKey: SERVICE_ROLE_KEY } },
+        );
+        if (njpResult.status === "private_intake_completed") {
+          const queued = njpResult.intake.filter((item) =>
+            item.status === "verification_pending" || item.status === "quarantined"
+          ).length;
+          njpIntake = {
+            enabled: true,
+            status: njpResult.status,
+            source_id: njpResult.registry.source.id,
+            detail_pages_checked: njpResult.discovery.detailPagesChecked,
+            candidates_discovered: njpResult.discovery.outcomes.length,
+            queued,
+            intake_outcomes: njpResult.intake.map((item) => ({ listing_url: item.listingUrl, status: item.status })),
+          };
+        } else {
+          njpIntake = {
+            enabled: true,
+            status: njpResult.status,
+            candidates_discovered: 0,
+            queued: 0,
+          };
+        }
+      } catch (error) {
+        njpFailure = true;
+        njpIntake = {
+          enabled: true,
+          status: "failed",
+          error: (error instanceof Error ? error.message : "Unknown NJP intake error.").slice(0, 500),
+          candidates_discovered: 0,
+          queued: 0,
+        };
+      }
+    }
+
     const failed = results.filter((item) => item.ok === false).length;
-    const status = dueSources.length === 0 ? "paused" : failed === 0 ? "succeeded" : failed === results.length ? "failed" : "partial";
+    const status = dueSources.length === 0 && !njpFailure
+      ? "paused"
+      : failed === 0 && !njpFailure
+      ? "succeeded"
+      : failed === results.length && results.length > 0 && !njpFailure
+      ? "failed"
+      : "partial";
     const finishedAt = new Date().toISOString();
+    const candidatesDiscovered = Number(njpIntake.candidates_discovered ?? 0);
+    const queued = Number(njpIntake.queued ?? 0);
     const runUpdate = await db(`monitoring_runs?id=eq.${encodeURIComponent(runId)}`, {
       method: "PATCH",
       body: JSON.stringify({
         status,
         finished_at: finishedAt,
-        error_summary: failed ? `${failed} source check(s) failed.` : null,
-        details: { active_sources: allSources.length, due_sources: dueSources.length, results, note: "Health checks only. This version does not discover, verify, or publish opportunity listings." },
+        items_discovered: candidatesDiscovered,
+        items_verified: 0,
+        items_published: 0,
+        error_summary: failed || njpFailure
+          ? [failed ? `${failed} source check(s) failed.` : "", njpFailure ? "NJP private intake failed." : ""].filter(Boolean).join(" ")
+          : null,
+        details: {
+          active_sources: allSources.length,
+          due_sources: dueSources.length,
+          results,
+          njp_private_intake: njpIntake,
+          note: "NJP candidates, when enabled and registry-approved, enter only the private review queue. No opportunity is verified or published by this function.",
+        },
       }),
     });
     if (!runUpdate.ok) throw new Error("Could not finalize the monitoring run record.");
     activeRunId = null;
 
     return json({
-      ok: true,
+      ok: !njpFailure,
       status,
       active_sources: allSources.length,
       checked_sources: results.length,
-      discovered: 0,
+      discovered: candidatesDiscovered,
+      queued,
       verified: 0,
       published: 0,
-      note: "Health checks only; no job or scholarship is automatically published by this function.",
-    });
+      njp_private_intake: njpIntake,
+      note: "NJP private intake is disabled unless NJP_PRIVATE_INTAKE_ENABLED is exactly true. Candidates are never automatically published.",
+    }, njpFailure ? 207 : 200);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
     if (activeRunId) {
