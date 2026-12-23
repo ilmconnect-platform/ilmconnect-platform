@@ -867,3 +867,9 @@ Students can:
 - Candidates can enter only the private queue as `verification_pending` or `quarantined`; duplicate document hashes are reported without overwriting earlier decisions. No automatic verification or publication is possible in this path.
 - Added tests proving inactive/missing/ambiguous/mismatched sources stop before discovery or writes, active sources use only the registered listing URL, and original PDF bytes plus the registry UUID are passed into the private ingestion helper.
 - This is not deployed or scheduled and is not wired into the existing monitor Edge Function. NJP remains inactive. No live crawl or candidate insertion was performed. CI for this new integration still needs to be observed.
+
+
+### Milestone 80 verification update — 23 December 2026
+- GitHub Actions run `51266446139`: **85 unit tests passed, 0 failed**; Deno type-check passed.
+- The non-blocking live NJP smoke test again failed before receiving HTML (`NJP official page request failed`). This confirms a CI-runner network/access problem only; it does not confirm parser compatibility. Keep NJP inactive until the official listing and representative detail pages can be fetched and parsed from an authorized runtime.
+- The registry-gated private-intake orchestration remains un-deployed and unscheduled. No candidate was inserted and no opportunity was published during this verification.
