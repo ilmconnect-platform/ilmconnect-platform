@@ -45,15 +45,7 @@ export async function ingestCandidateIntoPrivateQueue(
     row.source_document_storage_size = stored.size;
     row.source_document_stored_at = stored.storedAt;
   }
-  let persistence;
-  try {
-    persistence = await persistCandidateQueueRow(row, config, fetcher);
-  } catch (error) {
-    if (stored && privateDocument && !stored.reusedExistingObject) {
-      try { await deletePrivateOpportunityPdf(stored.storagePath, sourceId!, privateDocument.sha256, privateDocument.config, privateDocument.storageFetcher ?? fetcher); } catch { /* Keep the original queue failure; orphan cleanup can be retried. */ }
-    }
-    throw error;
-  }
+  const persistence: CandidatePersistenceResult = await persistCandidateQueueRow(row, config, fetcher);
   if (persistence.inserted === false && stored && privateDocument && !stored.reusedExistingObject) {
     try { await deletePrivateOpportunityPdf(stored.storagePath, sourceId!, privateDocument.sha256, privateDocument.config, privateDocument.storageFetcher ?? fetcher); } catch { /* Keep the duplicate outcome; orphan cleanup can be retried. */ }
   }
