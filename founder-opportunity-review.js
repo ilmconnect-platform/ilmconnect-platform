@@ -56,6 +56,11 @@ async function loadQueue() {
   if (selectedId && candidates.some((c) => c.id === selectedId)) renderDetail();
   else if (candidates.length) { selectedId = candidates[0].id; renderList(); renderDetail(); }
   else {
+    if (previewExpiryTimer !== null) {
+      window.clearTimeout(previewExpiryTimer);
+      previewExpiryTimer = null;
+    }
+    selectedId = null;
     $("candidateDetail").innerHTML = "<h2>Candidate details</h2><p class='muted'>No private candidates are currently queued.</p>";
     renderHistory();
   }
