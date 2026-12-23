@@ -170,3 +170,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Security advisor reports an informational RLS-without-policy notice for this table. That is intentional: direct client access is denied, while the founder-only Edge Function uses service credentials after server-side role verification. The advisor also reports several pre-existing SECURITY DEFINER warnings on unrelated test/teacher RPC functions; they were not changed in this milestone.
 - The screen and Edge Function are committed but not deployed or merged. The SQL audit migration is already applied. No candidate rows were created, no jobs were published, and NJP remains inactive.
 - Original document handling currently provides a validated official-domain link that opens in a separate tab; it does not proxy, cache, or embed the PDF. A future secure preview should use a dedicated allowlisted fetch/storage flow rather than trusting arbitrary browser URLs.
+
+## KPPSC listing-state parser (23 December 2026)
+- Added a conservative parser for the registered official KPPSC HTTPS host. It recognizes the explicit "No active advertisement!" state and detects advertisement-number markers.
+- Advertisement-number detection is only a signal that advertisement content exists; it returns a manual-review-required result and does not extract or create job candidates.
+- Conflicting empty-state and advertisement signals, unknown markup, unsafe hosts/URLs, and oversized pages are rejected as unrecognized.
+- Tests cover the empty state, hidden script/comment text, advertisement-number detection, unsafe URL variants, oversized/unknown content, and conflicting signals.
+- Live official page inspection on 23 December 2026 showed "No active advertisement!" on the main advertisement page. This confirms the empty-state text for that snapshot only; it does not establish a stable markup contract or validate any advertisement/PDF extraction.
+- The parser is not wired to the monitor or candidate queue. KPPSC remains inactive; no monitoring, ingestion, or publishing was enabled.
