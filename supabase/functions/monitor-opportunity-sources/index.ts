@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake } from "./njp-monitor-feature-gate.ts";
+import { summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 
 type OpportunitySource = {
   id: string;
@@ -163,16 +164,13 @@ Deno.serve(async (req: Request) => {
           { storageConfig: { supabaseUrl: SUPABASE_URL, serviceRoleKey: SERVICE_ROLE_KEY } },
         );
         if (njpResult.status === "private_intake_completed") {
-          const queued = njpResult.intake.filter((item) =>
-            item.status === "verification_pending" || item.status === "quarantined"
-          ).length;
+          const metrics = summarizeNJPIntakeOutcomes(njpResult.intake);
           njpIntake = {
             enabled: true,
             status: njpResult.status,
             source_id: njpResult.registry.source.id,
             detail_pages_checked: njpResult.discovery.detailPagesChecked,
-            candidates_discovered: njpResult.discovery.outcomes.length,
-            queued,
+            ...metrics,
             intake_outcomes: njpResult.intake.map((item) => ({ listing_url: item.listingUrl, status: item.status })),
           };
         } else {
