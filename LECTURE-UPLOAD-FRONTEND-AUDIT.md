@@ -111,3 +111,11 @@ Limitations: `public.lectures` currently has no board or chapter metadata column
 - Extended `lecture-upload.test.js` to cover browser network errors and HTTP 403 Storage policy responses, in addition to authenticated upload success, completion progress, timeout, cancellation, and mismatched-account session rejection.
 - Verified GitHub Actions run `51293274308` for commit `32683a66ad3c9cee61a074c90c275a9addefbb3f` completed successfully. All 14 job steps passed, including the lecture upload timeout/cancellation test step (which executes the expanded upload-helper test file).
 - This verifies the isolated upload helper's expected error handling. It does not prove live Supabase policy behavior, successful real-device transfers, or role-based end-to-end access. No deployment, merge, or source activation was performed.
+
+
+## Upload failure-path regression tests — 23 December 2026
+
+- Extended `lecture-upload.test.js` to cover network errors during Storage upload and non-2xx Storage responses that return an authorization/policy message.
+- Confirmed the upload helper rejects both failure modes rather than returning a storage object path.
+- GitHub Actions run `51293274308` for commit `32683a66ad3c9cee61a074c90c275a9addefbb3f` completed successfully. All 14 workflow steps passed, including the lecture upload timeout/cancellation test step (which runs the complete upload helper test file).
+- This remains mocked helper-level coverage. Real Storage policy enforcement, upload cleanup after database insert failure, and real-device/account acceptance tests remain part of the release gate.
