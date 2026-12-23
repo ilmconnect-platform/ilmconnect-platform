@@ -119,3 +119,12 @@ Limitations: `public.lectures` currently has no board or chapter metadata column
 - Confirmed the upload helper rejects both failure modes rather than returning a storage object path.
 - GitHub Actions run `51293274308` for commit `32683a66ad3c9cee61a074c90c275a9addefbb3f` completed successfully. All 14 workflow steps passed, including the lecture upload timeout/cancellation test step (which runs the complete upload helper test file).
 - This remains mocked helper-level coverage. Real Storage policy enforcement, upload cleanup after database insert failure, and real-device/account acceptance tests remain part of the release gate.
+
+## Private candidate review request-size hardening — 23 December 2026
+
+- Added an 8 KiB maximum request-body limit to the founder-only private candidate review endpoint.
+- The body reader checks a declared Content-Length when present and independently counts streamed bytes, so requests without a declared length are also bounded before JSON parsing.
+- Invalid JSON and invalid UTF-8 are rejected; oversized requests receive HTTP 413. Existing review-note limits and founder authorization remain unchanged.
+- Added regression tests for valid JSON, oversized declared and streamed bodies, malformed JSON, and invalid UTF-8.
+- GitHub Actions run `51295201116` for commit `6df17c19d3b560c6416187b8e7787147178f519c` completed successfully. The review and document-preview tests, all three Deno endpoint type checks, frontend syntax checks, lecture media/upload tests, and service-worker tests passed.
+- This hardens only the private review request parser. It does not deploy the endpoint, activate any opportunity source, or publish candidate records.
