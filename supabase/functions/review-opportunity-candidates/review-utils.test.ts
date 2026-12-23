@@ -1,4 +1,5 @@
 import {
+  assertNJPOriginalEvidenceReady,
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
   readBoundedJsonBody,
@@ -6,6 +7,8 @@ import {
 
 const candidateId = "11111111-1111-4111-8111-111111111111";
 const founderId = "22222222-2222-4222-8222-222222222222";
+const sourceId = "33333333-3333-4333-8333-333333333333";
+const hash = "a".repeat(64);
 const reviewedAt = "2026-12-23T10:00:00.000Z";
 
 Deno.test("review request body accepts bounded valid JSON", async () => {
@@ -103,6 +106,51 @@ Deno.test("rejected candidates cannot be silently changed again", () => {
     buildCandidateReviewPatch({ status: "rejected" }, request, founderId, reviewedAt);
   } catch { threw = true; }
   if (!threw) throw new Error("Rejected candidate was mutable.");
+});
+
+const validNJPRecord = () => ({
+  official_domain: "www.njp.gov.pk",
+  source_id: sourceId,
+  source_document_sha256: hash,
+  source_document_storage_path: `${sourceId}/${hash}.pdf`,
+  source_document_storage_size: 4096,
+  source_document_stored_at: reviewedAt,
+  eligibility: {
+    reviewedDocumentSha256: hash,
+    evidenceReview: {
+      documentHashMatches: true,
+      evidenceIntegrityPassed: true,
+      decision: "ready_for_human_review",
+      requiresHumanApproval: true,
+      conflicts: [],
+      checks: [{ status: "matched" }, { status: "matched" }],
+    },
+  },
+});
+
+Deno.test("NJP review requires matched evidence and the canonical privately stored original PDF", () => {
+  assertNJPOriginalEvidenceReady(validNJPRecord());
+});
+
+Deno.test("NJP review is blocked when original PDF is absent, hash differs, or evidence is incomplete", () => {
+  const missingStorage = validNJPRecord();
+  missingStorage.source_document_storage_path = null;
+  const wrongHash = validNJPRecord();
+  wrongHash.eligibility.reviewedDocumentSha256 = "b".repeat(64);
+  const failedEvidence = validNJPRecord();
+  failedEvidence.eligibility.evidenceReview.evidenceIntegrityPassed = false;
+  const unmatchedLine = validNJPRecord();
+  unmatchedLine.eligibility.evidenceReview.checks[0].status = "source_line_not_found";
+
+  for (const invalid of [missingStorage, wrongHash, failedEvidence, unmatchedLine]) {
+    let threw = false;
+    try { assertNJPOriginalEvidenceReady(invalid); } catch { threw = true; }
+    if (!threw) throw new Error("NJP candidate passed without complete original-document evidence.");
+  }
+});
+
+Deno.test("non-NJP candidates retain the shared manual-review contract", () => {
+  assertNJPOriginalEvidenceReady({ official_domain: "www.hec.gov.pk" });
 });
 
 async function assertRejects(
