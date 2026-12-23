@@ -11,6 +11,7 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
 const ALLOWED_ORIGIN = "https://ilmconnect-platform.github.io";
 const BUCKET = "opportunity-original-documents";
+const UPSTREAM_TIMEOUT_MS = 8_000;
 
 function json(data: unknown, status = 200, origin: string | null = null): Response {
   const headers = new Headers({
@@ -32,6 +33,7 @@ async function requireFounder(req: Request): Promise<string | null> {
   if (!/^Bearer\s+\S+$/i.test(authorization)) return null;
   const userResponse = await fetch(new URL("/auth/v1/user", SUPABASE_URL), {
     headers: { apikey: ANON_KEY, authorization },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!userResponse.ok) return null;
   const user = await userResponse.json();
@@ -41,6 +43,7 @@ async function requireFounder(req: Request): Promise<string | null> {
   profileUrl.search = new URLSearchParams({ select: "id,role", id: `eq.${user.id}`, limit: "2" }).toString();
   const profileResponse = await fetch(profileUrl, {
     headers: { apikey: SERVICE_ROLE_KEY, authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
   const profiles = await profileResponse.json();
@@ -87,6 +90,7 @@ Deno.serve(async (req: Request) => {
     }).toString();
     const candidateResponse = await fetch(candidateUrl, {
       headers: { apikey: SERVICE_ROLE_KEY!, authorization: `Bearer ${SERVICE_ROLE_KEY!}` },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!candidateResponse.ok) throw new Error("Candidate document record could not be loaded.");
     const rows = await candidateResponse.json();
@@ -103,6 +107,7 @@ Deno.serve(async (req: Request) => {
         "content-type": "application/json",
       },
       body: JSON.stringify({ expiresIn: PREVIEW_SIGNED_URL_TTL_SECONDS }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!signResponse.ok) throw new Error("Private original PDF is not available for preview.");
     const signed = await signResponse.json();
