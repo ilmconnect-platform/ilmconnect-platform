@@ -219,7 +219,7 @@ Deno.test("persists private PDF metadata only after the exact document upload su
   const pdf = new TextEncoder().encode("%PDF-1.7 metadata persistence fixture");
   const digest = await crypto.subtle.digest("SHA-256", pdf);
   const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
-  let insertedRow: Record<string, unknown> | null = null;
+  const insertedRows: Record<string, unknown>[] = [];
   let storageMethod = "";
   const result = await ingestCandidateIntoPrivateQueue(
     { ...validCandidate, sourceDocumentSha256: sha },
@@ -227,7 +227,7 @@ Deno.test("persists private PDF metadata only after the exact document upload su
     "private-pdf-metadata",
     config,
     async (_input, init) => {
-      insertedRow = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return new Response(JSON.stringify([{ id: "candidate-with-document" }]), { status: 201 });
     },
     {
@@ -245,9 +245,9 @@ Deno.test("persists private PDF metadata only after the exact document upload su
 
   assertEquals(storageMethod, "POST");
   assertEquals(result.persistence, { inserted: true, candidateId: "candidate-with-document" });
-  assertEquals(insertedRow?.source_document_storage_path, `116936c1-91ab-44d6-8b3a-167d9127d26c/${sha}.pdf`);
-  assertEquals(insertedRow?.source_document_storage_size, pdf.byteLength);
-  assertEquals(typeof insertedRow?.source_document_stored_at, "string");
+  assertEquals(insertedRows[0]?.source_document_storage_path, `116936c1-91ab-44d6-8b3a-167d9127d26c/${sha}.pdf`);
+  assertEquals(insertedRows[0]?.source_document_storage_size, pdf.byteLength);
+  assertEquals(typeof insertedRows[0]?.source_document_stored_at, "string");
 });
 
 Deno.test("removes a newly uploaded private PDF when queue persistence confirms a duplicate", async () => {
