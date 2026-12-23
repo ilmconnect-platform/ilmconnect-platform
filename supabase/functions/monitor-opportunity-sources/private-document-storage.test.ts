@@ -32,7 +32,8 @@ Deno.test("uploads exact PDF bytes to a source/hash-derived private path", async
   assertEquals(request?.method, "POST");
   assertEquals(new Headers(request?.headers).get("x-upsert"), "false");
   assertEquals(new Headers(request?.headers).get("content-type"), "application/pdf");
-  assertEquals(request?.body instanceof Uint8Array, true);
+  assertEquals(request?.body instanceof ArrayBuffer, true);
+  assertEquals(new TextDecoder().decode(request?.body as ArrayBuffer), new TextDecoder().decode(bytes));
   assertEquals(result.storagePath, `${sourceId}/${sha}.pdf`);
   assertEquals(result.size, bytes.byteLength);
   assertEquals(result.reusedExistingObject, false);
