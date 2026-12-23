@@ -134,12 +134,20 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const patch = buildCandidateReviewPatch(
-      { status: rows[0].status },
-      request,
-      founderId,
-      new Date().toISOString(),
-    );
+    let patch;
+    try {
+      patch = buildCandidateReviewPatch(
+        { status: rows[0].status },
+        request,
+        founderId,
+        new Date().toISOString(),
+      );
+    } catch (error) {
+      return json({
+        error: error instanceof Error ? error.message : "Candidate cannot be reviewed in its current state.",
+        decision: "review_conflict",
+      }, 409, origin);
+    }
     const update = await serviceRequest(
       `opportunity_candidates?id=eq.${encodeURIComponent(request.candidateId)}&status=eq.${encodeURIComponent(rows[0].status)}`,
       {
