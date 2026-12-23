@@ -168,7 +168,7 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   failedIntegrityReview.eligibility.evidenceReview.evidenceIntegrityPassed = false;
   failedIntegrityReview.eligibility.evidenceReview.decision = "hold_for_correction";
   const missingIntegrityReview = validNJPRecord();
-  delete missingIntegrityReview.eligibility.evidenceReview;
+  (missingIntegrityReview.eligibility as Record<string, unknown>).evidenceReview = null;
   const manualExtractionRequired = validNJPRecord();
   manualExtractionRequired.eligibility.requiresManualExtraction = true;
 
