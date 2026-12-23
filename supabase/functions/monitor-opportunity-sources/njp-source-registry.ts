@@ -154,7 +154,7 @@ export async function lookupNJPSourceRegistry(
     }
     const contentType = (response.headers.get("content-type") ?? "")
       .split(";", 1)[0].trim().toLowerCase();
-    if (contentType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(contentType)) {
+    if (contentType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(contentType)) {
       try {
         await response.body?.cancel();
       } catch {
