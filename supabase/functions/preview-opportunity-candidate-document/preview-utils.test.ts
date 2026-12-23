@@ -15,6 +15,11 @@ Deno.test("validates a candidate PDF against source ID and content hash", () => 
   assertEquals(result.size, 2048);
 });
 
+Deno.test("rejects invalid candidate record IDs", () => {
+  assertThrows(() => validateCandidatePreviewRecord({ ...base, id: "../not-a-uuid" }));
+  assertThrows(() => validateCandidatePreviewRecord({ ...base, id: "" }));
+});
+
 Deno.test("rejects candidate-supplied arbitrary or cross-source paths", () => {
   assertThrows(() => validateCandidatePreviewRecord({ ...base, source_document_storage_path: "../escape.pdf" }));
   assertThrows(() => validateCandidatePreviewRecord({
