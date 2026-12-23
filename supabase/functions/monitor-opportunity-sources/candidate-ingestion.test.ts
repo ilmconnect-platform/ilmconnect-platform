@@ -277,3 +277,35 @@ Deno.test("removes a newly uploaded private PDF when queue persistence confirms 
   assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
   assertEquals(storageMethods, ["POST", "DELETE"]);
 });
+
+
+Deno.test("preserves a verified pre-existing private PDF when queue persistence confirms a duplicate", async () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7 reused object duplicate fixture");
+  const digest = await crypto.subtle.digest("SHA-256", pdf);
+  const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+  const storageMethods: string[] = [];
+  const result = await ingestCandidateIntoPrivateQueue(
+    { ...validCandidate, sourceDocumentSha256: sha },
+    "116936c1-91ab-44d6-8b3a-167d9127d26c",
+    "private-pdf-reused-duplicate",
+    config,
+    async () => new Response("[]", { status: 201 }),
+    {
+      privateDocument: {
+        bytes: pdf,
+        sha256: sha,
+        config,
+        storageFetcher: async (_input, init) => {
+          const method = String(init?.method);
+          storageMethods.push(method);
+          if (method === "POST") return new Response(null, { status: 409 });
+          if (method === "GET") return new Response(pdf, { status: 200 });
+          return new Response(null, { status: 204 });
+        },
+      },
+    },
+  );
+
+  assertEquals(result.persistence, { inserted: false, reason: "duplicate" });
+  assertEquals(storageMethods, ["POST", "GET"]);
+});
