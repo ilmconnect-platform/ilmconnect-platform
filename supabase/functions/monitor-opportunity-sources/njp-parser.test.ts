@@ -184,3 +184,19 @@ Deno.test("decodes HTML entities in the original advertisement PDF href", () => 
     );
   }
 });
+
+
+Deno.test("recognizes an advertisement label containing HTML whitespace entities", () => {
+  const html = validHtml.replace(
+    "Download Advertisement PDF",
+    "Download&nbsp;Advertisement PDF",
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, true);
+  if (result.ok) {
+    assertEquals(
+      result.evidence.sourceDocumentUrl,
+      "https://www.njp.gov.pk/uploads/advertisement-123.pdf",
+    );
+  }
+});
