@@ -750,9 +750,22 @@ function renderSavedItems() {
 function filterLectureLibrary() { renderLecturesList(); }
 async function refreshLectureLibrary() {
   const button = document.getElementById("refreshLectureLibrary");
+  const status = document.getElementById("lectureLibraryStatus");
   if (button) { button.disabled = true; button.textContent = "Refreshing…"; }
-  await syncLecturesFromSupabase();
-  if (button) { button.disabled = false; button.textContent = "↻ Refresh"; }
+  try {
+    const result = await syncLecturesFromSupabase();
+    if (status) {
+      if (result?.ok) {
+        status.textContent = result.count + " approved resource(s) available in the library.";
+      } else if (result?.reason === "offline") {
+        status.textContent = "You are offline. Showing the last successfully loaded lecture list.";
+      } else {
+        status.textContent = "Could not refresh lectures. Showing the last successfully loaded list; please try again.";
+      }
+    }
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "↻ Refresh"; }
+  }
 }
 function renderLecturesList() {
   const box = document.getElementById("lecturesList");
@@ -924,10 +937,12 @@ async function refreshLectureMedia(element, lectureId) {
   } finally { delete element.dataset.refreshing; }
 }
 async function syncLecturesFromSupabase() {
-  if (!isOnlineDataAvailable()) return;
+  if (!isOnlineDataAvailable()) return { ok: false, reason: "offline", count: 0 };
   try {
     const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
-    if (error || !Array.isArray(data)) return;
+    if (error || !Array.isArray(data)) {
+      return { ok: false, reason: "query_failed", count: 0 };
+    }
 
     // A successful server response is authoritative, including an empty result.
     // This prevents old locally cached pending/unpublished lectures lingering in the feed.
@@ -967,7 +982,10 @@ async function syncLecturesFromSupabase() {
     renderHomeFeedPosts(activeSubjectFilter);
     renderLecturesList();
     renderTeacherProfileVideos();
-  } catch (e) {}
+    return { ok: true, count: mapped.length };
+  } catch (e) {
+    return { ok: false, reason: "sync_failed", count: 0 };
+  }
 }
 
 function normalizeForCompare(str) {
