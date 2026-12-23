@@ -27,7 +27,7 @@ function json(data: unknown, status = 200, origin: string | null = null): Respon
 async function requireFounder(req: Request): Promise<string | null> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !ANON_KEY) throw new Error("Preview service is not configured.");
   const authorization = req.headers.get("authorization") ?? "";
-  if (!/^Bearer\\s+\\S+$/i.test(authorization)) return null;
+  if (!/^Bearer\s+\S+$/i.test(authorization)) return null;
   const userResponse = await fetch(new URL("/auth/v1/user", SUPABASE_URL), {
     headers: { apikey: ANON_KEY, authorization },
   });
