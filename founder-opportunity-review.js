@@ -19,16 +19,18 @@ const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
 const safeOfficialUrl = (raw, domain) => {
   try {
     const url = new URL(raw);
-    const host = String(domain || "").toLowerCase().replace(/^www\./, "");
-    const actual = url.hostname.toLowerCase().replace(/^www\./, "");
-    if (url.protocol !== "https:" || !host || !(actual === host || actual.endsWith("." + host)) ||
-        url.username || url.password) return null;
+    const host = String(domain || "").toLowerCase();
+    const actual = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || !host || actual !== host ||
+        url.port || url.username || url.password) return null;
     return url.href;
   } catch { return null; }
 };
 const safeHttpsUrl = (raw) => {
-  try { const u = new URL(raw); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; }
-  catch { return null; }
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && !url.port && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
 };
 const showStatus = (message, isError = false) => {
   $("reviewStatus").textContent = message;
