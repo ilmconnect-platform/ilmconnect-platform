@@ -137,11 +137,17 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   const wrongHash = validNJPRecord();
   wrongHash.eligibility.reviewedDocumentSha256 = "b".repeat(64);
   const failedEvidence = validNJPRecord();
-  failedEvidence.eligibility.evidenceReview.evidenceIntegrityPassed = false;
+  failedEvidence.eligibility.eligibilityConflicts = ["age"];
   const unmatchedLine = validNJPRecord();
-  unmatchedLine.eligibility.evidenceReview.checks[0].status = "source_line_not_found";
+  unmatchedLine.eligibility.eligibilityEvidence[0].sourceLine = "Education: Master degree";
+  const wrongCriterionValue = validNJPRecord();
+  wrongCriterionValue.eligibility.education = "Master degree";
+  const invalidPage = validNJPRecord();
+  invalidPage.eligibility.eligibilityEvidence[0].pageNumber = 0;
 
-  for (const invalid of [missingStorage, wrongHash, failedEvidence, unmatchedLine]) {
+  for (const invalid of [
+    missingStorage, wrongHash, failedEvidence, unmatchedLine, wrongCriterionValue, invalidPage,
+  ]) {
     let threw = false;
     try { assertNJPOriginalEvidenceReady(invalid); } catch { threw = true; }
     if (!threw) throw new Error("NJP candidate passed without complete original-document evidence.");
