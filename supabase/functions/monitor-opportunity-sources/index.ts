@@ -226,7 +226,7 @@ Deno.serve(async (req: Request) => {
     activeRunId = null;
 
     return json({
-      ok: !njpFailure,
+      ok: status === "succeeded" || status === "paused",
       status,
       active_sources: allSources.length,
       checked_sources: results.length,
