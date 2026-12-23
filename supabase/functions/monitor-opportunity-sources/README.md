@@ -186,3 +186,11 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - No PPSC parser or PDF extractor has been enabled or added on the basis of third-party markup. Keep PPSC inactive and do not create candidate records until an authorized fetch returns official-host HTML and an original advertisement document that can be independently checked.
 - Next validation gate: capture a bounded official-host response; confirm exact page path, content type, redirect behavior, visible listing-state markers, and same-host original-PDF links; then add sanitized fixtures and negative tests before implementing any extraction.
 - This checkpoint is documentation only. It does not change the source registry, activate PPSC, connect a parser to the monitor, insert candidates, deploy an Edge Function, or enable scheduled monitoring.
+
+
+## PPSC third-party discovery signal — 23 December 2026
+- A fresh search returned multiple non-government job-information pages that independently describe PPSC Advertisement 14/2026, reportedly published on 17 December 2026 with a 1 January 2027 closing date. These are discovery signals only; they are not official PPSC evidence and do not establish the current official listing state.
+- The search results are not fully consistent: at least one result still carries a 13 December snapshot saying Advertisement 14/2026 had not yet been announced. This reinforces that third-party summaries can be stale or lag behind later updates.
+- No original advertisement PDF hosted by PPSC, nor a readable current PPSC official listing response, was obtained in this check. Do not create a PPSC candidate, mark the advertisement open, extract eligibility, or publish based on these summaries.
+- Keep PPSC inactive. The next gate remains an authorized, bounded fetch of the official PPSC listing and the original advertisement document, followed by sanitized fixtures and negative tests.
+- Documentation only: no registry changes, activation, monitor wiring, candidate insertion, deployment, scheduling, or publishing.
