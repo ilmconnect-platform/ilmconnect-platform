@@ -142,3 +142,10 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - Even on an active source, this stage only collects listing/detail evidence. It does not persist candidates, verify or publish opportunities, or activate a source.
 - Added tests for inactive and invalid registry states blocking discovery, and for the active path using only the registry's registered listing URL. The test is included in the Edge Function CI workflow.
 - This helper is not yet wired into the deployed scheduled monitor. NJP remains inactive, and live parser compatibility remains unconfirmed because the CI runner could not fetch the official site.
+
+## NJP registry-gated private PDF intake
+- Extended the registry-gated orchestration to process discovered NJP detail records sequentially. It re-fetches each original PDF from the exact official host and passes the exact bytes into the existing SHA-256 and page-level eligibility evidence review.
+- A passing structural intake is stored only as `verification_pending`; failed or missing extraction/evidence remains `quarantined`. Duplicate document hashes are reported as duplicates and do not overwrite prior review decisions.
+- Missing/ambiguous/mismatched/inactive registry states stop before NJP discovery, PDF retrieval, or candidate insertion. Discovery failures and unsafe PDF/queue failures are reported as bounded outcomes rather than being treated as successful intake.
+- Added tests for inactive-source no-network/no-write behavior, invalid registry states, registered listing URL use, original-PDF refetch, source UUID propagation, and quarantine routing.
+- The orchestration remains a helper, not connected to the deployed health-check Edge Function or a scheduler. NJP remains inactive; no candidates were inserted and no opportunities were published by this change.
