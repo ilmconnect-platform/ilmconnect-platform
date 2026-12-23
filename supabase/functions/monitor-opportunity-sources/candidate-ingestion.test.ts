@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert";
+import { assertEquals, assertRejects } from "jsr:@std/assert";
 import { ingestCandidateIntoPrivateQueue } from "./candidate-ingestion.ts";
 import type { OpportunityCandidate } from "./candidate-gate.ts";
 
@@ -81,7 +81,7 @@ Deno.test("does not insert a queue row when private PDF storage times out", asyn
   const sha = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
   let queueCalls = 0;
   let storageAborted = false;
-  await import("@std/assert").then(({ assertRejects }) => assertRejects(
+  await assertRejects(
     () => ingestCandidateIntoPrivateQueue(
       validCandidate,
       "116936c1-91ab-44d6-8b3a-167d9127d26c",
@@ -107,7 +107,7 @@ Deno.test("does not insert a queue row when private PDF storage times out", asyn
     ),
     Error,
     "timed out",
-  ));
+  );
   assertEquals(storageAborted, true);
   assertEquals(queueCalls, 0);
 });
