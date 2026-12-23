@@ -117,6 +117,14 @@ export async function ingestNJPDocumentIntoPrivateQueue(
     };
   }
 
+  // Store the digest of the exact bytes actually fetched; retain the discovery claim separately for audit.
+  candidate.eligibility = {
+    ...candidate.eligibility,
+    discoveryEvidenceSha256: evidence.sourceDocumentSha256,
+    reviewedDocumentSha256,
+  };
+  candidate.sourceDocumentSha256 = reviewedDocumentSha256;
+
   const ingestion = await ingestCandidateIntoPrivateQueue(
     candidate,
     sourceId,
