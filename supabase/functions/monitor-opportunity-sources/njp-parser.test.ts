@@ -242,3 +242,36 @@ Deno.test("rejects insecure and cross-host advertisement PDF URL forms", () => {
     }
   }
 });
+
+Deno.test("keeps unsafe application URLs out of otherwise valid NJP evidence", () => {
+  const unsafeUrls = [
+    "http://apply.example/jobs/123",
+    "https://user:password@apply.example/jobs/123",
+    "https://apply.example:8443/jobs/123",
+    "javascript:alert(1)",
+  ];
+
+  for (const applicationUrl of unsafeUrls) {
+    const html = validHtml.replace(
+      '"description": "<p>Qualification and experience are described in the official advertisement.</p>"',
+      '"description": "<p>Qualification and experience are described in the official advertisement.</p>",' +
+        '"applicationUrl": ' + JSON.stringify(applicationUrl),
+    );
+    const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+    assertEquals(result.ok, true);
+    if (result.ok) assertEquals(result.evidence.applicationUrl, null);
+  }
+});
+
+Deno.test("accepts a secure external application URL without credentials or custom port", () => {
+  const html = validHtml.replace(
+    '"description": "<p>Qualification and experience are described in the official advertisement.</p>"',
+    '"description": "<p>Qualification and experience are described in the official advertisement.</p>",' +
+      '"applicationUrl": "https://apply.example/jobs/123"',
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, true);
+  if (result.ok) {
+    assertEquals(result.evidence.applicationUrl, "https://apply.example/jobs/123");
+  }
+});
