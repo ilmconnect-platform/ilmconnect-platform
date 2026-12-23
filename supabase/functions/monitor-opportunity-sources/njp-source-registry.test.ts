@@ -156,3 +156,27 @@ Deno.test("rejects malformed registry JSON without exposing response contents", 
     "invalid JSON",
   );
 });
+
+
+Deno.test("reports a timeout while reading a registry response body", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry({ ...config, timeoutMs: 10 }, async (_input, init) => {
+      const signal = init?.signal;
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          signal?.addEventListener("abort", () => {
+            controller.error(new DOMException("Aborted", "AbortError"));
+          }, { once: true });
+        },
+        pull() {
+          return new Promise<void>(() => {});
+        },
+      });
+      return new Response(body, {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+    Error,
+    "timed out",
+  );
+});
