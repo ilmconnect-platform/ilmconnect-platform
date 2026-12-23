@@ -51,6 +51,25 @@ Deno.test("reuses a duplicate object only after verifying its exact content hash
   assertEquals(result.reusedExistingObject, true);
 });
 
+Deno.test("rejects redirects while verifying an existing private PDF", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
+      calls++;
+      return calls === 1
+        ? new Response("duplicate", { status: 409 })
+        : new Response(null, {
+          status: 302,
+          headers: { location: "https://untrusted.example/private.pdf" },
+        });
+    }),
+    Error,
+    "could not be verified",
+  );
+  assertEquals(calls, 2);
+});
+
 Deno.test("rejects a same-size duplicate object with different content", async () => {
   const sha = await hash(bytes);
   const differentBytes = new TextEncoder().encode("%PDF-1.7 other fixture bytes");
