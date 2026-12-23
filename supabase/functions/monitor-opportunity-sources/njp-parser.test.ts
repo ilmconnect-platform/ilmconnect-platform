@@ -200,3 +200,24 @@ Deno.test("recognizes an advertisement label containing HTML whitespace entities
     );
   }
 });
+
+Deno.test("rejects credential-bearing and non-standard-port NJP PDF URLs", () => {
+  const credentialUrl = validHtml.replace(
+    '/uploads/advertisement-123.pdf',
+    'https://user:password@www.njp.gov.pk/uploads/advertisement.pdf',
+  );
+  const portUrl = validHtml.replace(
+    '/uploads/advertisement-123.pdf',
+    'https://www.njp.gov.pk:8443/uploads/advertisement.pdf',
+  );
+
+  for (const html of [credentialUrl, portUrl]) {
+    const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+    assertEquals(result.ok, false);
+    if (!result.ok) {
+      assertEquals(result.reasons.includes(
+        "Exactly one clearly labelled same-host original advertisement PDF was not found.",
+      ), true);
+    }
+  }
+});
