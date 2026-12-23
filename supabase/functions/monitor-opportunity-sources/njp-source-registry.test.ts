@@ -199,3 +199,12 @@ Deno.test("accepts structured-suffix JSON registry content types", async () => {
   }));
   assertEquals(result.status, "found_inactive");
 });
+
+Deno.test("returns a registry mismatch for non-object row values", async () => {
+  for (const malformedRow of [null, "unexpected", 7, [], true]) {
+    const result = await lookupNJPSourceRegistry(config, async () =>
+      Response.json([malformedRow])
+    );
+    assertEquals(result.status, "registry_mismatch");
+  }
+});
