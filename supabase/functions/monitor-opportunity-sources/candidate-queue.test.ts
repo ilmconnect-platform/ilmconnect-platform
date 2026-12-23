@@ -43,3 +43,42 @@ Deno.test("maps an incomplete candidate to quarantine with gate reasons", () => 
 Deno.test("requires a deduplication key", () => {
   assertThrows(() => buildCandidateQueueInsert(validCandidate, null, "  "));
 });
+
+Deno.test("maps malformed runtime candidate fields to a quarantined safe row", () => {
+  const malformed = {
+    ...validCandidate,
+    title: null,
+    issuer: 17,
+    officialDomain: [],
+    canonicalUrl: false,
+    sourceDocumentUrl: {},
+    sourceDocumentSha256: null,
+    applicationUrl: 42,
+    publishedOn: null,
+    applicationOpensOn: 10,
+    deadline: {},
+    eligibility: [],
+  } as unknown as OpportunityCandidate;
+  const row = buildCandidateQueueInsert(malformed, null, "malformed-candidate");
+  assertEquals(row.status, "quarantined");
+  assertEquals(row.title, "");
+  assertEquals(row.issuer, "");
+  assertEquals(row.official_domain, "");
+  assertEquals(row.canonical_url, "");
+  assertEquals(row.source_document_url, "");
+  assertEquals(row.source_document_sha256, "");
+  assertEquals(row.application_url, null);
+  assertEquals(row.published_on, "");
+  assertEquals(row.application_opens_on, null);
+  assertEquals(row.deadline, "");
+  assertEquals(row.eligibility, {});
+  assertEquals(row.gate_reasons.length > 0, true);
+});
+
+Deno.test("maps a null candidate payload to quarantine without throwing", () => {
+  const row = buildCandidateQueueInsert(null as unknown as OpportunityCandidate, null, "null-candidate");
+  assertEquals(row.status, "quarantined");
+  assertEquals(row.title, "");
+  assertEquals(row.gate_reasons, ["Candidate payload is missing or invalid."]);
+});
+
