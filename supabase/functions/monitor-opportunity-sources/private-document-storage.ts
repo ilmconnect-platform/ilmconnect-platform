@@ -12,6 +12,11 @@ export type PrivateOpportunityDocumentConfig = {
 const DEFAULT_STORAGE_TIMEOUT_MS = 10_000;
 const MAX_STORAGE_TIMEOUT_MS = 60_000;
 
+function cancelResponseBody(response: Response): void {
+  // A hostile upstream stream must not make rejection handling wait forever.
+  void response.body?.cancel().catch(() => {});
+}
+
 export type PrivateOpportunityDocumentResult = {
   storagePath: string;
   size: number;
@@ -151,14 +156,14 @@ export async function storePrivateOpportunityPdf(
     });
     const status = upload.status;
     if (status >= 300 && status < 400) {
-      await upload.body?.cancel();
+      cancelResponseBody(upload);
       throw new Error("Private document storage rejected an unexpected redirect.");
     }
     if (status !== 409 && !upload.ok) {
-      await upload.body?.cancel();
+      cancelResponseBody(upload);
       throw new Error(`Private PDF upload failed (HTTP ${status}).`);
     }
-    await upload.body?.cancel();
+    cancelResponseBody(upload);
     return status;
   });
 
@@ -172,7 +177,7 @@ export async function storePrivateOpportunityPdf(
         headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
       });
       if (!existing.ok || existing.status >= 300 && existing.status < 400) {
-        await existing.body?.cancel();
+        cancelResponseBody(existing);
         throw new Error("Existing private PDF object could not be verified.");
       }
       const existingBytes = await readBoundedResponseBytes(existing, bytes.byteLength, signal);
@@ -211,10 +216,10 @@ export async function deletePrivateOpportunityPdf(
       headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
     });
     if (response.status >= 300 && response.status < 400) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error("Private document cleanup rejected an unexpected redirect.");
     }
-    await response.body?.cancel();
+    cancelResponseBody(response);
     return response.ok || response.status === 404;
   });
 }
