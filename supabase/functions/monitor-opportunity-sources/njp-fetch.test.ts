@@ -104,6 +104,56 @@ Deno.test("aborts and reports a timed-out request", async () => {
 });
 
 
+Deno.test("times out when the HTML fetcher ignores its abort signal", async () => {
+  await assertRejects(
+    () => fetchOfficialNJPHtml(
+      pageUrl,
+      () => new Promise<Response>(() => {}),
+      { timeoutMs: 10 },
+    ),
+    Error,
+    "timed out",
+  );
+});
+
+
+Deno.test("times out when an HTML body stream ignores abort and cancellation", async () => {
+  await assertRejects(
+    () => fetchOfficialNJPHtml(pageUrl, async () => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("<html>"));
+        },
+        pull() {
+          return new Promise<void>(() => {});
+        },
+      });
+      return new Response(body, {
+        headers: { "content-type": "text/html" },
+      });
+    }, { timeoutMs: 10 }),
+    Error,
+    "timed out",
+  );
+});
+
+
+Deno.test("does not hang while cancelling a rejected HTML response", async () => {
+  await assertRejects(
+    () => fetchOfficialNJPHtml(pageUrl, async () => new Response(
+      new ReadableStream<Uint8Array>({
+        cancel() {
+          return new Promise<void>(() => {});
+        },
+      }),
+      { headers: { "content-type": "application/pdf" } },
+    )),
+    Error,
+    "HTML content type",
+  );
+});
+
+
 Deno.test("reports a timeout while streaming the HTML response body", async () => {
   await assertRejects(
     () => fetchOfficialNJPHtml(pageUrl, async (_url, init) => {
