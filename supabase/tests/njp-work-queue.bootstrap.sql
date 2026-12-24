@@ -20,8 +20,12 @@ create table public.opportunity_sources (
 
 create table public.opportunity_candidates (
   id uuid primary key,
-  source_id uuid not null references public.opportunity_sources(id)
+  source_id uuid not null references public.opportunity_sources(id),
+  status text not null default 'verification_pending',
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  review_notes text
 );
 
 alter table public.opportunity_candidates enable row level security;
-grant select on public.opportunity_candidates to service_role;
+grant select, update on public.opportunity_candidates to service_role;
