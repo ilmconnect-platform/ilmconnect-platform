@@ -6,7 +6,9 @@ insert into auth.users (id) values
   ('22222222-2222-4222-8222-222222222222')
 on conflict do nothing;
 
-do $$
+insert into public.profiles (id) values ('11111111-1111-4111-8111-111111111111') on conflict do nothing;
+
+do $
 begin
   if not (select relrowsecurity from pg_class where oid = 'public.dictionary_correction_reports'::regclass) then
     raise exception 'dictionary correction reports must have RLS enabled';
@@ -18,8 +20,16 @@ begin
     raise exception 'public roles must not access private dictionary reports directly';
   end if;
   if not has_table_privilege('service_role', 'public.dictionary_correction_reports', 'INSERT') or
-     not has_table_privilege('service_role', 'public.dictionary_correction_reports', 'SELECT') then
-    raise exception 'server service role must have required report access';
+     not has_table_privilege('service_role', 'public.dictionary_correction_reports', 'SELECT') or
+     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'status', 'UPDATE') or
+     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'reviewed_by', 'UPDATE') then
+    raise exception 'server service role must have scoped report review access';
+  end if;
+  if not has_table_privilege('service_role', 'public.dictionary_correction_report_review_events', 'SELECT') or
+     has_table_privilege('service_role', 'public.dictionary_correction_report_review_events', 'INSERT') or
+     has_table_privilege('service_role', 'public.dictionary_correction_report_review_events', 'UPDATE') or
+     has_table_privilege('service_role', 'public.dictionary_correction_report_review_events', 'DELETE') then
+    raise exception 'review audit history must be read-only for service_role';
   end if;
   if exists (
     select 1 from information_schema.columns
@@ -109,6 +119,57 @@ $$;
 -- Rate limits are isolated per authenticated account.
 insert into public.dictionary_correction_reports (term, subject, category, submitted_by)
 values ('second-account-report', 'biology', 'incorrect_meaning', '22222222-2222-4222-8222-222222222222');
+
+-- Founder review writes only scoped columns and produces immutable audit history.
+do $
+declare
+  target_id uuid;
+  audit_count integer;
+  blocked boolean := false;
+begin
+  select id into target_id from public.dictionary_correction_reports where term = 'valid-report';
+  update public.dictionary_correction_reports
+  set status = 'under_review',
+      reviewed_by = '11111111-1111-4111-8111-111111111111',
+      reviewed_at = now(),
+      review_note = 'Checked term and explanation against the textbook.'
+  where id = target_id;
+
+  select count(*)::integer into audit_count
+  from public.dictionary_correction_report_review_events
+  where report_id = target_id;
+  if audit_count <> 1 then raise exception 'Founder review must append exactly one audit event'; end if;
+
+  begin
+    update public.dictionary_correction_report_review_events
+    set review_note = 'tampered audit record';
+  exception when insufficient_privilege then
+    blocked := true;
+  end;
+  if not blocked then raise exception 'service_role must not alter audit history'; end if;
+
+  update public.dictionary_correction_reports
+  set status = 'accepted',
+      reviewed_by = '11111111-1111-4111-8111-111111111111',
+      reviewed_at = now(),
+      review_note = 'Confirmed the correction against the official course material.'
+  where id = target_id;
+  select count(*)::integer into audit_count
+  from public.dictionary_correction_report_review_events
+  where report_id = target_id;
+  if audit_count <> 2 then raise exception 'Second review must append a second audit event'; end if;
+
+  blocked := false;
+  begin
+    update public.dictionary_correction_reports
+    set status = 'rejected', review_note = 'Attempt to rewrite a final decision.'
+    where id = target_id;
+  exception when raise_exception then
+    blocked := true;
+  end;
+  if not blocked then raise exception 'Final dictionary decisions must be immutable'; end if;
+end
+$;
 
 reset role;
 
