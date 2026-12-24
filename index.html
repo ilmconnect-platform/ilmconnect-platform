@@ -242,6 +242,45 @@
         <button type="button" class="download-cta" onclick="searchOnYouTube()">
           Watch Topic Lectures on YouTube
         </button>
+        <div class="card" style="margin-top:14px;">
+          <h3>Suggest a Dictionary Correction</h3>
+          <p class="meta">Signed-in learners can send a correction for Founder review. Do not include personal contact details.</p>
+          <form id="dictionaryReportForm" class="profile-form" onsubmit="submitDictionaryCorrection(event)">
+            <div class="form-group">
+              <label for="dictionaryReportTerm">English term</label>
+              <input id="dictionaryReportTerm" type="text" maxlength="80" placeholder="Term to correct" required />
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportSubject">Subject</label>
+              <select id="dictionaryReportSubject" class="select-input" required>
+                <option value="physics">Physics</option><option value="biology">Biology</option>
+                <option value="chemistry">Chemistry</option><option value="maths">Mathematics</option>
+                <option value="computer">Computer Science</option><option value="english">English</option>
+                <option value="all">All subjects</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportCategory">Issue type</label>
+              <select id="dictionaryReportCategory" class="select-input" required>
+                <option value="incorrect_meaning">Incorrect meaning</option>
+                <option value="incorrect_explanation">Incorrect explanation</option>
+                <option value="wrong_subject">Wrong subject</option>
+                <option value="spelling_or_script">Spelling / script issue</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportCorrection">Suggested correction (optional)</label>
+              <textarea id="dictionaryReportCorrection" rows="3" maxlength="500" placeholder="Write the corrected meaning or explanation"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportDetails">Extra context (optional)</label>
+              <textarea id="dictionaryReportDetails" rows="2" maxlength="500" placeholder="Explain what should be reviewed"></textarea>
+            </div>
+            <button id="dictionaryReportSubmit" type="submit" class="download-cta">Send for Founder Review</button>
+            <p id="dictionaryReportStatus" class="meta" role="status" aria-live="polite"></p>
+          </form>
+        </div>
       </div>
     </section>
 
