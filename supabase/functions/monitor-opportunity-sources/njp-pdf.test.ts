@@ -151,3 +151,20 @@ Deno.test("reports a timeout while streaming the original PDF body", async () =>
     "timed out",
   );
 });
+
+Deno.test("rejects non-integer and non-finite PDF timeout options before network access", async () => {
+  let called = false;
+  for (const timeoutMs of [Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    await assertRejects(
+      () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => {
+        called = true;
+        return new Response(samplePdf, {
+          headers: { "content-type": "application/pdf" },
+        });
+      }, { timeoutMs }),
+      Error,
+      "timeout",
+    );
+  }
+  assertEquals(called, false);
+});
