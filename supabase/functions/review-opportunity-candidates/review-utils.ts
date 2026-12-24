@@ -119,6 +119,70 @@ export async function readBoundedJsonBody(
   }
 }
 
+export const MAX_UPSTREAM_REVIEW_RESPONSE_BYTES = 1024 * 1024;
+
+/** Parse upstream JSON with a strict media type, byte cap, and body-read timeout. */
+export async function readBoundedJsonResponse(
+  response: Response,
+  maxBytes = MAX_UPSTREAM_REVIEW_RESPONSE_BYTES,
+  timeoutMs = REVIEW_REQUEST_TIMEOUT_MS,
+): Promise<unknown> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 ||
+      !Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
+    throw new Error("Invalid upstream response limits.");
+  }
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!/^application\\/(?:json|[a-z0-9!#/** Validate founder review input without trusting browser-supplied identity or status. */^_.+-]+\\+json)(?:\\s*;|$)/i.test(contentType)) {
+    try { await response.body?.cancel(); } catch { /* Ignore upstream cancellation failures. */ }
+    throw new SyntaxError("Upstream response must be JSON.");
+  }
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) throw new SyntaxError("Invalid upstream content length.");
+    if (length > maxBytes) {
+      try { await response.body?.cancel(); } catch { /* Ignore upstream cancellation failures. */ }
+      throw new RangeError("Upstream response is too large.");
+    }
+  }
+  if (!response.body) throw new SyntaxError("Upstream response body is missing.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let pending = false;
+  let rejectTimeout: ((reason: Error) => void) | undefined;
+  const timeout = setTimeout(() => rejectTimeout?.(new DOMException("Upstream response timed out.", "TimeoutError")), timeoutMs);
+  const timeoutPromise = new Promise<never>((_resolve, reject) => { rejectTimeout = reject; });
+  try {
+    while (true) {
+      const read = reader.read();
+      pending = true;
+      const result = await Promise.race([read, timeoutPromise]);
+      pending = false;
+      if (result.done) break;
+      total += result.value.byteLength;
+      if (total > maxBytes) throw new RangeError("Upstream response is too large.");
+      chunks.push(result.value);
+    }
+  } catch (error) {
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore hostile stream cancellation. */ }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    if (!pending) {
+      try { reader.releaseLock(); } catch { /* A failed stream may already release its lock. */ }
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  let source: string;
+  try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { throw new SyntaxError("Upstream response is not valid UTF-8."); }
+  try { return JSON.parse(source); }
+  catch { throw new SyntaxError("Upstream response contains invalid JSON."); }
+}
+
 /** Validate founder review input without trusting browser-supplied identity or status. */
 export function parseCandidateReviewRequest(value: unknown): CandidateReviewRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
