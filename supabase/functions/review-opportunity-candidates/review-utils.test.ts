@@ -20,7 +20,10 @@ Deno.test("private review collections require object rows with nonempty string I
   if (!isRecordArrayWithStringIds([{ id: candidateId }, { id: "event-1" }])) {
     throw new Error("Valid private review rows were rejected.");
   }
-  for (const invalid of [null, {}, [null], [{}], [{ id: "" }], [{ id: 1 }], [[{ id: "nested" }]]]) {
+  for (const invalid of [
+    null, {}, [null], [{}], [{ id: "" }], [{ id: "   " }], [{ id: 1 }],
+    [[{ id: "nested" }]], [{ id: "duplicate" }, { id: "duplicate" }],
+  ]) {
     if (isRecordArrayWithStringIds(invalid)) {
       throw new Error("Malformed private review collection was accepted.");
     }
