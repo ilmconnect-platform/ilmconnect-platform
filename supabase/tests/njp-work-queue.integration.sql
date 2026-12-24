@@ -33,6 +33,20 @@ begin
   end;
 
   begin
+    perform * from public.claim_njp_discovery_work_items(null, 30);
+    raise exception 'null claim batch unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    perform * from public.claim_njp_discovery_work_items(1, null);
+    raise exception 'null lease duration unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
     perform * from public.claim_njp_discovery_work_items(1, 29);
     raise exception 'lease shorter than the minimum unexpectedly accepted';
   exception
@@ -49,6 +63,17 @@ begin
   begin
     perform * from public.claim_njp_discovery_work_items(1, 1801);
     raise exception 'lease longer than the maximum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    perform public.fail_njp_discovery_work_item(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'invalid retry delay', null
+    );
+    raise exception 'null retry delay unexpectedly accepted';
   exception
     when check_violation then null;
   end;
