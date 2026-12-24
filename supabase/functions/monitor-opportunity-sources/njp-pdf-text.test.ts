@@ -40,6 +40,18 @@ Deno.test("rejects documents beyond the page limit and incomplete parser output"
   );
 });
 
+Deno.test("enforces the extracted-text cap cumulatively across pages", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(
+      bytes,
+      async () => ({ numPages: 2, text: ["1234", "5678"] }),
+      { maxChars: 7 },
+    ),
+    Error,
+    "character limit",
+  );
+});
+
 Deno.test("rejects extracted text over the character limit", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(
