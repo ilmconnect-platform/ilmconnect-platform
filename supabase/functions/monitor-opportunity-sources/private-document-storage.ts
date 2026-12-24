@@ -51,24 +51,42 @@ async function withStorageTimeout<T>(timeoutMs: number, operation: (signal: Abor
   }
 }
 
-async function readBoundedResponseBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
+async function readBoundedResponseBytes(
+  response: Response,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
   if (!response.body) throw new Error("Existing private PDF object has no response body.");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  let readPending = false;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    const fail = () => reject(new Error("Private document storage request timed out."));
+    if (signal.aborted) fail();
+    else signal.addEventListener("abort", fail, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
+      readPending = true;
+      const result = await Promise.race([reader.read(), abortPromise]);
+      readPending = false;
+      if (result.done) break;
+      total += result.value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        void reader.cancel().catch(() => {});
         throw new Error("Existing private PDF object exceeds the original document size limit.");
       }
-      chunks.push(value);
+      chunks.push(result.value);
     }
+  } catch (error) {
+    // Cancellation is deliberately not awaited: a hostile stream must not be
+    // able to extend the timeout by hanging its own cancel algorithm.
+    void reader.cancel(error).catch(() => {});
+    throw error;
   } finally {
-    reader.releaseLock();
+    // A timed-out read may still be pending if the stream ignores cancellation.
+    if (!readPending) reader.releaseLock();
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
@@ -154,7 +172,7 @@ export async function storePrivateOpportunityPdf(
         await existing.body?.cancel();
         throw new Error("Existing private PDF object could not be verified.");
       }
-      const existingBytes = await readBoundedResponseBytes(existing, bytes.byteLength);
+      const existingBytes = await readBoundedResponseBytes(existing, bytes.byteLength, signal);
       if (existingBytes.byteLength !== bytes.byteLength || await digestHex(existingBytes) !== actualSha256) {
         throw new Error("Existing private PDF object failed its content-hash check.");
       }
