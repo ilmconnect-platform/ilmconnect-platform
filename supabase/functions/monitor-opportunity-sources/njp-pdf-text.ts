@@ -3,6 +3,7 @@ import parsePdf from "jsr:@lino/pdf-parse@0.3.3";
 export const NJP_PDF_MAX_PAGES = 30;
 export const NJP_PDF_TEXT_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const NJP_PDF_MAX_EXTRACTED_CHARS = 120_000;
+export const NJP_PDF_PARSE_TIMEOUT_MS = 15_000;
 
 export type ExtractedNjpPdfText = {
   pageCount: number;
@@ -24,10 +25,11 @@ type PdfParser = (
 export async function extractNJPAdvertisementText(
   bytes: Uint8Array,
   parser: PdfParser = parsePdf,
-  limits: { maxPages?: number; maxChars?: number } = {},
+  limits: { maxPages?: number; maxChars?: number; parseTimeoutMs?: number } = {},
 ): Promise<ExtractedNjpPdfText> {
   const maxPages = limits.maxPages ?? NJP_PDF_MAX_PAGES;
   const maxChars = limits.maxChars ?? NJP_PDF_MAX_EXTRACTED_CHARS;
+  const parseTimeoutMs = limits.parseTimeoutMs ?? NJP_PDF_PARSE_TIMEOUT_MS;
   if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 100) {
     throw new Error("NJP PDF page limit must be between 1 and 100.");
   }
@@ -45,10 +47,19 @@ export async function extractNJPAdvertisementText(
   }
 
   let parsed: PdfParserResult;
+  let parseTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    parsed = await parser(bytes, { maxPages });
-  } catch {
+    const timeout = new Promise<never>((_resolve, reject) => {
+      parseTimer = setTimeout(() => {
+        reject(new Error("NJP PDF text extraction timed out; manual document review is required."));
+      }, parseTimeoutMs);
+    });
+    parsed = await Promise.race([parser(bytes, { maxPages }), timeout]);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("timed out")) throw error;
     throw new Error("NJP PDF text extraction failed; manual document review is required.");
+  } finally {
+    if (parseTimer !== undefined) clearTimeout(parseTimer);
   }
 
   if (parsed === null || typeof parsed !== "object") {
