@@ -77,7 +77,7 @@ async function checkSource(source: OpportunitySource) {
       throw new Error(`Unexpected content type: ${contentType || "missing"}.`);
     }
 
-    const bytesRead = await readBoundedBody(response, MAX_RESPONSE_BYTES);
+    const bytesRead = await readBoundedBody(response, MAX_RESPONSE_BYTES, controller.signal);
     return { ok: true, http_status: response.status, content_type: contentType, bytes_read: bytesRead };
   } finally {
     clearTimeout(timeout);
