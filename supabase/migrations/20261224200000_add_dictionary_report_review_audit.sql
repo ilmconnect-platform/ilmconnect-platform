@@ -25,7 +25,10 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
-  if new.status = old.status then
+  if new.status is not distinct from old.status and
+     new.reviewed_by is not distinct from old.reviewed_by and
+     new.reviewed_at is not distinct from old.reviewed_at and
+     new.review_note is not distinct from old.review_note then
     return new;
   end if;
 
@@ -53,7 +56,7 @@ revoke all on function public.record_dictionary_correction_report_review_event()
 drop trigger if exists dictionary_report_review_event_after_update
   on public.dictionary_correction_reports;
 create trigger dictionary_report_review_event_after_update
-after update of status on public.dictionary_correction_reports
+after update of status, reviewed_by, reviewed_at, review_note on public.dictionary_correction_reports
 for each row execute function public.record_dictionary_correction_report_review_event();
 
 -- Only the trigger may append audit records; service_role can read but not alter history.
