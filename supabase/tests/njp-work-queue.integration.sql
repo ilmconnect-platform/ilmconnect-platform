@@ -577,6 +577,51 @@ begin
     raise exception 'inactive source work item was claimed by the worker';
   end if;
 
+  -- Pausing the exact registry source after a lease is claimed must block
+  -- completion. The lease remains recoverable rather than being silently closed.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/pause-after-claim',
+    'https://www.njp.gov.pk/uploads/pause-after-claim.pdf',
+    repeat('e', 64), repeat('e', 64), '{"title":"pause after claim"}'::jsonb
+  ) returning id into v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.id <> v_work_id or v_item.status <> 'leased' then
+    raise exception 'pause-after-claim fixture was not leased';
+  end if;
+
+  update public.opportunity_sources
+     set is_active = false
+   where id = '11111111-1111-4111-8111-111111111111';
+
+  v_completed := public.complete_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, null
+  );
+  if v_completed then
+    raise exception 'paused source work unexpectedly completed';
+  end if;
+  select status into v_status
+    from public.njp_discovery_work_items where id = v_work_id;
+  if v_status <> 'leased' then
+    raise exception 'paused-source completion changed the lease state';
+  end if;
+
+  update public.opportunity_sources
+     set is_active = true
+   where id = '11111111-1111-4111-8111-111111111111';
+
+  v_completed := public.complete_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, null
+  );
+  if not v_completed then
+    raise exception 'reactivated source could not finalize its valid lease';
+  end if;
+
   -- Idempotency key uniqueness must reject a duplicate enqueue at the database layer.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
