@@ -332,3 +332,24 @@ Deno.test("does not wait for a non-cooperative storage response cancellation", a
   );
   assertEquals(calls, 1);
 });
+
+
+Deno.test("times out storage operations whose fetcher ignores AbortSignal", async () => {
+  const sha = await hash(bytes);
+  let observedAbort = false;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(
+      sourceId,
+      sha,
+      bytes,
+      { ...config, timeoutMs: 10 },
+      (_input, init) => {
+        init?.signal?.addEventListener("abort", () => { observedAbort = true; }, { once: true });
+        return new Promise<Response>(() => {});
+      },
+    ),
+    Error,
+    "timed out",
+  );
+  assertEquals(observedAbort, true);
+});
