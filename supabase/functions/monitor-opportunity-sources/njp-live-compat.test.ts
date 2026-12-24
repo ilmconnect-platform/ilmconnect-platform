@@ -4,7 +4,21 @@ import { parseNjpListingLinks } from "./njp-listing-parser.ts";
 import { parseNJPJobDetail } from "./njp-parser.ts";
 
 Deno.test("live NJP listing and detail markup remains compatible with the parser", async () => {
-  const listing = await fetchOfficialNJPHtml("https://www.njp.gov.pk/jobs/live");
+  let listing;
+  try {
+    listing = await fetchOfficialNJPHtml("https://www.njp.gov.pk/jobs/live");
+  } catch (error) {
+    // External availability is not parser compatibility. Keep this live check
+    // non-blocking only when the runner cannot reach NJP or the request times out.
+    if (
+      error instanceof Error &&
+      /network-level error|request timed out/i.test(error.message)
+    ) {
+      console.warn("NJP live compatibility check skipped: official host was unreachable from this runner.");
+      return;
+    }
+    throw error;
+  }
   assert(listing.html.length > 0, "NJP live listing page returned empty HTML.");
 
   const links = parseNjpListingLinks(listing.html, listing.url);
