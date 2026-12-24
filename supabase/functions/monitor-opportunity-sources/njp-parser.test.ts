@@ -280,6 +280,10 @@ Deno.test("rejects localhost and IP-literal application URLs", () => {
   const unsafeUrls = [
     "https://localhost/apply",
     "https://portal.localhost/apply",
+    "https://localhost./apply",
+    "https://portal.localhost./apply",
+    "https://service.local/apply",
+    "https://service.local./apply",
     "https://127.0.0.1/apply",
     "https://192.168.1.10/apply",
     "https://127.1/apply",
