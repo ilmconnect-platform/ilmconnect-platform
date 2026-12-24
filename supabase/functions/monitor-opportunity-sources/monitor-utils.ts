@@ -73,7 +73,7 @@ export function validateSourceUrl(source: SourceUrlInput): URL {
   if (
     typeof source.official_domain !== "string" ||
     source.official_domain !== source.official_domain.toLowerCase() ||
-    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(source.official_domain)
+    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(source.official_domain)
   ) {
     throw new Error("Official source domain is invalid.");
   }
