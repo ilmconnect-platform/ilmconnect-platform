@@ -125,6 +125,7 @@ export async function readBoundedBody(
 export async function readBoundedJson(
   response: Response,
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
     throw new Error("JSON response limit must be a positive safe integer.");
@@ -148,9 +149,21 @@ export async function readBoundedJson(
   let total = 0;
   let body = "";
   let cancellationAttempted = false;
+  let pendingRead: Promise<ReadableStreamReadResult<Uint8Array>> | undefined;
+  let onAbort: (() => void) | undefined;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(new DOMException("JSON response body timed out.", "TimeoutError"));
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      pendingRead = reader.read();
+      const result = signal
+        ? await Promise.race([pendingRead, abortPromise])
+        : await pendingRead;
+      pendingRead = undefined;
+      const { done, value } = result;
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
@@ -174,12 +187,20 @@ export async function readBoundedJson(
         // The stream may already be closed or errored.
       }
     }
-    if (error instanceof Error && error.message.includes("configured size limit")) {
+    if (error instanceof Error &&
+      (error.message.includes("configured size limit") || error.name === "TimeoutError")) {
       throw error;
     }
     throw new Error("JSON response could not be read as valid UTF-8.");
   } finally {
-    reader.releaseLock();
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+    if (pendingRead) {
+      void pendingRead.finally(() => {
+        try { reader.releaseLock(); } catch { /* The stream may already be unlocked. */ }
+      }).catch(() => {});
+    } else {
+      try { reader.releaseLock(); } catch { /* The stream may already be unlocked. */ }
+    }
   }
 
   try {
