@@ -617,7 +617,7 @@ begin
     '11111111-1111-4111-8111-111111111111',
     'https://www.njp.gov.pk/jobs/duplicate-test',
     'https://www.njp.gov.pk/uploads/duplicate-test-revised.pdf',
-    repeat('8', 64), repeat('8', 64), '{"title":"revised advertisement"}'::jsonb
+    repeat('8', 64), repeat('0', 64), '{"title":"revised advertisement"}'::jsonb
   );
 
   if (select count(*) from public.njp_discovery_work_items
