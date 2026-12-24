@@ -23,7 +23,7 @@ create table public.opportunity_sources (
   is_active boolean default true
 );
 
-grant select on public.opportunity_sources to service_role;
+grant select, update on public.opportunity_sources to service_role;
 
 create table public.opportunity_candidates (
   id uuid primary key,
