@@ -26,6 +26,8 @@ export type NjpQueueWorkerResult = {
   claimed: number;
   completed: number;
   failed: number;
+  retried: number;
+  terminalFailures: number;
   staleTransitions: number;
 };
 
@@ -212,6 +214,8 @@ export async function processNJPDiscoveryWorkQueue(
     claimed: claimedValue.length,
     completed: 0,
     failed: 0,
+    retried: 0,
+    terminalFailures: 0,
     staleTransitions: 0,
   };
 
@@ -238,9 +242,20 @@ export async function processNJPDiscoveryWorkQueue(
           storageFetcher: dependencies.storageFetcher,
         },
       );
-      const candidateId = ingested.ingestion.persistence.inserted
-        ? ingested.ingestion.persistence.candidateId
-        : null;
+      const persistence = ingested.ingestion.persistence;
+      let candidateId: string | null;
+      if (persistence.inserted === true) {
+        if (!isUuid(persistence.candidateId)) {
+          throw new Error("NJP candidate queue insert did not return a valid persisted candidate ID.");
+        }
+        candidateId = persistence.candidateId;
+      } else if (persistence.inserted === false && persistence.reason === "duplicate") {
+        // A duplicate is a confirmed no-op from the candidate queue's unique
+        // dedupe constraint; only this explicit outcome may complete without an ID.
+        candidateId = null;
+      } else {
+        throw new Error("NJP candidate queue did not confirm storage or a duplicate.");
+      }
       const completed = await callRpc(config, "complete_njp_discovery_work_item", {
         p_work_item_id: item.id,
         p_lease_token: item.lease_token,
@@ -261,6 +276,9 @@ export async function processNJPDiscoveryWorkQueue(
           p_retry_delay_seconds: retryDelaySeconds,
         }, fetcher);
         if (failure === null) result.staleTransitions++;
+        else if (failure === "retryable_failure") result.retried++;
+        else if (failure === "terminal_failure") result.terminalFailures++;
+        else throw new Error("NJP queue failure transition returned an unknown status.");
       } catch {
         // Keep processing other claimed items; do not pretend the transition succeeded.
       }
