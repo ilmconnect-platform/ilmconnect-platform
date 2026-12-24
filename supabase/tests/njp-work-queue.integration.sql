@@ -39,6 +39,28 @@ begin
     when check_violation then null;
   end;
 
+  begin
+    perform public.fail_njp_discovery_work_item(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'invalid retry delay', 4
+    );
+    raise exception 'retry delay below minimum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    perform public.fail_njp_discovery_work_item(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'invalid retry delay', 86401
+    );
+    raise exception 'retry delay above maximum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
@@ -177,6 +199,21 @@ begin
     from public.njp_discovery_work_items where id = v_work_id;
   if v_status <> 'completed' then
     raise exception 'same-source completion did not persist completed status';
+  end if;
+
+  -- Completion is idempotently rejected after the lease has already closed.
+  v_completed := public.complete_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if v_completed then
+    raise exception 'already-completed work item accepted a second completion';
+  end if;
+
+  v_transition := public.fail_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'late duplicate failure', 30
+  );
+  if v_transition is not null then
+    raise exception 'already-completed work item accepted a late failure transition';
   end if;
 
   -- Idempotency key uniqueness must reject a duplicate enqueue at the database layer.
