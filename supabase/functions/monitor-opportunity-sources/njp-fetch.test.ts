@@ -148,3 +148,18 @@ Deno.test("classifies network fetch failures without exposing upstream error det
   assertEquals(unexpectedError.message, "NJP official page request failed (unexpected fetch error).");
   assertEquals(unexpectedError.message.includes("sensitive internal detail"), false);
 });
+
+Deno.test("rejects non-integer and non-finite timeout options before network access", async () => {
+  let called = false;
+  for (const timeoutMs of [Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    await assertRejects(
+      () => fetchOfficialNJPHtml(pageUrl, async () => {
+        called = true;
+        return htmlResponse();
+      }, { timeoutMs }),
+      Error,
+      "timeout",
+    );
+  }
+  assertEquals(called, false);
+});
