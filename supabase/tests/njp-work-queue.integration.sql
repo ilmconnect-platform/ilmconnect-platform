@@ -604,4 +604,86 @@ begin
 end
 $$;
 
+-- Founder review history is written transactionally and remains append-only.
+set role service_role;
+update public.opportunity_candidates
+   set reviewed_by = '33333333-3333-4333-8333-333333333333',
+       reviewed_at = now(),
+       review_notes = 'Original evidence checked against the stored document.'
+ where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+do $
+declare
+  v_count integer;
+  v_action text;
+  v_previous text;
+  v_result text;
+begin
+  select count(*), max(action), max(previous_status), max(resulting_status)
+    into v_count, v_action, v_previous, v_result
+    from public.opportunity_candidate_review_events
+   where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  if v_count <> 1 or v_action <> 'mark_reviewed'
+     or v_previous <> 'verification_pending'
+     or v_result <> 'verification_pending' then
+    raise exception 'founder review update did not create the expected audit event';
+  end if;
+
+  begin
+    update public.opportunity_candidate_review_events
+       set review_note = 'tampered audit record'
+     where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    raise exception 'service_role unexpectedly updated an append-only review event';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  begin
+    delete from public.opportunity_candidate_review_events
+     where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    raise exception 'service_role unexpectedly deleted an append-only review event';
+  exception
+    when insufficient_privilege then null;
+  end;
+end
+$;
+
+update public.opportunity_candidates
+   set status = 'rejected',
+       reviewed_at = reviewed_at + interval '1 second',
+       review_notes = 'Official evidence did not satisfy the required criteria.'
+ where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+do $
+declare
+  v_count integer;
+  v_action text;
+  v_result text;
+begin
+  select count(*), max(action), max(resulting_status)
+    into v_count, v_action, v_result
+    from public.opportunity_candidate_review_events
+   where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  if v_count <> 2 or v_action <> 'reject' or v_result <> 'rejected' then
+    raise exception 'rejection did not append a second audit event';
+  end if;
+end
+$;
+
+reset role;
+
+do $
+begin
+  if has_table_privilege('anon', 'public.opportunity_candidate_review_events', 'select')
+     or has_table_privilege('authenticated', 'public.opportunity_candidate_review_events', 'select') then
+    raise exception 'public-facing roles unexpectedly have review audit access';
+  end if;
+  if has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'update')
+     or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'delete')
+     or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'truncate') then
+    raise exception 'service_role unexpectedly has mutation privileges on review history';
+  end if;
+end
+$;
+
 rollback;
