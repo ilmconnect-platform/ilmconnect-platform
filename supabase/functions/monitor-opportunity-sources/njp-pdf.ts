@@ -37,8 +37,8 @@ export async function fetchAndHashOfficialNJPPdf(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
     throw new Error("NJP PDF timeout must be a positive safe integer.");
   }
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 5) {
-    throw new Error("NJP PDF size limit must be at least five bytes.");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 5 || maxBytes > NJP_PDF_MAX_BYTES) {
+    throw new Error(`NJP PDF size limit must be between five bytes and ${NJP_PDF_MAX_BYTES} bytes.`);
   }
 
   const controller = new AbortController();
