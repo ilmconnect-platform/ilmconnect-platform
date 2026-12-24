@@ -89,7 +89,7 @@ export async function fetchOfficialNJPHtml(
       }
     }
     if (!response.body) {
-      return { url: url.toString(), contentType, html: "", bytes: 0 };
+      throw new Error("NJP page response body is empty.");
     }
 
     const reader = response.body.getReader();
