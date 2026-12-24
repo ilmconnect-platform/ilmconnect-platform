@@ -116,10 +116,15 @@ function safeApplicationUrl(raw: string, baseUrl: URL): string | null {
   try {
     const url = new URL(raw, baseUrl);
     const hostname = url.hostname.toLowerCase();
-    const isLocalHostname = hostname === "localhost" ||
-      hostname.endsWith(".localhost") ||
-      hostname === "0.0.0.0" ||
-      hostname === "[::1]";
+    // DNS treats a trailing dot as the same absolute hostname. Normalize it
+    // before checking local-only suffixes so localhost./service.local. cannot
+    // bypass the application-link safety gate.
+    const normalizedHostname = hostname.replace(/\.+$/, "");
+    const isLocalHostname = normalizedHostname === "localhost" ||
+      normalizedHostname.endsWith(".localhost") ||
+      normalizedHostname.endsWith(".local") ||
+      normalizedHostname === "0.0.0.0" ||
+      normalizedHostname === "[::1]";
     const isIpv4Literal = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
     const isIpv6Literal = hostname.startsWith("[") && hostname.endsWith("]");
     if (
