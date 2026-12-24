@@ -459,3 +459,28 @@ Deno.test("validateOpportunitySourceRows rejects duplicate source IDs", async ()
   }
   if (!rejected) throw new Error("Expected duplicate official source IDs to be rejected.");
 });
+
+
+Deno.test("readBoundedBody removes its abort listener after a successful read", async () => {
+  const controller = new AbortController();
+  let added = 0;
+  let removed = 0;
+  const originalAdd = controller.signal.addEventListener.bind(controller.signal);
+  const originalRemove = controller.signal.removeEventListener.bind(controller.signal);
+  controller.signal.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    if (type === "abort") added++;
+    return originalAdd(type, listener, options);
+  }) as typeof controller.signal.addEventListener;
+  controller.signal.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+    if (type === "abort") removed++;
+    return originalRemove(type, listener, options);
+  }) as typeof controller.signal.removeEventListener;
+
+  const body = new ReadableStream<Uint8Array>({
+    start(stream) { stream.enqueue(new Uint8Array([1, 2])); stream.close(); },
+  });
+  const bytes = await readBoundedBody(new Response(body), 4, controller.signal);
+  if (bytes !== 2 || added !== 1 || removed !== 1) {
+    throw new Error(`Expected one abort listener to be added and removed; bytes=${bytes}, added=${added}, removed=${removed}.`);
+  }
+});
