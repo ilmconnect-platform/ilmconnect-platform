@@ -163,7 +163,6 @@ Deno.test("rejects oversized PDF input before invoking the parser", async () => 
   assertEquals(parserCalled, false);
 });
 
-
 Deno.test("times out when the NJP PDF text parser never settles", async () => {
   let parserCalled = false;
   await assertRejects(
@@ -195,5 +194,24 @@ Deno.test("rejects unsafe NJP PDF parser timeout limits before parsing", async (
     Error,
     "parser timeout",
   );
+  assertEquals(parserCalled, false);
+});
+
+Deno.test("rejects non-integer and non-finite parser timeouts before parsing", async () => {
+  let parserCalled = false;
+  for (const parseTimeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    await assertRejects(
+      () => extractNJPAdvertisementText(
+        bytes,
+        async () => {
+          parserCalled = true;
+          return { numPages: 1, text: ["should not run"] };
+        },
+        { parseTimeoutMs },
+      ),
+      Error,
+      "parser timeout",
+    );
+  }
   assertEquals(parserCalled, false);
 });
