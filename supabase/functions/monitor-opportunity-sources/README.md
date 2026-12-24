@@ -230,3 +230,9 @@ Deploy with JWT verification enabled. Keep every seeded source inactive until it
 - The required fixture-based suite passed: 130 tests, 0 failures. Deno type checks and the remaining review, lecture, and service-worker checks also completed successfully in the run.
 - Do not report NJP live parser compatibility as verified from this run. Retry only as a separately observed check when the official host is reachable; preserve bounded fetch, exact-host, timeout, and size safeguards.
 - NJP remains inactive. This result does not activate a source, insert candidates, deploy an Edge Function, schedule monitoring, or publish opportunities.
+
+## Runtime boundary and safe retry behavior
+- The NJP discovery deadline (up to 90 seconds) bounds listing/detail/PDF discovery only. It does **not** establish a single end-to-end deadline for registry lookup, original-PDF re-fetch, private object storage, candidate-queue persistence, and monitoring-run finalization.
+- Each network/storage/database stage has its own bounded request or response handling, but the sum of sequential stages can exceed the discovery budget. Do not describe the full monitor invocation as having a 90-second hard limit.
+- Do not wrap candidate database writes in a caller-side `Promise.race` and then treat timeout as proof that the write failed: the server may commit after the caller stops waiting. Preserve ambiguous outcomes for idempotent retry and audit instead.
+- A future end-to-end runtime budget must reserve time for final audit persistence and define a durable continuation/checkpoint strategy before limiting candidate processing. Until that exists, keep NJP inactive and the Edge Function undeployed/unscheduled; do not silently drop unprocessed discoveries.
