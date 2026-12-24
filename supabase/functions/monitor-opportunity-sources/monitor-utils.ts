@@ -88,7 +88,7 @@ export async function readBoundedBody(
   const lengthHeader = response.headers.get("content-length");
   if (
     lengthHeader !== null &&
-    (!/^\\d+$/.test(lengthHeader) || !Number.isSafeInteger(Number(lengthHeader)) ||
+    (!/^\d+$/.test(lengthHeader) || !Number.isSafeInteger(Number(lengthHeader)) ||
       Number(lengthHeader) > maxBytes)
   ) {
     // Cancellation is best-effort; never let an uncooperative stream delay rejection.
