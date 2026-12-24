@@ -121,7 +121,7 @@ export async function persistCandidateQueueRow(
     rejectTimeout(new Error("Candidate queue insert timed out."));
   }, timeoutMs);
   try {
-    const response = await Promise.race([fetcher(endpoint, {
+    const request = fetcher(endpoint, {
       method: "POST",
       redirect: "manual",
       signal: controller.signal,
@@ -132,7 +132,16 @@ export async function persistCandidateQueueRow(
         prefer: "resolution=ignore-duplicates,return=representation",
       },
       body: JSON.stringify(row),
-    }), timeoutPromise]);
+    }).then((lateResponse) => {
+      if (controller.signal.aborted) {
+        // A custom fetcher may ignore AbortSignal and resolve after the timeout.
+        // Dispose of its unread response body without delaying the timeout result.
+        void lateResponse.body?.cancel().catch(() => {});
+        throw new Error("Candidate queue insert timed out.");
+      }
+      return lateResponse;
+    });
+    const response = await Promise.race([request, timeoutPromise]);
 
     if (response.status >= 300 && response.status < 400) {
       // Cancellation is best-effort; a hostile stream must not delay rejection.
