@@ -29,7 +29,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-import { constantTimeEqual, isSourceDue, readBoundedBody, validateSourceUrl } from "./monitor-utils.ts";
+import { constantTimeEqual, isSourceDue, readBoundedBody, validateSourceUrl, validateSupabaseProjectUrl } from "./monitor-utils.ts";
 
 async function db(path: string, init: RequestInit = {}): Promise<Response> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
@@ -39,7 +39,9 @@ async function db(path: string, init: RequestInit = {}): Promise<Response> {
   headers.set("apikey", SERVICE_ROLE_KEY);
   headers.set("authorization", `Bearer ${SERVICE_ROLE_KEY}`);
   headers.set("content-type", "application/json");
-  return await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const projectUrl = validateSupabaseProjectUrl(SUPABASE_URL);
+  const restUrl = new URL(`/rest/v1/${path}`, projectUrl);
+  return await fetch(restUrl, {
     ...init,
     headers,
     // Bound every database round-trip, including queue/run bookkeeping. A
