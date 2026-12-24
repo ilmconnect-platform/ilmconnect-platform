@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert";
-import { fetchOfficialNJPHtml } from "./njp-fetch.ts";
+import { fetchOfficialNJPHtml, NJP_HTML_MAX_BYTES } from "./njp-fetch.ts";
 
 const pageUrl = "https://www.njp.gov.pk/jobs/live";
 const htmlResponse = (body = "<html>official</html>", headers: HeadersInit = {}) =>
@@ -159,6 +159,21 @@ Deno.test("rejects non-integer and non-finite timeout options before network acc
       }, { timeoutMs }),
       Error,
       "timeout",
+    );
+  }
+  assertEquals(called, false);
+});
+
+Deno.test("enforces the absolute NJP HTML response ceiling for caller overrides", async () => {
+  let called = false;
+  for (const maxBytes of [NJP_HTML_MAX_BYTES + 1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    await assertRejects(
+      () => fetchOfficialNJPHtml(pageUrl, async () => {
+        called = true;
+        return htmlResponse();
+      }, { maxBytes }),
+      Error,
+      "response limit",
     );
   }
   assertEquals(called, false);
