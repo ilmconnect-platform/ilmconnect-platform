@@ -612,7 +612,7 @@ update public.opportunity_candidates
        review_notes = 'Original evidence checked against the stored document.'
  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-do $
+do $$
 declare
   v_count integer;
   v_action text;
@@ -646,7 +646,7 @@ begin
     when insufficient_privilege then null;
   end;
 end
-$;
+$$;
 
 update public.opportunity_candidates
    set status = 'rejected',
@@ -654,7 +654,7 @@ update public.opportunity_candidates
        review_notes = 'Official evidence did not satisfy the required criteria.'
  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-do $
+do $$
 declare
   v_count integer;
   v_action text;
@@ -668,11 +668,11 @@ begin
     raise exception 'rejection did not append a second audit event';
   end if;
 end
-$;
+$$;
 
 reset role;
 
-do $
+do $$
 begin
   if has_table_privilege('anon', 'public.opportunity_candidate_review_events', 'select')
      or has_table_privilege('authenticated', 'public.opportunity_candidate_review_events', 'select') then
@@ -684,6 +684,6 @@ begin
     raise exception 'service_role unexpectedly has mutation privileges on review history';
   end if;
 end
-$;
+$$;
 
 rollback;
