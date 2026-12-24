@@ -132,6 +132,7 @@ export async function processNJPDiscoveryWorkQueue(
     fetcher?: NjpWorkItemFetchLike;
     pdfFetcher?: typeof fetch;
     fetchPdf?: (url: string) => Promise<OfficialPdfFetchResult>;
+    ingest?: typeof ingestNJPDocumentIntoPrivateQueue;
     storageConfig?: PrivateOpportunityDocumentConfig;
     storageFetcher?: NjpWorkItemFetchLike;
   } = {},
