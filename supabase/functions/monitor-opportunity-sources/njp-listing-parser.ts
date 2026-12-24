@@ -1,4 +1,5 @@
 const NJP_HOST = "www.njp.gov.pk";
+export const NJP_LISTING_PARSER_MAX_HTML_BYTES = 1_572_864;
 const NON_DETAIL_PATHS = new Set([
   "/index",
   "/jobs",
@@ -44,6 +45,13 @@ export function parseNjpListingLinks(
   html: string,
   listingPageUrl: string,
 ): NjpListingLink[] {
+  if (
+    html.length > NJP_LISTING_PARSER_MAX_HTML_BYTES ||
+    new TextEncoder().encode(html).byteLength > NJP_LISTING_PARSER_MAX_HTML_BYTES
+  ) {
+    throw new Error("NJP listing page exceeded the parser input size limit.");
+  }
+
   const listingUrl = new URL(listingPageUrl);
   if (
     listingUrl.protocol !== "https:" ||
