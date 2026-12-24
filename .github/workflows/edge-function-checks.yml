@@ -151,6 +151,8 @@ jobs:
 
       - name: Verify retry, lease expiry, source matching, and role isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.integration.sql
+      - name: Verify private opportunity review audit and append-only permissions
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/opportunity-review-audit.integration.sql
 
       - name: Verify concurrent claims skip locked rows
         run: bash supabase/tests/njp-work-queue-concurrency.sh
