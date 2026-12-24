@@ -584,6 +584,23 @@ begin
     raise exception 'duplicate enqueue did not preserve exactly one work item';
   end if;
 
+  -- A revised advertisement at the same listing URL has a new PDF digest
+  -- and therefore must be retained as a distinct discovery work item.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/duplicate-test',
+    'https://www.njp.gov.pk/uploads/duplicate-test-revised.pdf',
+    repeat('8', 64), repeat('8', 64), '{"title":"revised advertisement"}'::jsonb
+  );
+
+  if (select count(*) from public.njp_discovery_work_items
+       where canonical_listing_url = 'https://www.njp.gov.pk/jobs/duplicate-test') <> 2 then
+    raise exception 'revised advertisement digest did not create a distinct work item';
+  end if;
+
 end
 $$;
 
