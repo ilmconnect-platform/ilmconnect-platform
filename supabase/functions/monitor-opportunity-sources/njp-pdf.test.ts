@@ -23,6 +23,26 @@ Deno.test("downloads a same-host PDF and returns its SHA-256 hash", async () => 
   assertEquals(init?.method, "GET");
 });
 
+Deno.test("rejects same-host URLs that do not identify a PDF file before network access", async () => {
+  let called = false;
+  for (const url of [
+    "https://www.njp.gov.pk/jobs/detail/123",
+    "https://www.njp.gov.pk/download/document",
+  ]) {
+    await assertRejects(
+      () => fetchAndHashOfficialNJPPdf(url, async () => {
+        called = true;
+        return new Response(samplePdf, {
+          headers: { "content-type": "application/pdf" },
+        });
+      }),
+      Error,
+      "must identify a PDF file",
+    );
+  }
+  assertEquals(called, false);
+});
+
 Deno.test("rejects redirects, unsuccessful statuses, and non-PDF content types", async () => {
   await assertRejects(
     () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => new Response("", {
