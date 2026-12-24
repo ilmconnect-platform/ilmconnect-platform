@@ -179,7 +179,7 @@ export async function storePrivateOpportunityPdf(
       signal,
       headers: { ...headers, "x-upsert": "false" },
       body: (() => { const copy = new ArrayBuffer(bytes.byteLength); new Uint8Array(copy).set(bytes); return copy; })(),
-    });
+    }, signal);
     const status = upload.status;
     if (status >= 300 && status < 400) {
       cancelResponseBody(upload);
@@ -201,7 +201,7 @@ export async function storePrivateOpportunityPdf(
         redirect: "manual",
         signal,
         headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
-      });
+      }, signal);
       if (!existing.ok || existing.status >= 300 && existing.status < 400) {
         cancelResponseBody(existing);
         throw new Error("Existing private PDF object could not be verified.");
@@ -240,7 +240,7 @@ export async function deletePrivateOpportunityPdf(
       redirect: "manual",
       signal,
       headers: { apikey: config.serviceRoleKey, authorization: `Bearer ${config.serviceRoleKey}` },
-    });
+    }, signal);
     if (response.status >= 300 && response.status < 400) {
       cancelResponseBody(response);
       throw new Error("Private document cleanup rejected an unexpected redirect.");
