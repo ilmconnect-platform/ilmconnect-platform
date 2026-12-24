@@ -253,3 +253,24 @@ Deno.test("rejects non-integer and non-finite PDF timeout options before network
   }
   assertEquals(called, false);
 });
+
+
+Deno.test("cancels a PDF response that arrives after its fetch timeout", async () => {
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(pdfUrl, () => new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    }), { timeoutMs: 10 }),
+    Error,
+    "timed out",
+  );
+  resolveFetch(new Response(new ReadableStream<Uint8Array>({
+    cancel() {
+      bodyCancelled = true;
+    },
+  }), { headers: { "content-type": "application/pdf" } }));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
