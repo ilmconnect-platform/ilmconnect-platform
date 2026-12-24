@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert";
 import {
   extractNJPAdvertisementText,
   NJP_PDF_MAX_PAGES,
+  NJP_PDF_TEXT_MAX_INPUT_BYTES,
 } from "./njp-pdf-text.ts";
 
 const bytes = new TextEncoder().encode("%PDF-1.7\nfixture");
@@ -77,4 +78,19 @@ Deno.test("rejects invalid bytes and unsafe extraction limits", async () => {
     Error,
     "page limit must be",
   );
+});
+
+Deno.test("rejects oversized PDF input before invoking the parser", async () => {
+  const oversized = new Uint8Array(NJP_PDF_TEXT_MAX_INPUT_BYTES + 1);
+  oversized.set(bytes);
+  let parserCalled = false;
+  await assertRejects(
+    () => extractNJPAdvertisementText(oversized, async () => {
+      parserCalled = true;
+      return { numPages: 1, text: ["should not run"] };
+    }),
+    Error,
+    "input size limit",
+  );
+  assertEquals(parserCalled, false);
 });
