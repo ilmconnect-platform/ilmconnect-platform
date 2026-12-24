@@ -1,7 +1,7 @@
 import type { CandidatePersistenceConfig } from "./candidate-persistence.ts";
 import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
-import { fetchAndHashOfficialNJPPdf } from "./njp-pdf.ts";
-import { ingestNJPDocumentIntoPrivateQueue } from "./njp-ingestion.ts";
+import { fetchAndHashOfficialNJPPdf, type OfficialPdfFetchResult } from "./njp-pdf.ts";
+import { ingestNJPDocumentIntoPrivateQueue, type NjpDocumentIngestionResult } from "./njp-ingestion.ts";
 import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
 import type { NjpWorkItemFetchLike } from "./njp-work-item-persistence.ts";
 
@@ -173,7 +173,7 @@ export async function processNJPDiscoveryWorkQueue(
       if (pdf.sha256.toLowerCase() !== item.discovery_document_sha256.toLowerCase()) {
         throw new Error("Original NJP PDF changed after discovery; work item requires review.");
       }
-      const ingested = await ingestNJPDocumentIntoPrivateQueue(
+      const ingested = await (dependencies.ingest ?? ingestNJPDocumentIntoPrivateQueue)(
         item.validated_evidence,
         item.source_id,
         pdf.bytes,
