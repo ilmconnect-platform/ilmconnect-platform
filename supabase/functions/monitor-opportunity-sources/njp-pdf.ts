@@ -29,6 +29,9 @@ export async function fetchAndHashOfficialNJPPdf(
     listing_url: inputUrl,
     official_domain: NJP_OFFICIAL_DOMAIN,
   });
+  if (!/\.pdf$/i.test(url.pathname)) {
+    throw new Error("NJP original document URL must identify a PDF file.");
+  }
   const timeoutMs = options.timeoutMs ?? NJP_FETCH_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? NJP_PDF_MAX_BYTES;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > NJP_FETCH_TIMEOUT_MS) {
