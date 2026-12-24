@@ -236,7 +236,7 @@ export function validateOpportunitySourceRows(value: unknown): OpportunitySource
       (interval as number) > 10_080 ||
       !(lastChecked === null || (
         typeof lastChecked === "string" &&
-        /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(lastChecked) &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(lastChecked) &&
         Number.isFinite(Date.parse(lastChecked))
       ))
     ) {
