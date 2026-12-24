@@ -19,6 +19,21 @@ const source = {
   is_active: false,
 };
 
+Deno.test("rejects non-string or empty service credentials before fetching", async () => {
+  for (const serviceRoleKey of [null, 7, false, {}, ""]) {
+    let called = false;
+    await assertRejects(
+      () => lookupNJPSourceRegistry({ ...config, serviceRoleKey } as unknown as typeof config, async () => {
+        called = true;
+        return Response.json([source]);
+      }),
+      Error,
+      "credentials are unavailable",
+    );
+    assertEquals(called, false);
+  }
+});
+
 Deno.test("looks up the exact NJP registry row and preserves inactive state", async () => {
   let requestUrl = "";
   let requestInit: RequestInit | undefined;
