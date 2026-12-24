@@ -251,13 +251,19 @@ export async function processNJPDiscoveryWorkQueue(
     } catch (error) {
       result.failed++;
       if (!item) continue;
-      const failure = await callRpc(config, "fail_njp_discovery_work_item", {
-        p_work_item_id: item.id,
-        p_lease_token: item.lease_token,
-        p_error: (error instanceof Error ? error.message : "NJP worker failed.").slice(0, 1000),
-        p_retry_delay_seconds: retryDelaySeconds,
-      }, fetcher);
-      if (failure === null) result.staleTransitions++;
+      // A failed failure-transition RPC must not abort the rest of the claimed
+      // batch. The lease will expire naturally and can be reclaimed safely.
+      try {
+        const failure = await callRpc(config, "fail_njp_discovery_work_item", {
+          p_work_item_id: item.id,
+          p_lease_token: item.lease_token,
+          p_error: (error instanceof Error ? error.message : "NJP worker failed.").slice(0, 1000),
+          p_retry_delay_seconds: retryDelaySeconds,
+        }, fetcher);
+        if (failure === null) result.staleTransitions++;
+      } catch {
+        // Keep processing other claimed items; do not pretend the transition succeeded.
+      }
     }
   }
   return result;

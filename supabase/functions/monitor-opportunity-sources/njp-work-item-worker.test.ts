@@ -324,3 +324,59 @@ Deno.test("worker rejects a claim response larger than the requested batch", asy
   );
   assertEquals(transitionCalls, 1);
 });
+
+
+Deno.test("worker continues the batch when a failure transition RPC is unavailable", async () => {
+  const second = {
+    ...row,
+    id: "416936c1-91ab-44d6-8b3a-167d9127d260",
+    lease_token: "516936c1-91ab-44d6-8b3a-167d9127d260",
+  };
+  const transitions: string[] = [];
+  const fetcher: NjpWorkItemFetchLike = async (url) => {
+    const endpoint = new URL(String(url));
+    const name = endpoint.pathname.split("/").pop() ?? "";
+    transitions.push(name);
+    if (name === "claim_njp_discovery_work_items") {
+      return new Response(JSON.stringify([row, second]), {
+        headers: { "content-type": "application/json" },
+      });
+    }
+    if (name === "fail_njp_discovery_work_item") {
+      return new Response("unavailable", { status: 503 });
+    }
+    return new Response("true", {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  let pdfCalls = 0;
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher,
+    fetchPdf: async (url) => {
+      pdfCalls++;
+      return {
+        url,
+        contentType: "application/pdf",
+        bytes: new TextEncoder().encode("%PDF-1.7"),
+        size: 8,
+        sha256: pdfCalls === 1 ? "b".repeat(64) : "a".repeat(64),
+      };
+    },
+    ingest: async () => ({
+      ingestion: {
+        candidateStatus: "verification_pending",
+        gateReasons: [],
+        persistence: { inserted: true, candidateId: "316936c1-91ab-44d6-8b3a-167d9127d260" },
+      },
+      evidenceReview: null,
+      reviewedDocumentSha256: "a".repeat(64),
+      extractionSucceeded: true,
+    } as never),
+  });
+  assertEquals(result, { claimed: 2, completed: 1, failed: 1, staleTransitions: 0 });
+  assertEquals(transitions, [
+    "claim_njp_discovery_work_items",
+    "fail_njp_discovery_work_item",
+    "complete_njp_discovery_work_item",
+  ]);
+});
