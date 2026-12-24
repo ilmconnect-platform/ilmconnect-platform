@@ -96,9 +96,7 @@ export async function readBoundedBody(
   const reader = response.body.getReader();
   let total = 0;
   let pending = false;
-  let rejectAbort: ((reason: Error) => void) | undefined;
   const abortPromise = new Promise<never>((_resolve, reject) => {
-    rejectAbort = reject;
     if (signal?.aborted) reject(new DOMException("Source response body timed out.", "TimeoutError"));
     else signal?.addEventListener("abort", () => reject(new DOMException("Source response body timed out.", "TimeoutError")), { once: true });
   });
