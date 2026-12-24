@@ -104,6 +104,28 @@ Deno.test("review request body cancels a stalled stream after the timeout", asyn
   }
 });
 
+Deno.test("review request timeout does not wait for a hostile stream cancellation", async () => {
+  const hostile = new ReadableStream<Uint8Array>({
+    pull() { return new Promise<void>(() => {}); },
+    cancel() { return new Promise<void>(() => {}); },
+  });
+  const init: RequestInit = { method: "POST", body: hostile };
+  Object.defineProperty(init, "duplex", { value: "half" });
+  const request = new Request("https://example.test/review", init);
+  const result = await Promise.race([
+    readBoundedJsonBody(request, 8192, 10).then(
+      () => "resolved",
+      (error) => error instanceof DOMException && error.name === "TimeoutError"
+        ? "timed_out"
+        : "wrong_error",
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 100)),
+  ]);
+  if (result !== "timed_out") {
+    throw new Error("A hostile request stream must not block timeout handling.");
+  }
+});
+
 Deno.test("review request body rejects malformed JSON and invalid UTF-8", async () => {
   const malformed = new Request("https://example.test/review", { method: "POST", body: "{" });
   await assertRejects(() => readBoundedJsonBody(malformed), SyntaxError);
