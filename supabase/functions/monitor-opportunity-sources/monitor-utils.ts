@@ -192,3 +192,68 @@ export async function readBoundedJson(
     throw new Error("JSON response body is invalid.");
   }
 }
+
+export type OpportunitySourceRegistryRow = {
+  id: string;
+  source_name: string;
+  source_type: "government_jobs" | "scholarships";
+  official_domain: string;
+  listing_url: string;
+  check_interval_minutes: number;
+  last_checked_at: string | null;
+};
+
+export function validateOpportunitySourceRows(value: unknown): OpportunitySourceRegistryRow[] {
+  if (!Array.isArray(value) || value.length > 500) {
+    throw new Error("Approved source registry must be an array of at most 500 rows.");
+  }
+  return value.map((row, index) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      throw new Error(`Approved source registry row ${index} is invalid.`);
+    }
+    const item = row as Record<string, unknown>;
+    const id = item.id;
+    const sourceName = item.source_name;
+    const sourceType = item.source_type;
+    const domain = item.official_domain;
+    const listingUrl = item.listing_url;
+    const interval = item.check_interval_minutes;
+    const lastChecked = item.last_checked_at;
+    if (
+      typeof id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+      typeof sourceName !== "string" ||
+      !sourceName.trim() ||
+      sourceName.length > 200 ||
+      (sourceType !== "government_jobs" && sourceType !== "scholarships") ||
+      typeof domain !== "string" ||
+      domain.length > 253 ||
+      domain !== domain.toLowerCase() ||
+      !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain) ||
+      typeof listingUrl !== "string" ||
+      !Number.isSafeInteger(interval) ||
+      (interval as number) < 1 ||
+      (interval as number) > 525_600 ||
+      !(lastChecked === null || (
+        typeof lastChecked === "string" &&
+        Number.isFinite(Date.parse(lastChecked))
+      ))
+    ) {
+      throw new Error(`Approved source registry row ${index} has invalid or incomplete fields.`);
+    }
+    try {
+      validateSourceUrl({ listing_url: listingUrl, official_domain: domain });
+    } catch {
+      throw new Error(`Approved source registry row ${index} has an unsafe listing URL.`);
+    }
+    return {
+      id,
+      source_name: sourceName.trim(),
+      source_type: sourceType,
+      official_domain: domain,
+      listing_url: listingUrl,
+      check_interval_minutes: interval as number,
+      last_checked_at: lastChecked as string | null,
+    };
+  });
+}
