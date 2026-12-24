@@ -125,6 +125,9 @@ export async function fetchAndHashOfficialNJPPdf(
       reader.releaseLock();
     }
 
+    if (declaredLength !== null && Number(declaredLength) !== total) {
+      throw new Error("NJP PDF response length does not match its declared Content-Length.");
+    }
     if (total < 5) throw new Error("NJP PDF response is empty or truncated.");
     const bytes = new Uint8Array(total);
     let offset = 0;
