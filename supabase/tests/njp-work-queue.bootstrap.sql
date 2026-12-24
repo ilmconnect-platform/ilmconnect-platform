@@ -15,7 +15,12 @@ end
 $$;
 
 create table public.opportunity_sources (
-  id uuid primary key
+  id uuid primary key,
+  source_name text default 'National Jobs Portal',
+  official_domain text default 'www.njp.gov.pk',
+  listing_url text default 'https://www.njp.gov.pk/jobs/live',
+  original_document_required boolean default true,
+  is_active boolean default true
 );
 
 create table public.opportunity_candidates (
