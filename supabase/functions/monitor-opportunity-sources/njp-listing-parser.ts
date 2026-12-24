@@ -90,7 +90,7 @@ export function parseNjpListingLinks(
     if (NON_DETAIL_PATHS.has(path.toLowerCase())) continue;
     // Only accept the known detail-route shape; broad /jobs/* matching can
     // accidentally enqueue search, category, or navigation pages as vacancies.
-    if (!/^\/jobs\/detail\/[^/]+$/i.test(path)) continue;
+    if (!/^\/(?:index\.php\/)?jobs\/(?:detail\/)?\d+$/i.test(path)) continue;
 
     const title = visibleText(match[6] ?? "");
     if (title.length < 3 || title.length > 240) continue;
