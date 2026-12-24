@@ -660,7 +660,7 @@ begin
     when insufficient_privilege then null;
   end;
 end
-$;
+$$;
 
 update public.opportunity_candidates
    set status = 'rejected',
