@@ -60,7 +60,7 @@ function isoDate(value: unknown): string | null {
   // timezone. Preserve the issuer's written calendar date rather than shifting
   // it through UTC, and reject locale-dependent strings such as 01/02/2027.
   const dateTimeMatch = input.match(
-    /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/i,
+    /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/i,
   );
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input)
     ? input
