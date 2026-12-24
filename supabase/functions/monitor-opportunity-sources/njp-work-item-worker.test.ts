@@ -109,7 +109,7 @@ Deno.test("worker refuses malformed lease rows and never calls an unguarded tran
   const result = await processNJPDiscoveryWorkQueue(config, {
     fetcher: rpcFetcher([{ ...row, lease_token: "not-a-uuid" }], transitions),
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 0, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions.length, 0);
 });
 
@@ -253,7 +253,7 @@ Deno.test("worker completes a duplicate candidate without attaching a cross-sour
   assertEquals(completionArgs[0].p_candidate_id, null);
 });
 
-Deno.test("worker accepts a terminal failure outcome without miscounting it as stale", async () => {
+Deno.test("worker counts a confirmed terminal failure separately from a retry", async () => {
   const transitions: string[] = [];
   const fetcher: NjpWorkItemFetchLike = async (url) => {
     const endpoint = new URL(String(url));
@@ -279,7 +279,7 @@ Deno.test("worker accepts a terminal failure outcome without miscounting it as s
     }),
     ingest: async () => { throw new Error("changed PDF must fail before ingestion"); },
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 0, terminalFailures: 1, staleTransitions: 0 });
   assertEquals(transitions, [
     "claim_njp_discovery_work_items",
     "fail_njp_discovery_work_item",
