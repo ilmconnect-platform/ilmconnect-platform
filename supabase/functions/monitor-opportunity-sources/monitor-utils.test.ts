@@ -380,3 +380,61 @@ Deno.test("readBoundedJson times out when a response stream ignores abort", asyn
   }
   if (!rejected) throw new Error("Expected stalled JSON response body read to time out.");
 });
+
+
+Deno.test("bounded source readers reject promptly when stream cancellation stalls", async () => {
+  const stalledCancelBody = () => new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(8)); },
+    cancel() { return new Promise(() => {}); },
+  });
+
+  let bodyRejected = false;
+  try {
+    await readBoundedBody(new Response(stalledCancelBody()), 4);
+  } catch (error) {
+    bodyRejected = error instanceof Error &&
+      error.message.includes("exceeded the configured size limit");
+  }
+  if (!bodyRejected) {
+    throw new Error("Expected oversized source body to reject without awaiting stalled cancellation.");
+  }
+
+  let jsonRejected = false;
+  try {
+    await readBoundedJson(new Response(stalledCancelBody()), 4);
+  } catch (error) {
+    jsonRejected = error instanceof Error &&
+      error.message.includes("exceeded the configured size limit");
+  }
+  if (!jsonRejected) {
+    throw new Error("Expected oversized JSON body to reject without awaiting stalled cancellation.");
+  }
+});
+
+Deno.test("bounded source readers reject declared oversized bodies without waiting for cancellation", async () => {
+  const stalledCancelBody = () => new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(1)); },
+    cancel() { return new Promise(() => {}); },
+  });
+  let bodyRejected = false;
+  try {
+    await readBoundedBody(
+      new Response(stalledCancelBody(), { headers: { "content-length": "10" } }),
+      4,
+    );
+  } catch {
+    bodyRejected = true;
+  }
+  if (!bodyRejected) throw new Error("Expected declared oversized source body to reject promptly.");
+
+  let jsonRejected = false;
+  try {
+    await readBoundedJson(
+      new Response(stalledCancelBody(), { headers: { "content-length": "10" } }),
+      4,
+    );
+  } catch {
+    jsonRejected = true;
+  }
+  if (!jsonRejected) throw new Error("Expected declared oversized JSON body to reject promptly.");
+});
