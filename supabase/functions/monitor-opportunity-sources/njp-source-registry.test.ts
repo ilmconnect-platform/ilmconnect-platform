@@ -263,3 +263,19 @@ Deno.test("returns a registry mismatch for non-object row values", async () => {
     assertEquals(result.status, "registry_mismatch");
   }
 });
+
+
+Deno.test("hard-times out when a registry fetcher ignores AbortSignal", async () => {
+  let abortObserved = false;
+  await assertRejects(
+    () => lookupNJPSourceRegistry({ ...config, timeoutMs: 10 }, (_input, init) => {
+      init?.signal?.addEventListener("abort", () => {
+        abortObserved = true;
+      }, { once: true });
+      return new Promise<Response>(() => {});
+    }),
+    Error,
+    "timed out",
+  );
+  assertEquals(abortObserved, true);
+});
