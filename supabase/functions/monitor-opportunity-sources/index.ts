@@ -241,6 +241,12 @@ Deno.serve(async (req: Request) => {
             enabled: true,
             status: njpResult.status,
             ...summarizeNJPIntakeOutcomes([]),
+            durable_worker: {
+              enabled: NJP_DURABLE_WORKER_ENABLED,
+              status: NJP_DURABLE_WORKER_ENABLED ? "blocked_source_not_ready" : "disabled",
+              claimed: 0, completed: 0, failed: 0, retried: 0,
+              terminal_failures: 0, stale_transitions: 0,
+            },
           };
         }
       } catch (error) {
@@ -250,6 +256,12 @@ Deno.serve(async (req: Request) => {
           status: "failed",
           error: (error instanceof Error ? error.message : "Unknown NJP intake error.").slice(0, 500),
           ...summarizeNJPIntakeOutcomes([]),
+          durable_worker: {
+            enabled: NJP_DURABLE_WORKER_ENABLED,
+            status: "not_run_after_intake_error",
+            claimed: 0, completed: 0, failed: 0, retried: 0,
+            terminal_failures: 0, stale_transitions: 0,
+          },
         };
       }
     }
