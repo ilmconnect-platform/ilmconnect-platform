@@ -11,12 +11,9 @@ export type OfficialPdfFetchResult = {
   sha256: string;
 };
 
-async function cancelBody(response: Response): Promise<void> {
-  try {
-    await response.body?.cancel();
-  } catch {
-    // Keep the original failure reason.
-  }
+function cancelBody(response: Response): void {
+  // Rejection cleanup must not wait on a non-cooperative response stream.
+  void response.body?.cancel().catch(() => {});
 }
 
 /**
@@ -61,25 +58,25 @@ export async function fetchAndHashOfficialNJPPdf(
 
   try {
     if (response.status >= 300 && response.status < 400) {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP PDF redirects are not accepted.");
     }
     if (!response.ok) {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP PDF returned a non-success HTTP status.");
     }
 
     const contentType = (response.headers.get("content-type") ?? "")
       .split(";", 1)[0].trim().toLowerCase();
     if (contentType !== "application/pdf") {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP original document is not served as application/pdf.");
     }
 
     const declaredLength = response.headers.get("content-length");
     if (declaredLength !== null &&
       (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP PDF has an invalid or oversized Content-Length.");
     }
     if (!response.body) {
@@ -90,39 +87,48 @@ export async function fetchAndHashOfficialNJPPdf(
     const chunks: Uint8Array[] = [];
     let total = 0;
     let cancelled = false;
+    let timedOut = false;
+    let readPending = false;
+    let abortHandler: (() => void) | undefined;
+    const abortRead = new Promise<never>((_resolve, reject) => {
+      abortHandler = () => {
+        timedOut = true;
+        reject(new Error("NJP original PDF request timed out."));
+      };
+      if (controller.signal.aborted) abortHandler();
+      else controller.signal.addEventListener("abort", abortHandler, { once: true });
+    });
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        readPending = true;
+        const result = await Promise.race([reader.read(), abortRead]);
+        readPending = false;
+        const { done, value } = result;
         if (done) break;
         total += value.byteLength;
         if (total > maxBytes) {
           cancelled = true;
-          try {
-            await reader.cancel();
-          } catch {
-            // Preserve the size-limit error.
-          }
+          void reader.cancel().catch(() => {});
           throw new Error("NJP PDF exceeded the configured size limit.");
         }
         chunks.push(value);
       }
     } catch (error) {
       if (!cancelled) {
-        try {
-          await reader.cancel(error);
-        } catch {
-          // The stream may already be closed or errored.
-        }
+        cancelled = true;
+        void reader.cancel(error).catch(() => {});
+      }
+      if (timedOut || controller.signal.aborted) {
+        throw new Error("NJP original PDF request timed out.");
       }
       if (error instanceof Error && error.message.includes("configured size limit")) {
         throw error;
       }
-      if (controller.signal.aborted) {
-        throw new Error("NJP original PDF request timed out.");
-      }
       throw new Error("NJP PDF response could not be read.");
     } finally {
-      reader.releaseLock();
+      if (abortHandler) controller.signal.removeEventListener("abort", abortHandler);
+      // A non-cooperative read may still be pending after the timeout race.
+      if (!readPending) reader.releaseLock();
     }
 
     if (declaredLength !== null && Number(declaredLength) !== total) {
