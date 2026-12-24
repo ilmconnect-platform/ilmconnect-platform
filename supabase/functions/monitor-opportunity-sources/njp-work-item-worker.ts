@@ -69,6 +69,62 @@ function validateLeasedWorkItem(value: unknown): LeasedWorkItem {
   return row as LeasedWorkItem;
 }
 
+const MAX_RPC_RESPONSE_BYTES = 256 * 1024;
+
+async function readBoundedRpcJson(response: Response, signal: AbortSignal): Promise<unknown> {
+  const contentType = (response.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(contentType)) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error("NJP queue worker RPC returned an unexpected content type.");
+  }
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null &&
+    (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > MAX_RPC_RESPONSE_BYTES)) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error("NJP queue worker RPC response is oversized.");
+  }
+  if (!response.body) throw new Error("NJP queue worker RPC response body is empty.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  let body = "";
+  let readPending = false;
+  let rejectAbort!: (reason: Error) => void;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    rejectAbort = reject;
+    if (signal.aborted) reject(new Error("NJP queue worker RPC timed out."));
+    else signal.addEventListener("abort", () => rejectAbort(new Error("NJP queue worker RPC timed out.")), { once: true });
+  });
+  try {
+    while (true) {
+      readPending = true;
+      const result = await Promise.race([reader.read(), abortPromise]);
+      readPending = false;
+      if (result.done) break;
+      total += result.value.byteLength;
+      if (total > MAX_RPC_RESPONSE_BYTES) {
+        void reader.cancel().catch(() => {});
+        throw new Error("NJP queue worker RPC response is oversized.");
+      }
+      body += decoder.decode(result.value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch (error) {
+    void reader.cancel(error).catch(() => {});
+    if (error instanceof Error && (
+      error.message.includes("oversized") || error.message.includes("timed out")
+    )) throw error;
+    throw new Error("NJP queue worker RPC response could not be read safely.");
+  } finally {
+    if (!readPending) reader.releaseLock();
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("NJP queue worker RPC returned invalid JSON.");
+  }
+}
+
 async function callRpc(
   config: NjpQueueWorkerConfig,
   rpcName: string,
@@ -105,13 +161,7 @@ async function callRpc(
       void response.body?.cancel().catch(() => {});
       throw new Error(`NJP queue worker RPC failed (HTTP ${response.status}).`);
     }
-    const text = await response.text();
-    if (new TextEncoder().encode(text).byteLength > 256 * 1024) {
-      throw new Error("NJP queue worker RPC response is oversized.");
-    }
-    try { return JSON.parse(text); } catch {
-      throw new Error("NJP queue worker RPC returned invalid JSON.");
-    }
+    return await readBoundedRpcJson(response, controller.signal);
   } catch (error) {
     if (controller.signal.aborted) throw new Error("NJP queue worker RPC timed out.");
     if (error instanceof Error && error.message.startsWith("NJP queue worker")) throw error;
