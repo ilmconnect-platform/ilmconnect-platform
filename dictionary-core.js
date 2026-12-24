@@ -25,7 +25,7 @@ export const DICTIONARY_ENTRIES = Object.freeze({
 });
 
 export function normalizeDictionaryWord(value) {
-  return String(value ?? "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  return String(value ?? "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 }
 
 export function lookupDictionaryWord(word, subject = "all") {
