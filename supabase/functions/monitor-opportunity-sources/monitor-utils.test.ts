@@ -438,3 +438,24 @@ Deno.test("bounded source readers reject declared oversized bodies without waiti
   }
   if (!jsonRejected) throw new Error("Expected declared oversized JSON body to reject promptly.");
 });
+
+
+Deno.test("validateOpportunitySourceRows rejects duplicate source IDs", async () => {
+  const { validateOpportunitySourceRows } = await import("./monitor-utils.ts");
+  const row = {
+    id: "123e4567-e89b-42d3-a456-426614174000",
+    source_name: "Official jobs",
+    source_type: "government_jobs",
+    official_domain: "example.gov.pk",
+    listing_url: "https://example.gov.pk/jobs",
+    check_interval_minutes: 60,
+    last_checked_at: null,
+  };
+  let rejected = false;
+  try {
+    validateOpportunitySourceRows([row, { ...row, source_name: "Duplicate source row" }]);
+  } catch (error) {
+    rejected = error instanceof Error && error.message.includes("duplicates an existing source ID");
+  }
+  if (!rejected) throw new Error("Expected duplicate official source IDs to be rejected.");
+});
