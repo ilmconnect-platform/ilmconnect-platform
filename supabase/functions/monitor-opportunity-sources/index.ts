@@ -29,7 +29,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-import { constantTimeEqual, isSourceDue, readBoundedBody, readBoundedJson, validateSourceUrl, validateSupabaseProjectUrl } from "./monitor-utils.ts";
+import { constantTimeEqual, isSourceDue, readBoundedBody, readBoundedJson, validateOpportunitySourceRows, validateSourceUrl, validateSupabaseProjectUrl } from "./monitor-utils.ts";
 
 async function db(path: string, init: RequestInit = {}): Promise<Response> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
@@ -97,8 +97,7 @@ Deno.serve(async (req: Request) => {
     );
     if (!sourcesResponse.ok) throw new Error("Could not load the approved source registry.");
     const allSourcesValue = await readBoundedJson(sourcesResponse, MAX_RESPONSE_BYTES);
-    if (!Array.isArray(allSourcesValue)) throw new Error("Approved source registry returned an unexpected response.");
-    const allSources = allSourcesValue as OpportunitySource[];
+    const allSources = validateOpportunitySourceRows(allSourcesValue);
     const now = Date.now();
     const dueSources = allSources
       .filter((source) => isSourceDue(source.last_checked_at, source.check_interval_minutes, now))
