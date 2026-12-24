@@ -84,6 +84,11 @@ Deno.test("rejects lookalike hosts and invalid URL options before fetching", asy
     Error,
     "timeout",
   );
+  await assertRejects(
+    () => fetchOfficialNJPHtml(pageUrl, async () => htmlResponse(), { timeoutMs: 15_001 }),
+    Error,
+    "between 1 and 15000 milliseconds",
+  );
 });
 
 Deno.test("aborts and reports a timed-out request", async () => {
