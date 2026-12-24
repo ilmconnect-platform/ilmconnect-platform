@@ -212,7 +212,7 @@ Deno.test("readBoundedBody rejects invalid limits and unsafe Content-Length valu
     if (!rejected) throw new Error(`Expected invalid body limit to be rejected: ${maxBytes}`);
   }
 
-  for (const contentLength of ["-1", "1.5", "9007199254740992", " 4"]) {
+  for (const contentLength of ["-1", "1.5", "9007199254740992", "4x"]) {
     let rejected = false;
     try {
       await readBoundedBody(
