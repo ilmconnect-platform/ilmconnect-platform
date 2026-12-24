@@ -117,6 +117,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_create_njp_discovery_work_ledger.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224090000_add_njp_work_item_transitions.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224110000_guard_njp_candidate_source_on_completion.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223063824_add_private_opportunity_review_events.sql
 
       - name: Verify retry, lease expiry, source matching, and role isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.integration.sql
