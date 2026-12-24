@@ -92,16 +92,20 @@ export async function readBoundedBody(
 
   const reader = response.body.getReader();
   let total = 0;
-  let pending = false;
+  let pendingRead: Promise<ReadableStreamReadResult<Uint8Array>> | undefined;
+  let onAbort: (() => void) | undefined;
   const abortPromise = new Promise<never>((_resolve, reject) => {
-    if (signal?.aborted) reject(new DOMException("Source response body timed out.", "TimeoutError"));
-    else signal?.addEventListener("abort", () => reject(new DOMException("Source response body timed out.", "TimeoutError")), { once: true });
+    onAbort = () => reject(new DOMException("Source response body timed out.", "TimeoutError"));
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
   });
   try {
     while (true) {
-      pending = true;
-      const result = signal ? await Promise.race([reader.read(), abortPromise]) : await reader.read();
-      pending = false;
+      pendingRead = reader.read();
+      const result = signal
+        ? await Promise.race([pendingRead, abortPromise])
+        : await pendingRead;
+      pendingRead = undefined;
       if (result.done) return total;
       total += result.value.byteLength;
       if (total > maxBytes) {
@@ -113,8 +117,13 @@ export async function readBoundedBody(
     void reader.cancel(error).catch(() => {});
     throw error;
   } finally {
-    if (!pending) {
-      try { reader.releaseLock(); } catch { /* A pending read may still own the lock. */ }
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+    if (pendingRead) {
+      void pendingRead.finally(() => {
+        try { reader.releaseLock(); } catch { /* The stream may already be unlocked. */ }
+      }).catch(() => {});
+    } else {
+      try { reader.releaseLock(); } catch { /* The stream may already be unlocked. */ }
     }
   }
 }
