@@ -175,3 +175,38 @@ Deno.test("worker counts a reclaimed lease completion as stale without retrying 
   assertEquals(result, { claimed: 1, completed: 0, failed: 0, staleTransitions: 1 });
   assertEquals(transitions, ["complete_njp_discovery_work_item"]);
 });
+
+
+Deno.test("worker counts a stale failure transition when the lease was reclaimed", async () => {
+  const transitions: string[] = [];
+  const fetcher: NjpWorkItemFetchLike = async (url) => {
+    const endpoint = new URL(String(url));
+    const name = endpoint.pathname.split("/").pop() ?? "";
+    transitions.push(name);
+    if (name === "claim_njp_discovery_work_items") {
+      return new Response(JSON.stringify([row]), {
+        headers: { "content-type": "application/json" },
+      });
+    }
+    // The lease token no longer owns this item, so the database returns null.
+    return new Response("null", {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher,
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "b".repeat(64),
+    }),
+    ingest: async () => { throw new Error("ingestion must not run for changed PDF"); },
+  });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 1 });
+  assertEquals(transitions, [
+    "claim_njp_discovery_work_items",
+    "fail_njp_discovery_work_item",
+  ]);
+});
