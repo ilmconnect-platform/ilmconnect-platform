@@ -143,6 +143,19 @@ Deno.test("aborts and reports a timed-out PDF request", async () => {
 });
 
 
+Deno.test("times out when the PDF fetcher ignores its abort signal", async () => {
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(
+      pdfUrl,
+      () => new Promise<Response>(() => {}),
+      { timeoutMs: 10 },
+    ),
+    Error,
+    "timed out",
+  );
+});
+
+
 Deno.test("reports a timeout while streaming the original PDF body", async () => {
   await assertRejects(
     () => fetchAndHashOfficialNJPPdf(pdfUrl, async (_url, init) => {
