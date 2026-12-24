@@ -953,9 +953,9 @@ Students can:
 ## 18. Subject-aware reviewed dictionary core
 
 - Extracted the local dictionary into `dictionary-core.js` so lookup behavior can be tested independently from the browser UI.
-- Added reviewed starter explanations for Biology, Chemistry, Physics and general English terms in Urdu and Sindhi.
+- Expanded the curated starter set to 20 English terms across Biology, Chemistry, Physics and general English, with Urdu and Sindhi meanings plus learner-friendly explanations. Added terms include osmosis, diffusion, respiration, ecosystem, velocity, acceleration, mass, proton, compound and evaporation.
 - Added subject-aware disambiguation for terms such as `cell` and `nucleus`; when the subject is not selected, the UI asks for context rather than guessing.
 - Added clear mismatch and unknown-term states. The dictionary does not fall back to generic machine translation.
 - The UI now shows Urdu and Sindhi meanings plus short explanations, and identifies the selected subject.
-- Added `dictionary-core.test.js` covering normalization, blank input, science definitions, ambiguous terms, subject mismatch and unknown terms. GitHub Actions runs this test on relevant changes.
+- Expanded `dictionary-core.test.js` to 12 regression tests covering normalization, blank input, science definitions, ambiguous terms, subject mismatch, unknown terms and the additional Biology/Physics/Chemistry vocabulary. GitHub Actions runs this test on relevant changes.
 - These are curated local starter records, not a connected AI dictionary and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
