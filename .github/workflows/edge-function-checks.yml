@@ -10,6 +10,8 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "script.js"
+      - "dictionary-core.js"
+      - "dictionary-core.test.js"
       - "founder-opportunity-review.js"
       - "founder-opportunity-review.html"
   push:
@@ -37,6 +39,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Test multilingual dictionary subject and ambiguity rules
+        run: node --test dictionary-core.test.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
