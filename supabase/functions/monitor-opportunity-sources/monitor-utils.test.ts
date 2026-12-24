@@ -278,7 +278,7 @@ Deno.test("readBoundedJson rejects declared and streamed oversized bodies", asyn
 });
 
 Deno.test("readBoundedJson rejects unsafe Content-Length integers", async () => {
-  for (const contentLength of ["-1", "1.5", "9007199254740992", " 4"]) {
+  for (const contentLength of ["-1", "1.5", "9007199254740992", "4x"]) {
     let rejected = false;
     try {
       await readBoundedJson(
