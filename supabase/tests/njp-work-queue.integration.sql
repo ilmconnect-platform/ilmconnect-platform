@@ -24,39 +24,6 @@ declare
   v_claimed_count integer;
   v_status text;
 begin
-  -- Idempotency key uniqueness must reject a duplicate enqueue at the database layer.
-  insert into public.njp_discovery_work_items (
-    source_id, canonical_listing_url, original_document_url,
-    discovery_document_sha256, idempotency_key, validated_evidence
-  ) values (
-    '11111111-1111-4111-8111-111111111111',
-    'https://www.njp.gov.pk/jobs/duplicate-test',
-    'https://www.njp.gov.pk/uploads/duplicate-test.pdf',
-    repeat('9', 64), repeat('9', 64), '{"title":"duplicate test"}'::jsonb
-  ) returning id into v_work_id;
-
-  begin
-    insert into public.njp_discovery_work_items (
-      source_id, canonical_listing_url, original_document_url,
-      discovery_document_sha256, idempotency_key, validated_evidence
-    ) values (
-      '11111111-1111-4111-8111-111111111111',
-      'https://www.njp.gov.pk/jobs/duplicate-test',
-      'https://www.njp.gov.pk/uploads/duplicate-test.pdf',
-      repeat('9', 64), repeat('9', 64), '{"title":"duplicate test"}'::jsonb
-    );
-    raise exception 'duplicate idempotency key unexpectedly inserted';
-  exception
-    when unique_violation then null;
-  end;
-
-  if (select count(*) from public.njp_discovery_work_items
-       where idempotency_key = repeat('9', 64)) <> 1 then
-    raise exception 'duplicate enqueue did not preserve exactly one work item';
-  end if;
-
-  delete from public.njp_discovery_work_items where id = v_work_id;
-
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
@@ -160,6 +127,38 @@ begin
   if v_status <> 'completed' then
     raise exception 'same-source completion did not persist completed status';
   end if;
+
+  -- Idempotency key uniqueness must reject a duplicate enqueue at the database layer.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/duplicate-test',
+    'https://www.njp.gov.pk/uploads/duplicate-test.pdf',
+    repeat('9', 64), repeat('9', 64), '{"title":"duplicate test"}'::jsonb
+  ) returning id into v_work_id;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/duplicate-test',
+      'https://www.njp.gov.pk/uploads/duplicate-test.pdf',
+      repeat('9', 64), repeat('9', 64), '{"title":"duplicate test"}'::jsonb
+    );
+    raise exception 'duplicate idempotency key unexpectedly inserted';
+  exception
+    when unique_violation then null;
+  end;
+
+  if (select count(*) from public.njp_discovery_work_items
+       where idempotency_key = repeat('9', 64)) <> 1 then
+    raise exception 'duplicate enqueue did not preserve exactly one work item';
+  end if;
+
 end
 $$;
 
