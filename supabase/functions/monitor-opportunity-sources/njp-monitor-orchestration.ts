@@ -20,6 +20,7 @@ import type {
   FetchLike,
 } from "./candidate-persistence.ts";
 import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
+import { NJP_FETCH_TIMEOUT_MS } from "./njp-fetch.ts";
 
 export type NjpPrivateIntakeOutcome =
   | { listingUrl: string; status: "verification_pending" | "quarantined" | "duplicate"; result: NjpDocumentIngestionResult }
@@ -54,7 +55,8 @@ export async function runRegistryGatedNJPDiscovery(
     pdfFetcher?: typeof fetch;
     lookup?: typeof lookupNJPSourceRegistry;
     discover?: typeof discoverNJPDetailEvidence;
-    fetchPdf?: (url: string, fetcher?: typeof fetch) => Promise<OfficialPdfFetchResult>;
+    fetchPdf?: (url: string, fetcher?: typeof fetch, options?: { timeoutMs?: number }) => Promise<OfficialPdfFetchResult>;
+    pdfTimeoutMs?: number;
     ingest?: typeof ingestNJPDocumentIntoPrivateQueue;
     storageConfig?: PrivateOpportunityDocumentConfig;
     storageFetcher?: FetchLike;
@@ -77,6 +79,10 @@ export async function runRegistryGatedNJPDiscovery(
     dependencies.discoveryFetcher,
   );
   const intake: NjpPrivateIntakeOutcome[] = [];
+  const pdfTimeoutMs = dependencies.pdfTimeoutMs ?? NJP_FETCH_TIMEOUT_MS;
+  if (!Number.isSafeInteger(pdfTimeoutMs) || pdfTimeoutMs < 1 || pdfTimeoutMs > NJP_FETCH_TIMEOUT_MS) {
+    throw new Error(`NJP orchestration PDF timeout must be between 1 and ${NJP_FETCH_TIMEOUT_MS} milliseconds.`);
+  }
 
   for (const outcome of discovery.outcomes) {
     if (!outcome.ok) {
@@ -89,10 +95,24 @@ export async function runRegistryGatedNJPDiscovery(
     }
 
     try {
-      const pdf = await (dependencies.fetchPdf ?? fetchAndHashOfficialNJPPdf)(
-        outcome.evidence.sourceDocumentUrl,
-        dependencies.pdfFetcher,
-      );
+      // Bound even injected PDF fetchers that ignore AbortSignal or never settle.
+      // The production fetcher also enforces this timeout while reading the body.
+      let pdfTimer: ReturnType<typeof setTimeout> | undefined;
+      let pdf: OfficialPdfFetchResult;
+      try {
+        pdf = await Promise.race([
+          (dependencies.fetchPdf ?? fetchAndHashOfficialNJPPdf)(
+            outcome.evidence.sourceDocumentUrl,
+            dependencies.pdfFetcher,
+            { timeoutMs: pdfTimeoutMs },
+          ),
+          new Promise<never>((_resolve, reject) => {
+            pdfTimer = setTimeout(() => reject(new Error("NJP original PDF intake fetch timed out.")), pdfTimeoutMs);
+          }),
+        ]);
+      } finally {
+        if (pdfTimer !== undefined) clearTimeout(pdfTimer);
+      }
       const result = await (dependencies.ingest ?? ingestNJPDocumentIntoPrivateQueue)(
         outcome.evidence,
         registry.source.id,
