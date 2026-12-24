@@ -340,6 +340,24 @@ begin
     when check_violation then null;
   end;
 
+  -- Non-leased work must not retain a lease expiry without its token.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      status, lease_expires_at
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/pending-with-lease-expiry',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('7', 64), '{"title":"stale lease expiry"}'::jsonb,
+      'pending', now() + interval '5 minutes'
+    );
+    raise exception 'pending state with a lease expiry unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Completion timestamps are forbidden until the work item is completed.
   begin
     insert into public.njp_discovery_work_items (
