@@ -969,3 +969,21 @@ Students can:
 - Added Node regression tests for valid reports, Unicode normalization, allowlists, invalid input, field limits, contact-detail rejection, and required context.
 - CI now runs the report validator tests alongside the subject-aware dictionary tests and watches both new files on pull requests and feature-branch pushes.
 - This is only a tested validation contract. There is no report form, authenticated submission endpoint, database table, persistence, or admin review queue yet; no report is submitted or stored by this code.
+
+
+## 21. Private dictionary correction report submission foundation (24 December 2026)
+- Added a dedicated authenticated submission Edge Function for learner dictionary correction reports.
+- The endpoint verifies the Supabase Auth bearer token server-side and accepts POST requests only from the IlmConnect GitHub Pages origin (or non-browser clients without an Origin header).
+- Request bodies are bounded by byte size and read timeout; input is strictly limited to term, subject, category, correction and details.
+- Server-side validation rejects email addresses, phone numbers, URLs, social handles and direct-contact requests from every free-text field.
+- The private database table stores the authenticated submitter UUID for abuse controls, but never stores email, phone number or public contact fields.
+- Row Level Security is enabled and direct table access is revoked from anon and authenticated roles; only the server-side service role can insert or read reports.
+- A database trigger serializes per-user submissions and limits each account to five reports per hour.
+- No report form is connected to the live app and no Edge Function deployment is performed as part of this source-only change. The report is saved only after a signed-in user explicitly submits it through the endpoint.
+- CI covers the report validation helper and type-checks the endpoint.
+
+### Remaining dictionary report work
+- Add the multilingual Urdu, Sindhi and English report form to the dictionary UI.
+- Build a founder-only review queue and immutable review history.
+- Add integration tests for authenticated submission, rate limiting, unauthorized access and direct Data API denial.
+- Apply the migration and deploy the Edge Function only after the PR review and CI pass.

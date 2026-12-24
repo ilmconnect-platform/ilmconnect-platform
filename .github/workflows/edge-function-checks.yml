@@ -54,6 +54,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Test private dictionary correction report validation
+        run: deno test supabase/functions/submit-dictionary-correction/report-utils.test.ts
+
       - name: Test opportunity source monitor helpers
         run: deno test supabase/functions/monitor-opportunity-sources/monitor-utils.test.ts supabase/functions/monitor-opportunity-sources/candidate-gate.test.ts supabase/functions/monitor-opportunity-sources/candidate-queue.test.ts supabase/functions/monitor-opportunity-sources/candidate-persistence.test.ts supabase/functions/monitor-opportunity-sources/candidate-ingestion.test.ts supabase/functions/monitor-opportunity-sources/njp-listing-parser.test.ts supabase/functions/monitor-opportunity-sources/kppsc-listing-parser.test.ts supabase/functions/monitor-opportunity-sources/njp-parser.test.ts supabase/functions/monitor-opportunity-sources/njp-fetch.test.ts supabase/functions/monitor-opportunity-sources/njp-discovery.test.ts supabase/functions/monitor-opportunity-sources/njp-pdf.test.ts supabase/functions/monitor-opportunity-sources/njp-pdf-text.test.ts supabase/functions/monitor-opportunity-sources/njp-eligibility.test.ts supabase/functions/monitor-opportunity-sources/njp-eligibility-review.test.ts supabase/functions/monitor-opportunity-sources/njp-ingestion.test.ts supabase/functions/monitor-opportunity-sources/njp-source-registry.test.ts supabase/functions/monitor-opportunity-sources/njp-monitor-orchestration.test.ts supabase/functions/monitor-opportunity-sources/njp-monitor-feature-gate.test.ts supabase/functions/monitor-opportunity-sources/njp-intake-metrics.test.ts supabase/functions/monitor-opportunity-sources/njp-candidate.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item-persistence.test.ts supabase/functions/monitor-opportunity-sources/njp-durable-enqueue.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item-worker.test.ts supabase/functions/monitor-opportunity-sources/private-document-storage.test.ts
 
@@ -63,6 +66,9 @@ jobs:
 
       - name: Test private opportunity review and document preview rules
         run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts supabase/functions/review-opportunity-candidates/document-preview-utils.test.ts supabase/functions/preview-opportunity-candidate-document/preview-utils.test.ts
+
+      - name: Type-check private dictionary correction submission endpoint
+        run: deno check supabase/functions/submit-dictionary-correction/index.ts
 
       - name: Type-check opportunity source monitor
         run: deno check supabase/functions/monitor-opportunity-sources/index.ts
