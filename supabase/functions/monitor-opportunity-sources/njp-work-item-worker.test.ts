@@ -1,0 +1,114 @@
+import { assertEquals } from "jsr:@std/assert";
+import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
+import type { NjpWorkItemFetchLike } from "./njp-work-item-persistence.ts";
+
+const config = {
+  supabaseUrl: "https://project.supabase.co",
+  serviceRoleKey: "server-only-secret",
+};
+const row = {
+  id: "116936c1-91ab-44d6-8b3a-167d9127d260",
+  source_id: "116936c1-91ab-44d6-8b3a-167d9127d26c",
+  canonical_listing_url: "https://www.njp.gov.pk/jobs/detail/123",
+  original_document_url: "https://www.njp.gov.pk/uploads/ad.pdf",
+  discovery_document_sha256: "a".repeat(64),
+  validated_evidence: {
+    opportunityType: "government_job",
+    title: "Example Officer",
+    issuer: "Example Department",
+    officialDomain: "www.njp.gov.pk",
+    canonicalUrl: "https://www.njp.gov.pk/jobs/detail/123",
+    sourceDocumentUrl: "https://www.njp.gov.pk/uploads/ad.pdf",
+    sourceDocumentSha256: "a".repeat(64),
+    sourceDocumentSize: 128,
+    applicationUrl: "https://www.njp.gov.pk/apply/123",
+    publishedOn: "2026-12-01",
+    deadline: "2027-01-15",
+    eligibility: { sourceDescription: "See original advertisement." },
+  },
+  status: "leased",
+  lease_token: "216936c1-91ab-44d6-8b3a-167d9127d260",
+};
+
+function rpcFetcher(
+  claimed: unknown,
+  transitions: Array<{ name: string; args: Record<string, unknown> }> = [],
+): NjpWorkItemFetchLike {
+  return async (url, init) => {
+    const endpoint = new URL(String(url));
+    const args = JSON.parse(String(init?.body));
+    if (endpoint.pathname.endsWith("/claim_njp_discovery_work_items")) {
+      assertEquals(args.p_batch_size, 5);
+      assertEquals(args.p_lease_seconds, 300);
+      return new Response(JSON.stringify(claimed), { headers: { "content-type": "application/json" } });
+    }
+    const name = endpoint.pathname.split("/").pop() ?? "";
+    transitions.push({ name, args });
+    return new Response(JSON.stringify(name === "complete_njp_discovery_work_item" ? true : "retryable_failure"), {
+      headers: { "content-type": "application/json" },
+    });
+  };
+}
+
+Deno.test("worker claims an empty bounded batch without touching candidate ingestion", async () => {
+  const result = await processNJPDiscoveryWorkQueue(config, { fetcher: rpcFetcher([]) });
+  assertEquals(result, { claimed: 0, completed: 0, failed: 0, staleTransitions: 0 });
+});
+
+Deno.test("worker verifies original PDF digest and completes using the exact lease token", async () => {
+  const transitions: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher: rpcFetcher([row], transitions),
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "a".repeat(64),
+    }),
+    ingest: async () => ({
+      ingestion: {
+        candidateStatus: "verification_pending",
+        gateReasons: [],
+        persistence: { inserted: true, candidateId: "316936c1-91ab-44d6-8b3a-167d9127d260" },
+      },
+      evidenceReview: null,
+      reviewedDocumentSha256: "a".repeat(64),
+      extractionSucceeded: true,
+    } as never),
+  });
+  assertEquals(result, { claimed: 1, completed: 1, failed: 0, staleTransitions: 0 });
+  assertEquals(transitions.length, 1);
+  assertEquals(transitions[0].name, "complete_njp_discovery_work_item");
+  assertEquals(transitions[0].args.p_work_item_id, row.id);
+  assertEquals(transitions[0].args.p_lease_token, row.lease_token);
+});
+
+Deno.test("worker rejects changed original PDF and requests a token-guarded retry", async () => {
+  const transitions: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher: rpcFetcher([row], transitions),
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "b".repeat(64),
+    }),
+    ingest: async () => { throw new Error("ingestion must not run for changed PDF"); },
+  });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(transitions.length, 1);
+  assertEquals(transitions[0].name, "fail_njp_discovery_work_item");
+  assertEquals(transitions[0].args.p_work_item_id, row.id);
+  assertEquals(transitions[0].args.p_lease_token, row.lease_token);
+});
+
+Deno.test("worker refuses malformed lease rows and never calls an unguarded transition", async () => {
+  const transitions: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher: rpcFetcher([{ ...row, lease_token: "not-a-uuid" }], transitions),
+  });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(transitions.length, 0);
+});
