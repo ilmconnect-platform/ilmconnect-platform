@@ -937,3 +937,14 @@ Students can:
 - The current browser dictionary has a small hard-coded English-to-Urdu/Sindhi list and uses a third-party translation fallback for missing terms.
 - That fallback is not an AI science dictionary and must not be treated as a verified scientific definition.
 - A secure AI-backed multilingual dictionary endpoint, reviewed terminology store and the acceptance tests above remain future implementation work.
+
+
+## 17. Dictionary frontend trust and fallback hardening
+
+- Updated the dictionary heading and input guidance to make the English, Urdu and Sindhi scope explicit.
+- Added a visible trust/status message and selected-subject label.
+- Removed the generic MyMemory translation fallback. A word-for-word automatic translation is not a reliable scientific definition, so unknown terms now say that no reviewed entry is available instead of showing a potentially misleading result.
+- Empty input no longer silently substitutes the word “Bad”.
+- Existing local entries remain a small starter list; they are not represented as a complete AI dictionary or as reviewed for every subject context.
+- Verified the updated branch files were fetched back from GitHub and confirmed the automatic translation endpoint is no longer called by the dictionary.
+- Remaining: build a secured server-side AI endpoint, reviewed terminology store, subject-aware definitions, report/correction workflow, and automated accuracy/UI tests. No AI provider key is placed in browser code.
