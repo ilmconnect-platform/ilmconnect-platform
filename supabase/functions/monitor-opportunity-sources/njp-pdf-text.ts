@@ -69,12 +69,15 @@ export async function extractNJPAdvertisementText(
       throw new Error("NJP PDF parser returned invalid page text.");
     }
     const text = value.replace(/\u0000/g, "").trim();
-    extractedChars += text.length;
+    if (text.length > 0) {
+      if (hasPreviousNonEmptyPage) extractedChars += 2;
+      extractedChars += text.length;
+      hasPreviousNonEmptyPage = true;
+    }
     if (extractedChars > maxChars) {
       throw new Error("NJP PDF extracted text exceeds the configured character limit.");
     }
     pages.push({ pageNumber: index + 1, text });
-    if (text.length > 0) hasPreviousNonEmptyPage = true;
   }
 
   const nonEmptyPages = pages.filter((page) => page.text.length > 0);
