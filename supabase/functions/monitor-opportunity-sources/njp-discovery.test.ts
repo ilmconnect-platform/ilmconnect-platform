@@ -177,3 +177,31 @@ Deno.test("isolates one failed detail request and continues checking later listi
     ), true);
   }
 });
+
+
+Deno.test("rejects invalid total discovery timeout values before network access", async () => {
+  for (const timeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1.5, 90_001]) {
+    let fetchCalled = false;
+    const rejected = await discoverNJPDetailEvidence(
+      listingUrl,
+      async () => {
+        fetchCalled = true;
+        throw new Error("fetcher must not be called");
+      },
+      { timeoutMs },
+    ).catch((error) => error instanceof Error &&
+      error.message.includes("discovery timeout"));
+    assertEquals(rejected, true);
+    assertEquals(fetchCalled, false);
+  }
+});
+
+Deno.test("applies a short total discovery budget to the initial network request", async () => {
+  const result = await discoverNJPDetailEvidence(
+    listingUrl,
+    () => new Promise<Response>(() => {}),
+    { timeoutMs: 1 },
+  ).catch((error) => error instanceof Error &&
+    error.message.includes("timed out"));
+  assertEquals(result, true);
+});
