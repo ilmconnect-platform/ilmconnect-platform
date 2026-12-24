@@ -176,11 +176,11 @@ Deno.test("readBoundedBody accepts an empty response body", async () => {
 });
 
 
-Deno.test("readBoundedBody still enforces streamed limit with malformed Content-Length", async () => {
+Deno.test("readBoundedBody rejects malformed Content-Length before reading", async () => {
   let cancelled = false;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      controller.enqueue(new Uint8Array(8));
+      controller.enqueue(new Uint8Array(1));
     },
     cancel() {
       cancelled = true;
@@ -194,13 +194,38 @@ Deno.test("readBoundedBody still enforces streamed limit with malformed Content-
     );
   } catch (error) {
     rejected = error instanceof Error &&
-      error.message.includes("exceeded the configured size limit");
+      error.message.includes("invalid or oversized Content-Length");
   }
-  if (!rejected) {
-    throw new Error("Malformed Content-Length must not bypass the streamed byte limit.");
+  if (!rejected) throw new Error("Malformed Content-Length must be rejected.");
+  if (!cancelled) throw new Error("Expected malformed-header body to be cancelled.");
+});
+
+Deno.test("readBoundedBody rejects invalid limits and unsafe Content-Length values", async () => {
+  for (const maxBytes of [-1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    let rejected = false;
+    try {
+      await readBoundedBody(new Response("x"), maxBytes);
+    } catch (error) {
+      rejected = error instanceof Error &&
+        error.message.includes("non-negative safe integer");
+    }
+    if (!rejected) throw new Error(`Expected invalid body limit to be rejected: ${maxBytes}`);
   }
-  if (!cancelled) {
-    throw new Error("Expected malformed-header oversized stream to be cancelled.");
+
+  for (const contentLength of ["-1", "1.5", "9007199254740992", " 4"]) {
+    let rejected = false;
+    try {
+      await readBoundedBody(
+        new Response("x", { headers: { "content-length": contentLength } }),
+        8,
+      );
+    } catch (error) {
+      rejected = error instanceof Error &&
+        error.message.includes("invalid or oversized Content-Length");
+    }
+    if (!rejected) {
+      throw new Error(`Expected unsafe Content-Length to be rejected: ${contentLength}`);
+    }
   }
 });
 
