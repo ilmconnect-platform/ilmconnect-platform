@@ -1,6 +1,12 @@
 
 export function validateSupabaseProjectUrl(raw: string): URL {
-  if (typeof raw !== "string" || !raw || raw !== raw.trim() || /[\\\\\\u0000-\\u0020\\u007f]/.test(raw)) {
+  if (
+    typeof raw !== "string" ||
+    !raw ||
+    raw !== raw.trim() ||
+    raw.includes("\\") ||
+    /[\u0000-\u0020\u007f]/.test(raw)
+  ) {
     throw new Error("Supabase project URL is invalid.");
   }
   let url: URL;
