@@ -15,6 +15,62 @@ export type FetchLike = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+const CANDIDATE_QUEUE_MAX_RESPONSE_BYTES = 32 * 1024;
+
+async function readCandidateInsertResponse(response: Response): Promise<unknown> {
+  const declared = response.headers.get("content-length");
+  if (declared !== null &&
+    (!/^\d+$/.test(declared) || Number(declared) > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES)) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // Preserve the size rejection.
+    }
+    throw new Error("Candidate queue response has an invalid or oversized Content-Length.");
+  }
+  if (!response.body) throw new Error("Candidate queue response body is empty.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  let body = "";
+  let cancelled = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES) {
+        cancelled = true;
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the size rejection.
+        }
+        throw new Error("Candidate queue response exceeded the configured size limit.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch (error) {
+    if (!cancelled) {
+      try {
+        await reader.cancel(error);
+      } catch {
+        // Preserve the original stream failure.
+      }
+    }
+    if (error instanceof Error && error.message.includes("configured size limit")) throw error;
+    throw new Error("Candidate queue response could not be read safely.");
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("Candidate queue returned invalid JSON.");
+  }
+}
+
 /**
  * Inserts into the private candidate queue using server-side credentials.
  * Duplicate dedupe_keys are ignored so a repeat discovery cannot overwrite
@@ -82,7 +138,17 @@ export async function persistCandidateQueueRow(
       throw new Error(`Candidate queue insert failed (HTTP ${response.status}).`);
     }
 
-    const insertedRows: unknown = await response.json();
+    const contentType = (response.headers.get("content-type") ?? "")
+      .split(";", 1)[0].trim().toLowerCase();
+    if (contentType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(contentType)) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Preserve content-type rejection.
+      }
+      throw new Error("Candidate queue did not return an accepted JSON content type.");
+    }
+    const insertedRows: unknown = await readCandidateInsertResponse(response);
     if (!Array.isArray(insertedRows)) {
       throw new Error("Candidate queue returned an unexpected insert response.");
     }
