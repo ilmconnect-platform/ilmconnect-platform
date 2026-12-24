@@ -61,8 +61,21 @@ export type SourceUrlInput = {
 };
 
 export function validateSourceUrl(source: SourceUrlInput): URL {
-  if (source.listing_url !== source.listing_url.trim() || source.listing_url.includes("\\") || /[\u0000-\u0020\u007f]/.test(source.listing_url)) {
+  if (
+    typeof source.listing_url !== "string" ||
+    !source.listing_url ||
+    source.listing_url !== source.listing_url.trim() ||
+    source.listing_url.includes("\\") ||
+    /[\u0000-\u0020\u007f]/.test(source.listing_url)
+  ) {
     throw new Error("Source URL must not contain raw whitespace.");
+  }
+  if (
+    typeof source.official_domain !== "string" ||
+    source.official_domain !== source.official_domain.toLowerCase() ||
+    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(source.official_domain)
+  ) {
+    throw new Error("Official source domain is invalid.");
   }
   const url = new URL(source.listing_url);
   if (
