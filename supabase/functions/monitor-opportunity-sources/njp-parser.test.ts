@@ -18,7 +18,7 @@ const validHtml = `
 </body></html>`;
 
 Deno.test("rejects oversized HTML before parsing JSON-LD or links", () => {
-  const html = " ".repeat(1_572_865);
+  const html = "x".repeat(1_572_865);
   const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
   assertEquals(result.ok, false);
   if (!result.ok) {
