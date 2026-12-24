@@ -8,6 +8,8 @@ Each item stores the exact registered source UUID, canonical listing URL, origin
 
 The helper `njp-work-item-persistence.ts` now builds this row through the validated identity builder and inserts it into `njp_discovery_work_items` using the unique `idempotency_key` conflict target with `resolution=ignore-duplicates`. It accepts only trusted HTTPS Supabase URLs, uses service-role credentials only in server-side headers, rejects redirects, bounds request time and response size, and distinguishes a new insert from a duplicate without overwriting the existing row. Its tests are included in the Edge Function CI command.
 
+All three RPCs use `SECURITY INVOKER`, not `SECURITY DEFINER`. Execution is granted only to `service_role`, and the ledger table grants the minimum required table privileges to that role; public, anon, and authenticated roles receive neither table access nor RPC execution.
+
 ## Claim and recovery
 
 `claim_njp_discovery_work_items` is service-role-only. It claims a bounded batch in one database transaction using `FOR UPDATE SKIP LOCKED`, assigns an unpredictable lease token, increments attempts, and sets a bounded lease expiry. Expired leases are reclaimable. Expired items at their retry limit become terminal failures. Batch size is limited to 25 and lease duration to 30–1800 seconds.
