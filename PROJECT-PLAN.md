@@ -948,3 +948,14 @@ Students can:
 - Existing local entries remain a small starter list; they are not represented as a complete AI dictionary or as reviewed for every subject context.
 - Verified the updated branch files were fetched back from GitHub and confirmed the automatic translation endpoint is no longer called by the dictionary.
 - Remaining: build a secured server-side AI endpoint, reviewed terminology store, subject-aware definitions, report/correction workflow, and automated accuracy/UI tests. No AI provider key is placed in browser code.
+
+
+## 18. Subject-aware reviewed dictionary core
+
+- Extracted the local dictionary into `dictionary-core.js` so lookup behavior can be tested independently from the browser UI.
+- Added reviewed starter explanations for Biology, Chemistry, Physics and general English terms in Urdu and Sindhi.
+- Added subject-aware disambiguation for terms such as `cell` and `nucleus`; when the subject is not selected, the UI asks for context rather than guessing.
+- Added clear mismatch and unknown-term states. The dictionary does not fall back to generic machine translation.
+- The UI now shows Urdu and Sindhi meanings plus short explanations, and identifies the selected subject.
+- Added `dictionary-core.test.js` covering normalization, blank input, science definitions, ambiguous terms, subject mismatch and unknown terms. GitHub Actions runs this test on relevant changes.
+- These are curated local starter records, not a connected AI dictionary and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
