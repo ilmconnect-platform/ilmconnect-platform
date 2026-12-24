@@ -41,3 +41,29 @@ Deno.test("rejects unsafe or malformed candidate links and does not invent candi
   assertEquals(results.length, 1);
   assertEquals(Object.keys(results[0]).sort(), ["canonicalUrl", "listingPageUrl", "title"]);
 });
+
+
+Deno.test("handles common NJP markup variations without broadening accepted link scope", () => {
+  const html = `
+    <A data-job-card="true" HREF="/jobs/detail/789?ref=home&amp;page=2">
+      <span>Senior</span> <strong>Engineer</strong>
+    </A>
+    <a class="legacy-card" href=/jobs/detail/790>Assistant Manager</a>
+    <a href="/jobs/detail/789?ref=home&amp;page=2#details">Duplicate with fragment</a>
+    <a href="/jobs/detail/791">x</a>
+    <a href="/jobs/detail/792"><script>Injected title</script></a>
+  `;
+
+  const results = parseNjpListingLinks(html, "https://www.njp.gov.pk/jobs/live");
+  assertEquals(results.length, 2);
+  assertEquals(results[0].title, "Senior Engineer");
+  assertEquals(
+    results[0].canonicalUrl,
+    "https://www.njp.gov.pk/jobs/detail/789?ref=home&page=2",
+  );
+  assertEquals(results[1].title, "Assistant Manager");
+  assertEquals(
+    results[1].canonicalUrl,
+    "https://www.njp.gov.pk/jobs/detail/790",
+  );
+});
