@@ -308,6 +308,7 @@ Deno.test("rejects locale-dependent and non-ISO structured posting dates", () =>
     "2026-12-01 12:00:00",
     "2026-12-01T25:00:00Z",
     "2026-12-01T12:00:00+15:00",
+    "2026-12-01T12:00:00+14:30",
   ];
   for (const datePosted of invalidDates) {
     const html = validHtml.replace(
