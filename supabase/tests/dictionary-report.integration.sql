@@ -22,7 +22,9 @@ begin
   if not has_table_privilege('service_role', 'public.dictionary_correction_reports', 'INSERT') or
      not has_table_privilege('service_role', 'public.dictionary_correction_reports', 'SELECT') or
      not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'status', 'UPDATE') or
-     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'reviewed_by', 'UPDATE') then
+     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'reviewed_by', 'UPDATE') or
+     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'reviewed_at', 'UPDATE') or
+     not has_column_privilege('service_role', 'public.dictionary_correction_reports', 'review_note', 'UPDATE') then
     raise exception 'server service role must have scoped report review access';
   end if;
   if not has_table_privilege('service_role', 'public.dictionary_correction_report_review_events', 'SELECT') or
