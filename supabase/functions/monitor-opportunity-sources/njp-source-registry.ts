@@ -112,7 +112,7 @@ export async function lookupNJPSourceRegistry(
   config: NjpSourceRegistryConfig,
   fetcher: FetchLike = fetch,
 ): Promise<NjpSourceLookupResult> {
-  if (!config.serviceRoleKey.trim()) {
+  if (typeof config.serviceRoleKey !== "string" || !config.serviceRoleKey.trim()) {
     throw new Error("Source registry service credentials are unavailable.");
   }
   let baseUrl: URL;
