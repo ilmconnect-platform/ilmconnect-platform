@@ -247,7 +247,7 @@ Before introducing a per-invocation candidate cap or a whole-orchestration deadl
 - Keep run-level audit separate from item-level progress. Every invocation must record its claimed/completed/retried counts and be able to finalize its run even when some work remains pending. Reserve a bounded portion of the runtime for this final audit write.
 - Add migration constraints, service-role-only grants/RLS, atomic-claim tests, expired-lease recovery tests, concurrent-claim tests, idempotent retry tests, and audit-finalization failure tests before wiring the worker into the monitor.
 
-This is an architecture gate, not an implemented queue or activation instruction. The current candidate table is the final private-review destination, not a durable pre-ingestion work ledger. Until the work ledger and atomic claim/recovery path exist and are tested, keep NJP inactive and do not impose a candidate-processing cap that can starve later discoveries.
+Historical architecture gate (written before the 24 December 2026 implementation): the candidate table alone was not a durable pre-ingestion work ledger. The durable ledger, atomic claim/recovery path, and disposable-CI tests are now present on the feature branch; see the checkpoint below. This does not authorize activation, deployment, scheduling, or publishing. Keep NJP inactive until the remaining review gates are satisfied.
 
 ## Durable NJP work-ledger checkpoint — 24 December 2026
 
