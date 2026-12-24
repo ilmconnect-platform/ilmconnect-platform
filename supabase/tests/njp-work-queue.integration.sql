@@ -654,21 +654,26 @@ update public.opportunity_candidates
        review_notes = 'Official evidence did not satisfy the required criteria.'
  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-do $$
+do $
 declare
   v_count integer;
-  v_action text;
-  v_result text;
 begin
-  select count(*), max(action), max(resulting_status)
-    into v_count, v_action, v_result
+  select count(*)
+    into v_count
     from public.opportunity_candidate_review_events
    where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  if v_count <> 2 or v_action <> 'reject' or v_result <> 'rejected' then
-    raise exception 'rejection did not append a second audit event';
+  if v_count <> 2 or not exists (
+    select 1
+      from public.opportunity_candidate_review_events
+     where candidate_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+       and action = 'reject'
+       and resulting_status = 'rejected'
+       and previous_status = 'verification_pending'
+  ) then
+    raise exception 'rejection did not append the expected second audit event';
   end if;
 end
-$$;
+$;
 
 reset role;
 
