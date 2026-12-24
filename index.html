@@ -216,7 +216,8 @@
 
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
-        <h3>Smart Dictionary (اردو → سنڌي)</h3>
+        <h3>Multilingual Study Dictionary (English • اردو • سنڌي)</h3>
+        <p class="meta">Reviewed meanings are shown when available. Unverified automatic translations are not presented as scientific definitions.</p>
         <div class="form-group">
           <label for="dictSubjectSelect">Subject (Optional — Auto-detects if left on All)</label>
           <select id="dictSubjectSelect" class="select-input" onchange="updateDictionaryPreview()">
@@ -230,8 +231,9 @@
           </select>
         </div>
         <div class="search-box">
-          <input type="text" id="dictInput" placeholder="لفظ یا ٹاپک لکھیں (مثلاً nice, good, goat, mitosis)..." oninput="updateDictionaryPreview()" />
+          <input type="text" id="dictInput" placeholder="Enter an English word or science term (e.g. cell, atom, mitosis)..." oninput="updateDictionaryPreview()" />
         </div>
+        <p id="dictTrustStatus" class="meta" role="status" aria-live="polite">Reviewed entry preview • AI service is not connected yet.</p>
         <div id="dictResult" class="dict-result">
           <div class="dict-row" dir="ltr"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
           <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں۔</span></div>
