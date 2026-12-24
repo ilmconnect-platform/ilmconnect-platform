@@ -74,6 +74,26 @@ Deno.test("does not accept malformed source IDs or unsafe database URLs", async 
     // Expected: no HTTP request to an untrusted database endpoint.
   }
   assertEquals(called, false);
+
+  for (const supabaseUrl of [
+    "https://user:secret@project.supabase.co",
+    "https://project.supabase.co:8443",
+    "https://project.supabase.co/path",
+    "https://project.supabase.co/?query=1",
+    "https://project.supabase.co/#fragment",
+    " https://project.supabase.co",
+  ]) {
+    let unsafeUrlCalled = false;
+    await assertRejects(
+      () => lookupNJPSourceRegistry({ ...config, supabaseUrl }, async () => {
+        unsafeUrlCalled = true;
+        return Response.json([source]);
+      }),
+      Error,
+      "plain trusted HTTPS origin",
+    );
+    assertEquals(unsafeUrlCalled, false);
+  }
 });
 
 
