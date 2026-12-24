@@ -111,7 +111,15 @@ Deno.serve(async (req: Request) => {
       if (!Array.isArray(reports) || reports.some((r) => !r || typeof r !== "object" || typeof r.id !== "string")) {
         throw new Error("invalid_reports_response");
       }
-      return json({ reports }, 200, origin);
+      const historyResponse = await serviceRequest(
+        "dictionary_correction_report_review_events?select=id,report_id,reviewer_id,previous_status,resulting_status,review_note,created_at&order=created_at.desc,id.desc&limit=300",
+      );
+      if (!historyResponse.ok) throw new Error("review_history_load_failed");
+      const auditEvents = await boundedJson(historyResponse, 512 * 1024);
+      if (!Array.isArray(auditEvents) || auditEvents.some((e) => !e || typeof e !== "object" || typeof e.id !== "string")) {
+        throw new Error("invalid_review_history_response");
+      }
+      return json({ reports, auditEvents, auditHistoryMayBeTruncated: auditEvents.length === 300 }, 200, origin);
     }
 
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) {
