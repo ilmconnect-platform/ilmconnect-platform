@@ -17,6 +17,23 @@ function cancelResponseBody(response: Response): void {
   void response.body?.cancel().catch(() => {});
 }
 
+function fetchWithLateResponseCleanup(
+  fetcher: FetchLike,
+  input: string | URL | Request,
+  init: RequestInit,
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetcher(input, init).then((response) => {
+    if (signal.aborted) {
+      // A custom fetcher may ignore AbortSignal and resolve after the timeout.
+      // Dispose of its unread response body without delaying the timeout result.
+      cancelResponseBody(response);
+      throw new Error("Private document storage request timed out.");
+    }
+    return response;
+  });
+}
+
 export type PrivateOpportunityDocumentResult = {
   storagePath: string;
   size: number;
@@ -156,7 +173,7 @@ export async function storePrivateOpportunityPdf(
 
   const timeoutMs = config.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
   const uploadStatus = await withStorageTimeout(timeoutMs, async (signal) => {
-    const upload = await fetcher(url, {
+    const upload = await fetchWithLateResponseCleanup(fetcher, url, {
       method: "POST",
       redirect: "manual",
       signal,
@@ -179,7 +196,7 @@ export async function storePrivateOpportunityPdf(
   let reusedExistingObject = false;
   if (uploadStatus === 409) {
     reusedExistingObject = await withStorageTimeout(timeoutMs, async (signal) => {
-      const existing = await fetcher(url, {
+      const existing = await fetchWithLateResponseCleanup(fetcher, url, {
         method: "GET",
         redirect: "manual",
         signal,
@@ -218,7 +235,7 @@ export async function deletePrivateOpportunityPdf(
   const base = validateConfig(config);
   const timeoutMs = config.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
   return await withStorageTimeout(timeoutMs, async (signal) => {
-    const response = await fetcher(storageObjectUrl(base, storagePath), {
+    const response = await fetchWithLateResponseCleanup(fetcher, storageObjectUrl(base, storagePath), {
       method: "DELETE",
       redirect: "manual",
       signal,
