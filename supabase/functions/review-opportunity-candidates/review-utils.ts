@@ -132,7 +132,9 @@ export async function readBoundedJsonResponse(
     throw new Error("Invalid upstream response limits.");
   }
   const contentType = response.headers.get("content-type") ?? "";
-  if (!/^application\\/(?:json|[a-z0-9!#/** Validate founder review input without trusting browser-supplied identity or status. */^_.+-]+\\+json)(?:\\s*;|$)/i.test(contentType)) {
+  const mediaType = contentType.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json" &&
+      !(mediaType.startsWith("application/") && mediaType.endsWith("+json"))) {
     try { await response.body?.cancel(); } catch { /* Ignore upstream cancellation failures. */ }
     throw new SyntaxError("Upstream response must be JSON.");
   }
