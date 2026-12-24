@@ -158,9 +158,79 @@ Deno.test("rejects malformed successful insert responses without guessing a cand
     () => persistCandidateQueueRow(
       row,
       { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
-      async () => new Response(JSON.stringify([{ id: 42 }]), { status: 201 }),
+      async () => new Response(JSON.stringify([{ id: 42 }]), { status: 201, headers: { "content-type": "application/json" } }),
     ),
     Error,
     "candidate ID",
+  );
+});
+
+
+Deno.test("rejects oversized candidate queue response before parsing", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response("[]", {
+        status: 201,
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(40 * 1024),
+        },
+      }),
+    ),
+    Error,
+    "oversized Content-Length",
+  );
+});
+
+Deno.test("rejects candidate queue response exceeding byte cap while streaming", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(20 * 1024));
+            controller.enqueue(new Uint8Array(20 * 1024));
+            controller.close();
+          },
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      ),
+    ),
+    Error,
+    "configured size limit",
+  );
+});
+
+Deno.test("rejects non-JSON candidate queue success responses", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response("[]", {
+        status: 201,
+        headers: { "content-type": "text/html" },
+      }),
+    ),
+    Error,
+    "JSON content type",
+  );
+});
+
+Deno.test("rejects malformed candidate queue JSON without exposing response contents", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response("private-response-detail", {
+        status: 201,
+        headers: { "content-type": "application/json" },
+      }),
+    ),
+    Error,
+    "invalid JSON",
   );
 });
