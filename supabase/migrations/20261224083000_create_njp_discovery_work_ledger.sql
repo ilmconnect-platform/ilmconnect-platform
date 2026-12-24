@@ -53,13 +53,10 @@ create or replace function public.claim_njp_discovery_work_items(
 )
 returns setof public.njp_discovery_work_items
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 begin
-  if auth.role() is distinct from 'service_role' then
-    raise insufficient_privilege using message = 'service_role is required';
-  end if;
   if p_batch_size is null or p_batch_size < 1 or p_batch_size > 25 then
     raise check_violation using message = 'batch size must be between 1 and 25';
   end if;
