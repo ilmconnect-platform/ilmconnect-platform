@@ -299,3 +299,45 @@ Deno.test("does not wait for a non-cooperative candidate queue response cancella
     "redirects are not accepted",
   );
 });
+
+Deno.test("does not wait for a non-cooperative body cancellation on oversized Content-Length", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(
+        new ReadableStream<Uint8Array>({
+          cancel() { return new Promise<void>(() => {}); },
+        }),
+        {
+          status: 201,
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(40 * 1024),
+          },
+      }),
+    ),
+    Error,
+    "oversized Content-Length",
+  );
+});
+
+Deno.test("does not wait for a non-cooperative stream cancellation after byte cap is exceeded", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(40 * 1024));
+          },
+          cancel() { return new Promise<void>(() => {}); },
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      ),
+    ),
+    Error,
+    "configured size limit",
+  );
+});
