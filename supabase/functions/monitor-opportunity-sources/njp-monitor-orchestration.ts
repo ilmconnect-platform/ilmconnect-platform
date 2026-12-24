@@ -62,6 +62,11 @@ export async function runRegistryGatedNJPDiscovery(
     storageFetcher?: FetchLike;
   } = {},
 ): Promise<NjpMonitorOrchestrationResult> {
+  const pdfTimeoutMs = dependencies.pdfTimeoutMs ?? NJP_FETCH_TIMEOUT_MS;
+  if (!Number.isSafeInteger(pdfTimeoutMs) || pdfTimeoutMs < 1 || pdfTimeoutMs > NJP_FETCH_TIMEOUT_MS) {
+    throw new Error(`NJP orchestration PDF timeout must be between 1 and ${NJP_FETCH_TIMEOUT_MS} milliseconds.`);
+  }
+
   const registry = await (dependencies.lookup ?? lookupNJPSourceRegistry)(
     registryConfig,
     dependencies.registryFetcher,
@@ -79,10 +84,6 @@ export async function runRegistryGatedNJPDiscovery(
     dependencies.discoveryFetcher,
   );
   const intake: NjpPrivateIntakeOutcome[] = [];
-  const pdfTimeoutMs = dependencies.pdfTimeoutMs ?? NJP_FETCH_TIMEOUT_MS;
-  if (!Number.isSafeInteger(pdfTimeoutMs) || pdfTimeoutMs < 1 || pdfTimeoutMs > NJP_FETCH_TIMEOUT_MS) {
-    throw new Error(`NJP orchestration PDF timeout must be between 1 and ${NJP_FETCH_TIMEOUT_MS} milliseconds.`);
-  }
 
   for (const outcome of discovery.outcomes) {
     if (!outcome.ok) {
