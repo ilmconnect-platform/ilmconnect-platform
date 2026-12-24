@@ -138,9 +138,15 @@ export async function lookupNJPSourceRegistry(
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let fetchAbortHandler: (() => void) | undefined;
+  const fetchTimeout = new Promise<never>((_resolve, reject) => {
+    fetchAbortHandler = () => reject(new Error("Source registry lookup timed out."));
+    if (controller.signal.aborted) fetchAbortHandler();
+    else controller.signal.addEventListener("abort", fetchAbortHandler, { once: true });
+  });
   let rows: unknown;
   try {
-    const response = await fetcher(endpoint, {
+    const request = Promise.resolve().then(() => fetcher(endpoint, {
       method: "GET",
       redirect: "manual",
       signal: controller.signal,
@@ -149,7 +155,16 @@ export async function lookupNJPSourceRegistry(
         authorization: `Bearer ${config.serviceRoleKey}`,
         accept: "application/json",
       },
+    })).then((response) => {
+      // A custom fetcher may ignore AbortSignal and resolve after our deadline.
+      // Do not leave its late response body unread.
+      if (controller.signal.aborted) {
+        cancelResponseBody(response);
+        throw new Error("Source registry lookup timed out.");
+      }
+      return response;
     });
+    const response = await Promise.race([request, fetchTimeout]);
     if (response.status >= 300 && response.status < 400) {
       cancelResponseBody(response);
       throw new Error("Source registry redirects are not accepted.");
@@ -175,6 +190,9 @@ export async function lookupNJPSourceRegistry(
     throw new Error("Source registry lookup request failed.");
   } finally {
     clearTimeout(timer);
+    if (fetchAbortHandler) {
+      controller.signal.removeEventListener("abort", fetchAbortHandler);
+    }
   }
 
   if (!Array.isArray(rows)) {
