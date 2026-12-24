@@ -31,7 +31,7 @@ Deno.test("orchestrates gate, mapping, and persistence for a review-pending cand
     config,
     async (_input, init) => {
       insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-      return new Response(JSON.stringify([{ id: "candidate-123" }]), { status: 201 });
+      return new Response(JSON.stringify([{ id: "candidate-123" }]), { status: 201, headers: { "content-type": "application/json" } });
     },
   );
 
@@ -51,7 +51,7 @@ Deno.test("persists structurally incomplete candidates in quarantine", async () 
     config,
     async (_input, init) => {
       insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-      return new Response(JSON.stringify([{ id: "candidate-quarantined" }]), { status: 201 });
+      return new Response(JSON.stringify([{ id: "candidate-quarantined" }]), { status: 201, headers: { "content-type": "application/json" } });
     },
   );
 
@@ -67,7 +67,7 @@ Deno.test("reports duplicate ingestion without changing the candidate dispositio
     null,
     "existing-candidate",
     config,
-    async () => new Response("[]", { status: 201 }),
+    async () => new Response("[]", { status: 201, headers: { "content-type": "application/json" } }),
   );
 
   assertEquals(result.candidateStatus, "verification_pending");
@@ -89,7 +89,7 @@ Deno.test("does not insert a queue row when private PDF storage times out", asyn
       config,
       async () => {
         queueCalls++;
-        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
       {
         privateDocument: {
@@ -123,7 +123,7 @@ Deno.test("keeps duplicate result when best-effort private PDF cleanup times out
     "116936c1-91ab-44d6-8b3a-167d9127d26c",
     "duplicate-cleanup-timeout",
     config,
-    async () => new Response("[]", { status: 201 }),
+    async () => new Response("[]", { status: 201, headers: { "content-type": "application/json" } }),
     {
       privateDocument: {
         bytes: pdf,
@@ -194,7 +194,7 @@ Deno.test("rejects a private PDF whose hash differs from the candidate queue has
       config,
       async () => {
         queueCalls++;
-        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "unexpected" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
       {
         privateDocument: {
@@ -228,7 +228,7 @@ Deno.test("persists private PDF metadata only after the exact document upload su
     config,
     async (_input, init) => {
       insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-      return new Response(JSON.stringify([{ id: "candidate-with-document" }]), { status: 201 });
+      return new Response(JSON.stringify([{ id: "candidate-with-document" }]), { status: 201, headers: { "content-type": "application/json" } });
     },
     {
       privateDocument: {
@@ -260,7 +260,7 @@ Deno.test("removes a newly uploaded private PDF when queue persistence confirms 
     "116936c1-91ab-44d6-8b3a-167d9127d26c",
     "private-pdf-duplicate-cleanup",
     config,
-    async () => new Response("[]", { status: 201 }),
+    async () => new Response("[]", { status: 201, headers: { "content-type": "application/json" } }),
     {
       privateDocument: {
         bytes: pdf,
@@ -289,7 +289,7 @@ Deno.test("preserves a verified pre-existing private PDF when queue persistence 
     "116936c1-91ab-44d6-8b3a-167d9127d26c",
     "private-pdf-reused-duplicate",
     config,
-    async () => new Response("[]", { status: 201 }),
+    async () => new Response("[]", { status: 201, headers: { "content-type": "application/json" } }),
     {
       privateDocument: {
         bytes: pdf,
