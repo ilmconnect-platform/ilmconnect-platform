@@ -958,4 +958,4 @@ Students can:
 - Added clear mismatch and unknown-term states. The dictionary does not fall back to generic machine translation.
 - The UI now shows Urdu and Sindhi meanings plus short explanations, and identifies the selected subject.
 - Expanded `dictionary-core.test.js` to 12 regression tests covering normalization, blank input, science definitions, ambiguous terms, subject mismatch, unknown terms and the additional Biology/Physics/Chemistry vocabulary. GitHub Actions runs this test on relevant changes.
-- These are curated local starter records, not a connected AI dictionary and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
+- These are curated local starter records, not a connected AI dictionary, not yet expert-reviewed, and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
