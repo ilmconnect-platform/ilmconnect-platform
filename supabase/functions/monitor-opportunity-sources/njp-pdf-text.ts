@@ -64,7 +64,10 @@ export async function extractNJPAdvertisementText(
   const pages: Array<{ pageNumber: number; text: string }> = [];
   let extractedChars = 0;
   for (const [index, value] of parsed.text.entries()) {
-    const text = typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "";
+    if (typeof value !== "string") {
+      throw new Error("NJP PDF parser returned invalid page text.");
+    }
+    const text = value.replace(/\u0000/g, "").trim();
     extractedChars += text.length;
     if (extractedChars > maxChars) {
       throw new Error("NJP PDF extracted text exceeds the configured character limit.");
