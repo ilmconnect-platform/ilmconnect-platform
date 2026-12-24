@@ -232,10 +232,11 @@ export function validateOpportunitySourceRows(value: unknown): OpportunitySource
       !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ||
       typeof listingUrl !== "string" ||
       !Number.isSafeInteger(interval) ||
-      (interval as number) < 1 ||
-      (interval as number) > 525_600 ||
+      (interval as number) < 60 ||
+      (interval as number) > 10_080 ||
       !(lastChecked === null || (
         typeof lastChecked === "string" &&
+        /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(lastChecked) &&
         Number.isFinite(Date.parse(lastChecked))
       ))
     ) {
