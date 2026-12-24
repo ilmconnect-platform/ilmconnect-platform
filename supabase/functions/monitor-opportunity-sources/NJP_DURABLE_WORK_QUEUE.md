@@ -16,7 +16,7 @@ All three RPCs use `SECURITY INVOKER`, not `SECURITY DEFINER`. Execution is gran
 
 ## Guarded transitions
 
-`complete_njp_discovery_work_item` only completes a currently leased item when the supplied lease token still matches and the lease has not expired. It can record the resulting private candidate ID. `fail_njp_discovery_work_item` applies the same token/expiry guard, clears the lease, and selects retryable versus terminal failure from the attempt budget. Retry delay is bounded to 5–86,400 seconds. A stale worker receives `false`/null rather than changing an item reclaimed by another worker.
+`complete_njp_discovery_work_item` only completes a currently leased item when the supplied lease token still matches and the lease has not expired. It can record the resulting private candidate ID. When a candidate ID is supplied, the completion RPC also verifies that the candidate belongs to the same registered source as the work item; cross-source candidate references are rejected without changing the lease. `fail_njp_discovery_work_item` applies the same token/expiry guard, clears the lease, and selects retryable versus terminal failure from the attempt budget. Retry delay is bounded to 5–86,400 seconds. A stale worker receives `false`/null rather than changing an item reclaimed by another worker.
 
 ## Not yet wired
 
