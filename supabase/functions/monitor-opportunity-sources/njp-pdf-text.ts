@@ -63,6 +63,7 @@ export async function extractNJPAdvertisementText(
 
   const pages: Array<{ pageNumber: number; text: string }> = [];
   let extractedChars = 0;
+  let hasPreviousNonEmptyPage = false;
   for (const [index, value] of parsed.text.entries()) {
     if (typeof value !== "string") {
       throw new Error("NJP PDF parser returned invalid page text.");
@@ -73,6 +74,7 @@ export async function extractNJPAdvertisementText(
       throw new Error("NJP PDF extracted text exceeds the configured character limit.");
     }
     pages.push({ pageNumber: index + 1, text });
+    if (text.length > 0) hasPreviousNonEmptyPage = true;
   }
 
   const nonEmptyPages = pages.filter((page) => page.text.length > 0);
