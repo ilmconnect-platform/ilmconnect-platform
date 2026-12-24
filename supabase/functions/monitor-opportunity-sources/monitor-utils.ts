@@ -1,3 +1,29 @@
+
+export function validateSupabaseProjectUrl(raw: string): URL {
+  if (typeof raw !== "string" || !raw || raw !== raw.trim() || /[\\\\\\u0000-\\u0020\\u007f]/.test(raw)) {
+    throw new Error("Supabase project URL is invalid.");
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("Supabase project URL is invalid.");
+  }
+  if (
+    url.protocol !== "https:" ||
+    !url.hostname ||
+    url.username ||
+    url.password ||
+    url.port ||
+    (url.pathname !== "/" && url.pathname !== "") ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error("Supabase project URL must be a plain HTTPS origin without credentials, port, path, query, or fragment.");
+  }
+  return url;
+}
+
 export function constantTimeEqual(a: string, b: string): boolean {
   const encoder = new TextEncoder();
   const left = encoder.encode(a);
