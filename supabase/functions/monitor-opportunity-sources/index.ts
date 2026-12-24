@@ -39,7 +39,13 @@ async function db(path: string, init: RequestInit = {}): Promise<Response> {
   headers.set("apikey", SERVICE_ROLE_KEY);
   headers.set("authorization", `Bearer ${SERVICE_ROLE_KEY}`);
   headers.set("content-type", "application/json");
-  return await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers });
+  return await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...init,
+    headers,
+    // Bound every database round-trip, including queue/run bookkeeping. A
+    // stalled Supabase request must not hold the monitor invocation forever.
+    signal: init.signal ?? AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
 }
 
 async function checkSource(source: OpportunitySource) {
