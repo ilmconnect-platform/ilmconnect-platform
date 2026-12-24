@@ -645,8 +645,22 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+
+  begin
+    insert into public.opportunity_candidate_review_events (
+      candidate_id, reviewer_id, action, previous_status, resulting_status, review_note
+    ) values (
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '33333333-3333-4333-8333-333333333333',
+      'mark_reviewed', 'verification_pending', 'verification_pending',
+      'Forged direct audit event should be rejected.'
+    );
+    raise exception 'service_role unexpectedly inserted a forged review event';
+  exception
+    when insufficient_privilege then null;
+  end;
 end
-$$;
+$;
 
 update public.opportunity_candidates
    set status = 'rejected',
@@ -683,10 +697,14 @@ begin
      or has_table_privilege('authenticated', 'public.opportunity_candidate_review_events', 'select') then
     raise exception 'public-facing roles unexpectedly have review audit access';
   end if;
-  if has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'update')
+  if has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'insert')
+     or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'update')
      or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'delete')
      or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'truncate') then
-    raise exception 'service_role unexpectedly has mutation privileges on review history';
+    raise exception 'service_role unexpectedly has direct mutation privileges on review history';
+  end if;
+  if not has_function_privilege('service_role', 'public.record_opportunity_candidate_review_event()', 'execute') = false then
+    raise exception 'service_role unexpectedly has direct execute access to the audit trigger function';
   end if;
 end
 $$;
