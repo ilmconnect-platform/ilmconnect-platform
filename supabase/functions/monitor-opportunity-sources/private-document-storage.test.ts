@@ -278,6 +278,20 @@ Deno.test("times out a duplicate PDF body even when its stream ignores abort", a
 });
 
 
+Deno.test("rejects malformed source IDs before making a storage request", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf("not-a-registered-source-id", sha, bytes, config, async () => {
+      calls++;
+      return new Response("unexpected");
+    }),
+    Error,
+    "source ID",
+  );
+  assertEquals(calls, 0);
+});
+
 Deno.test("rejects storage URLs containing paths, query strings, or fragments", async () => {
   const sha = await hash(bytes);
   let calls = 0;
