@@ -134,30 +134,21 @@ export async function persistCandidateQueueRow(
     });
 
     if (response.status >= 300 && response.status < 400) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve redirect rejection.
-      }
+      // Cancellation is best-effort; a hostile stream must not delay rejection.
+      void response.body?.cancel().catch(() => {});
       throw new Error("Candidate queue redirects are not accepted.");
     }
     if (!response.ok) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve the HTTP failure.
-      }
+      // Cancellation is best-effort; a hostile stream must not delay rejection.
+      void response.body?.cancel().catch(() => {});
       throw new Error(`Candidate queue insert failed (HTTP ${response.status}).`);
     }
 
     const contentType = (response.headers.get("content-type") ?? "")
       .split(";", 1)[0].trim().toLowerCase();
     if (contentType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(contentType)) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve content-type rejection.
-      }
+      // Cancellation is best-effort; a hostile stream must not delay rejection.
+      void response.body?.cancel().catch(() => {});
       throw new Error("Candidate queue did not return an accepted JSON content type.");
     }
     const insertedRows: unknown = await readCandidateInsertResponse(response, controller.signal);
