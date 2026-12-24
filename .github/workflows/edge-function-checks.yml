@@ -29,6 +29,8 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "script.js"
+      - "index.html"
+      - "founder-dashboard.html"
       - "dictionary-core.js"
       - "dictionary-core.test.js"
       - "dictionary-report-core.js"
@@ -71,6 +73,9 @@ jobs:
       - name: Type-check private dictionary correction submission endpoint
         run: deno check supabase/functions/submit-dictionary-correction/index.ts
 
+      - name: Type-check private dictionary correction review endpoint
+        run: deno check supabase/functions/review-dictionary-correction-reports/index.ts
+
       - name: Type-check opportunity source monitor
         run: deno check supabase/functions/monitor-opportunity-sources/index.ts
 
@@ -82,6 +87,9 @@ jobs:
 
       - name: Syntax-check Founder review browser module
         run: node --check founder-opportunity-review.js
+
+      - name: Syntax-check Founder dashboard inline module
+        run: python -c "from pathlib import Path; import re; s=Path('founder-dashboard.html').read_text(); m=re.search(r'<script type=\"module\">(.*?)</script>', s, re.S); assert m, 'module script missing'; Path('/tmp/founder-dashboard-check.mjs').write_text(m.group(1))" && node --check /tmp/founder-dashboard-check.mjs
 
       - name: Syntax-check lecture frontend and service worker
         run: node --check script.js && node --check sw.js
