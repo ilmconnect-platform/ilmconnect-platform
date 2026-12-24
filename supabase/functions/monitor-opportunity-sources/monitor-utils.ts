@@ -84,11 +84,8 @@ export async function readBoundedBody(
 ): Promise<number> {
   const lengthHeader = response.headers.get("content-length");
   if (lengthHeader && Number(lengthHeader) > maxBytes) {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // The body may already be errored or closed; the size rejection still applies.
-    }
+    // Cancellation is best-effort; never let an uncooperative stream delay rejection.
+    void response.body?.cancel().catch(() => {});
     throw new Error("Source response exceeds the configured size limit.");
   }
   if (!response.body) return 0;
@@ -135,11 +132,8 @@ export async function readBoundedJson(
     lengthHeader !== null &&
     (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes)
   ) {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // Preserve the declared-size rejection.
-    }
+    // Cancellation is best-effort; never let an uncooperative stream delay rejection.
+    void response.body?.cancel().catch(() => {});
     throw new Error("JSON response has an invalid or oversized Content-Length.");
   }
   if (!response.body) throw new Error("JSON response body is empty.");
@@ -168,11 +162,8 @@ export async function readBoundedJson(
       total += value.byteLength;
       if (total > maxBytes) {
         cancellationAttempted = true;
-        try {
-          await reader.cancel();
-        } catch {
-          // Preserve the streamed-size rejection.
-        }
+        // Do not await cancellation: the stream may ignore cancellation.
+        void reader.cancel().catch(() => {});
         throw new Error("JSON response exceeded the configured size limit.");
       }
       body += decoder.decode(value, { stream: true });
