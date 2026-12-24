@@ -1,0 +1,27 @@
+-- Isolated PostgreSQL fixture for the NJP work-queue SQL integration tests.
+-- This file is applied only to the disposable CI PostgreSQL service, never to Supabase.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then
+    create role service_role nologin bypassrls;
+  end if;
+end
+$$;
+
+create table public.opportunity_sources (
+  id uuid primary key
+);
+
+create table public.opportunity_candidates (
+  id uuid primary key,
+  source_id uuid not null references public.opportunity_sources(id)
+);
+
+alter table public.opportunity_candidates enable row level security;
+grant select on public.opportunity_candidates to service_role;
