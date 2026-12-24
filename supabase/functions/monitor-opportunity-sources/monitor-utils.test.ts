@@ -307,9 +307,10 @@ Deno.test("validateOpportunitySourceRows rejects malformed, oversized, and unsaf
     { ...valid, source_type: "private_jobs" },
     { ...valid, official_domain: "EXAMPLE.gov.pk" },
     { ...valid, listing_url: "https://attacker.example/jobs" },
-    { ...valid, check_interval_minutes: 0 },
-    { ...valid, check_interval_minutes: 525601 },
+    { ...valid, check_interval_minutes: 59 },
+    { ...valid, check_interval_minutes: 10081 },
     { ...valid, last_checked_at: "not-a-date" },
+    { ...valid, last_checked_at: "12/22/2026" },
   ];
   for (const row of invalidRows) {
     let rejected = false;
