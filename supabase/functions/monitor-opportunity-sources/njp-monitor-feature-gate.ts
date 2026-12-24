@@ -19,3 +19,14 @@ export function shouldRunNJPPrivateIntake(
     source.listing_url === NJP_APPROVED_LISTING_URL
   );
 }
+
+/**
+ * The durable worker has its own explicit opt-in and may only run after
+ * registry-gated intake has completed successfully for this invocation.
+ */
+export function shouldRunNJPDurableWorker(
+  workerEnabled: boolean,
+  intakeStatus: string,
+): boolean {
+  return workerEnabled && intakeStatus === "private_intake_completed";
+}
