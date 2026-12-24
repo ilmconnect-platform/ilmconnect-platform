@@ -223,11 +223,20 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   (missingIntegrityReview.eligibility as Record<string, unknown>).evidenceReview = null;
   const manualExtractionRequired = validNJPRecord();
   manualExtractionRequired.eligibility.requiresManualExtraction = true;
+  const integrityConflict = validNJPRecord();
+  integrityConflict.eligibility.evidenceReview.conflicts = ["age"];
+  const failedIntegrityCheck = validNJPRecord();
+  failedIntegrityCheck.eligibility.evidenceReview.checks[1].status = "value_mismatch";
+  const mismatchedIntegrityCheck = validNJPRecord();
+  mismatchedIntegrityCheck.eligibility.evidenceReview.checks[1].criterion = "education";
+  const missingIntegrityCheck = validNJPRecord();
+  missingIntegrityCheck.eligibility.evidenceReview.checks.pop();
 
   for (const invalid of [
     missingStorage, wrongHash, failedEvidence, unmatchedLine, wrongCriterionValue,
     invalidPage, unknownCriterion, missingAgeEvidence, duplicateCriterionEvidence,
     failedIntegrityReview, missingIntegrityReview, manualExtractionRequired,
+    integrityConflict, failedIntegrityCheck, mismatchedIntegrityCheck, missingIntegrityCheck,
   ]) {
     let threw = false;
     try { assertNJPOriginalEvidenceReady(invalid); } catch { threw = true; }
