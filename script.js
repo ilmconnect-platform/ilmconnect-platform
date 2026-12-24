@@ -1,4 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { lookupDictionaryWord } from "./dictionary-core.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -15,53 +16,6 @@ const IC_STORAGE = {
   notes: "ilmconnect_post_notes",
   profileMeta: "ilmconnect_profile_meta",
   staticLikes: "ilmconnect_static_likes_count"
-};
-
-const LOCAL_UR_SD_DICT = {
-  bad: {
-    ur: "خراب، برا، بیکار، بدکار",
-    sd: "خراب، بڇڙو، بيڪار، بدڪار"
-  },
-  nice: {
-    ur: "اچھا، عمدہ، خوشگوار، بہترین",
-    sd: "سٺو، عمدو، سهڻو، بهترين"
-  },
-  good: {
-    ur: "اچھا، نیک، مفید، عمدہ",
-    sd: "سٺو، نيڪ، فائديمند، عمدو"
-  },
-  goat: {
-    ur: "بکری، بکرا",
-    sd: "ٻڪري، ٻاگڙ"
-  },
-  god: {
-    ur: "اللہ، رب، خالق",
-    sd: "الله، رب، خالق"
-  },
-  photosynthesis: {
-    ur: "ضیائی تالیف، پودوں کا خوراک بنانا",
-    sd: "فوٽو سنٿيسس، ٻوٽن جو خوراڪ ٺاهڻ"
-  },
-  inertia: {
-    ur: "جمود، سکون یا حرکت برقرار رکھنا",
-    sd: "جمود، حالت برقرار رکڻ"
-  },
-  atom: {
-    ur: "ایٹم، جوہر، ذرہ",
-    sd: "ايٽم، ائٽم، ذرو"
-  },
-  mitosis: {
-    ur: "خلیاتی تقسیم، مساوی تقسیم",
-    sd: "سيل جي ورهاست، مائيٽوسس"
-  },
-  cell: {
-    ur: "خلیہ، سیل، کمرہ",
-    sd: "گهرڙو، سيل، خانو"
-  },
-  force: {
-    ur: "قوت، طاقت، زور",
-    sd: "قوت، طاقت، زور"
-  }
 };
 
 let draftQuestions = [];
@@ -1013,30 +967,44 @@ function updateDictionaryPreview() {
   const rawWord = input.value.trim();
   const subject = subjectSelect?.value || "all";
   const subjectLabel = subjectSelect?.selectedOptions?.[0]?.textContent || "All Subjects";
-  const key = rawWord.toLowerCase();
-  const local = rawWord ? LOCAL_UR_SD_DICT[key] : null;
 
   dictDebounceTimer = setTimeout(() => {
-    if (!rawWord) {
-      box.innerHTML = '<p class="meta">Enter a word to look up its meaning.</p>';
-      if (trust) trust.textContent = "Waiting for a word • No automatic meaning is being guessed.";
+    const result = lookupDictionaryWord(rawWord, subject);
+    if (result.status === "empty") {
+      box.innerHTML = '<p class="meta">Enter an English word or scientific term to look up.</p>';
+      if (trust) trust.textContent = "No word entered • No meaning has been guessed.";
       return;
     }
 
-    const urText = local?.ur || "اس لفظ کا تصدیق شدہ اردو معنی ابھی لغت میں موجود نہیں۔";
-    const sdText = local?.sd || "هن لفظ جي تصديق ٿيل سنڌي معنا اڃا لغت ۾ موجود ناهي.";
+    let message = "";
+    if (result.status === "needs_subject") {
+      message = "This word has more than one meaning. Select the correct subject to see its verified meaning.";
+    } else if (result.status === "subject_mismatch") {
+      message = "No reviewed entry is available for this word in the selected subject. Check the subject selection.";
+    } else if (result.status === "not_found") {
+      message = "No reviewed dictionary entry is available yet. No automatic translation is shown as a confirmed meaning.";
+    }
+
+    if (message) {
+      box.innerHTML = `
+        <div class="dict-row" dir="ltr"><strong>English term:</strong> <span>${escapeHtml(rawWord)}</span></div>
+        <div class="dict-row"><strong>Selected subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
+        <p class="meta">${escapeHtml(message)}</p>
+      `;
+      if (trust) trust.textContent = "Reviewed dictionary lookup • Subject context or a reviewed entry is required.";
+      return;
+    }
+
+    const entry = result.entry;
     box.innerHTML = `
       <div class="dict-row" dir="ltr"><strong>English term:</strong> <span>${escapeHtml(rawWord)}</span></div>
       <div class="dict-row"><strong>Subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(urText)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(sdText)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(entry.ur)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو وضاحت:</strong> <span>${escapeHtml(entry.urExplanation)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(entry.sd)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي وضاحت:</strong> <span>${escapeHtml(entry.sdExplanation)}</span></div>
     `;
-
-    if (trust) {
-      trust.textContent = local
-        ? "Local dictionary entry • Not yet AI-expanded or independently reviewed for every subject context."
-        : "No reviewed entry found • AI dictionary connection is pending • No unverified translation shown.";
-    }
+    if (trust) trust.textContent = "Curated local dictionary entry • Subject-aware • AI service is not connected yet.";
   }, 180);
 }
 
