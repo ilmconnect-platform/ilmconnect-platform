@@ -183,7 +183,7 @@ export async function readBoundedJsonResponse(
       chunks.push(result.value);
     }
   } catch (error) {
-    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore hostile stream cancellation. */ }
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore hostile stream cancellation failures. */ }
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -238,7 +238,12 @@ export type NjpOriginalEvidenceRecord = {
  * storage metadata. This is a review gate, not an approval or publish action.
  */
 export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord): void {
-  if (record.official_domain !== "www.njp.gov.pk") return;
+  // DNS hostnames are case-insensitive. Treat a padded or uppercase NJP domain
+  // as NJP too, so malformed database casing cannot bypass the PDF evidence gate.
+  const officialDomain = typeof record.official_domain === "string"
+    ? record.official_domain.trim().toLowerCase()
+    : "";
+  if (officialDomain !== "www.njp.gov.pk") return;
 
   const sourceId = typeof record.source_id === "string" ? record.source_id : "";
   const hash = typeof record.source_document_sha256 === "string"
@@ -343,7 +348,7 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
 
 /**
  * Only records a human review note or rejection. It deliberately has no
- * approve/publish action. Quarantined rows cannot be promoted by this endpoint.
+ * approve/publish action. Quarantined rows cannot be promoted by this review action.
  */
 export function buildCandidateReviewPatch(
   row: CandidateReviewRow,
