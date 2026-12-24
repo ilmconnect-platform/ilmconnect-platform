@@ -90,6 +90,18 @@ Deno.test("does not count separators for blank pages omitted from combined text"
   assertEquals(result.combinedText.length, 8);
 });
 
+Deno.test("counts each separator between three non-empty pages", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(
+      bytes,
+      async () => ({ numPages: 3, text: ["x", "y", "z"] }),
+      { maxChars: 6 },
+    ),
+    Error,
+    "character limit",
+  );
+});
+
 Deno.test("rejects malformed non-string page text from the PDF parser", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(
