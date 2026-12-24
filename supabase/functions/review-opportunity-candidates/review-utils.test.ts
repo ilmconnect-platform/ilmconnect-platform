@@ -7,6 +7,7 @@ import {
   parseCandidateReviewRequest,
   readBoundedJsonBody,
   readBoundedJsonResponse,
+  isRecordArrayWithStringIds,
 } from "./review-utils.ts";
 
 const candidateId = "11111111-1111-4111-8111-111111111111";
@@ -14,6 +15,17 @@ const founderId = "22222222-2222-4222-8222-222222222222";
 const sourceId = "33333333-3333-4333-8333-333333333333";
 const hash = "a".repeat(64);
 const reviewedAt = "2026-12-23T10:00:00.000Z";
+
+Deno.test("private review collections require object rows with nonempty string IDs", () => {
+  if (!isRecordArrayWithStringIds([{ id: candidateId }, { id: "event-1" }])) {
+    throw new Error("Valid private review rows were rejected.");
+  }
+  for (const invalid of [null, {}, [null], [{}], [{ id: "" }], [{ id: 1 }], [[{ id: "nested" }]]]) {
+    if (isRecordArrayWithStringIds(invalid)) {
+      throw new Error("Malformed private review collection was accepted.");
+    }
+  }
+});
 
 Deno.test("candidate review accepts only known database statuses", () => {
   for (const status of ["verification_pending", "quarantined", "rejected"]) {
