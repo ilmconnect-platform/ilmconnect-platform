@@ -210,3 +210,78 @@ Deno.test("worker counts a stale failure transition when the lease was reclaimed
     "fail_njp_discovery_work_item",
   ]);
 });
+
+
+Deno.test("worker completes a duplicate candidate without attaching a cross-source candidate ID", async () => {
+  const completionArgs: Record<string, unknown>[] = [];
+  const fetcher: NjpWorkItemFetchLike = async (url, init) => {
+    const endpoint = new URL(String(url));
+    if (endpoint.pathname.endsWith("/claim_njp_discovery_work_items")) {
+      return new Response(JSON.stringify([row]), {
+        headers: { "content-type": "application/json" },
+      });
+    }
+    completionArgs.push(JSON.parse(String(init?.body)));
+    return new Response("true", {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher,
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "a".repeat(64),
+    }),
+    ingest: async () => ({
+      ingestion: {
+        candidateStatus: "verification_pending",
+        gateReasons: [],
+        persistence: { inserted: false, reason: "duplicate" },
+      },
+      evidenceReview: null,
+      reviewedDocumentSha256: "a".repeat(64),
+      extractionSucceeded: true,
+    } as never),
+  });
+  assertEquals(result, { claimed: 1, completed: 1, failed: 0, staleTransitions: 0 });
+  assertEquals(completionArgs.length, 1);
+  assertEquals(completionArgs[0].p_work_item_id, row.id);
+  assertEquals(completionArgs[0].p_lease_token, row.lease_token);
+  assertEquals(completionArgs[0].p_candidate_id, null);
+});
+
+Deno.test("worker accepts a terminal failure outcome without miscounting it as stale", async () => {
+  const transitions: string[] = [];
+  const fetcher: NjpWorkItemFetchLike = async (url) => {
+    const endpoint = new URL(String(url));
+    const name = endpoint.pathname.split("/").pop() ?? "";
+    transitions.push(name);
+    if (name === "claim_njp_discovery_work_items") {
+      return new Response(JSON.stringify([row]), {
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify("terminal_failure"), {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher,
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "b".repeat(64),
+    }),
+    ingest: async () => { throw new Error("changed PDF must fail before ingestion"); },
+  });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(transitions, [
+    "claim_njp_discovery_work_items",
+    "fail_njp_discovery_work_item",
+  ]);
+});
