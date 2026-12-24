@@ -8,6 +8,7 @@ import {
   parseCandidateReviewRequest,
   readBoundedJsonBody,
   readBoundedJsonResponse,
+  isRecordArrayWithStringIds,
 } from "./review-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -108,12 +109,17 @@ Deno.serve(async (req: Request) => {
       );
       if (!response.ok) throw new Error("Private candidate queue could not be loaded.");
       const candidates = await readBoundedJsonResponse(response, 1024 * 1024);
+      if (!isRecordArrayWithStringIds(candidates)) {
+        throw new Error("Private candidate queue returned an invalid response.");
+      }
       const historyResponse = await serviceRequest(
         "opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&order=created_at.desc,id.desc&limit=300",
       );
       if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
       const auditEvents = await readBoundedJsonResponse(historyResponse, 1024 * 1024);
-      if (!Array.isArray(auditEvents)) throw new Error("Private review history returned an invalid response.");
+      if (!isRecordArrayWithStringIds(auditEvents)) {
+        throw new Error("Private review history returned an invalid response.");
+      }
       return json({
         candidates,
         auditEvents,
