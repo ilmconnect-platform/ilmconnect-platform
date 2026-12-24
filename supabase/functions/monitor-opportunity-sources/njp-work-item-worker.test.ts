@@ -136,3 +136,42 @@ Deno.test("worker RPC response body reads obey the configured timeout", async ()
     "timed out",
   );
 });
+
+
+Deno.test("worker counts a reclaimed lease completion as stale without retrying it", async () => {
+  const transitions: string[] = [];
+  const fetcher: NjpWorkItemFetchLike = async (url) => {
+    const endpoint = new URL(String(url));
+    if (endpoint.pathname.endsWith("/claim_njp_discovery_work_items")) {
+      return new Response(JSON.stringify([row]), {
+        headers: { "content-type": "application/json" },
+      });
+    }
+    transitions.push(endpoint.pathname.split("/").pop() ?? "");
+    return new Response("false", {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const result = await processNJPDiscoveryWorkQueue(config, {
+    fetcher,
+    fetchPdf: async (url) => ({
+      url,
+      contentType: "application/pdf",
+      bytes: new TextEncoder().encode("%PDF-1.7"),
+      size: 8,
+      sha256: "a".repeat(64),
+    }),
+    ingest: async () => ({
+      ingestion: {
+        candidateStatus: "verification_pending",
+        gateReasons: [],
+        persistence: { inserted: true, candidateId: "316936c1-91ab-44d6-8b3a-167d9127d260" },
+      },
+      evidenceReview: null,
+      reviewedDocumentSha256: "a".repeat(64),
+      extractionSucceeded: true,
+    } as never),
+  });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 0, staleTransitions: 1 });
+  assertEquals(transitions, ["complete_njp_discovery_work_item"]);
+});
