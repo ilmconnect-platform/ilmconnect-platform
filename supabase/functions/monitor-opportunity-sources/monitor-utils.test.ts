@@ -286,6 +286,18 @@ Deno.test("validateOpportunitySourceRows accepts a complete approved source row"
   if (rows.length !== 1 || rows[0].id !== "123e4567-e89b-42d3-a456-426614174000") {
     throw new Error("Expected one validated source registry row.");
   }
+  const checkedRows = validateOpportunitySourceRows([{
+    id: "123e4567-e89b-42d3-a456-426614174000",
+    source_name: "Official jobs",
+    source_type: "government_jobs",
+    official_domain: "example.gov.pk",
+    listing_url: "https://example.gov.pk/jobs",
+    check_interval_minutes: 60,
+    last_checked_at: "2026-12-24T07:00:00.000Z",
+  }]);
+  if (checkedRows[0].last_checked_at !== "2026-12-24T07:00:00.000Z") {
+    throw new Error("Expected a valid ISO timestamp to be accepted.");
+  }
 });
 
 Deno.test("validateOpportunitySourceRows rejects malformed, oversized, and unsafe rows", async () => {
