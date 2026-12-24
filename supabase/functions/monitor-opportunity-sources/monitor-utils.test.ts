@@ -250,6 +250,16 @@ Deno.test("readBoundedJson parses valid JSON within the byte limit", async () =>
   }
 });
 
+Deno.test("readBoundedJson accepts a valid numeric Content-Length", async () => {
+  const response = new Response("{}", {
+    headers: { "content-length": "2" },
+  });
+  const value = await readBoundedJson(response, 2);
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Expected JSON with a valid declared length to be accepted.");
+  }
+});
+
 Deno.test("readBoundedJson rejects declared and streamed oversized bodies", async () => {
   let declaredCancelled = false;
   const declaredBody = new ReadableStream<Uint8Array>({
