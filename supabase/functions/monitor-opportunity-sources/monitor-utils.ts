@@ -229,7 +229,7 @@ export function validateOpportunitySourceRows(value: unknown): OpportunitySource
       typeof domain !== "string" ||
       domain.length > 253 ||
       domain !== domain.toLowerCase() ||
-      !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain) ||
+      !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ||
       typeof listingUrl !== "string" ||
       !Number.isSafeInteger(interval) ||
       (interval as number) < 1 ||
