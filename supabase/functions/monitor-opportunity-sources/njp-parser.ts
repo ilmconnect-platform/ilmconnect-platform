@@ -28,6 +28,9 @@ export type NjpParseResult =
   | { ok: true; evidence: NjpListingEvidence }
   | { ok: false; reasons: string[] };
 
+// Keep direct parser callers under the same bounded-input policy as the fetch layer.
+export const NJP_PARSER_MAX_HTML_BYTES = 1_572_864;
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -190,6 +193,13 @@ export function parseNJPJobDetail(
   const reasons: string[] = [];
   if (typeof html !== "string" || !html.trim()) {
     return { ok: false, reasons: ["The job detail page is empty."] };
+  }
+
+  // The network fetcher enforces this limit while streaming; repeat it here so
+  // tests, adapters, and any future direct callers cannot bypass that boundary.
+  if (html.length > NJP_PARSER_MAX_HTML_BYTES ||
+    new TextEncoder().encode(html).byteLength > NJP_PARSER_MAX_HTML_BYTES) {
+    return { ok: false, reasons: ["The job detail page exceeded the parser input size limit."] };
   }
 
   let page: URL;
