@@ -217,9 +217,9 @@
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
         <h3>Multilingual Study Dictionary (English • اردو • سنڌي)</h3>
-        <p class="meta">Reviewed meanings are shown when available. Unverified automatic translations are not presented as scientific definitions.</p>
+        <p class="meta">Curated starter meanings are shown when available. Entries still need subject-expert review; unverified automatic translations are not presented as scientific definitions.</p>
         <div class="form-group">
-          <label for="dictSubjectSelect">Subject (Optional — Auto-detects if left on All)</label>
+          <label for="dictSubjectSelect">Subject (Select a subject when the term may have multiple meanings)</label>
           <select id="dictSubjectSelect" class="select-input" onchange="updateDictionaryPreview()">
             <option value="all" selected>All Subjects (select a subject for ambiguous terms)</option>
             <option value="physics">Physics</option>
@@ -233,7 +233,7 @@
         <div class="search-box">
           <input type="text" id="dictInput" placeholder="Enter an English word or science term (e.g. cell, atom, mitosis)..." oninput="updateDictionaryPreview()" />
         </div>
-        <p id="dictTrustStatus" class="meta" role="status" aria-live="polite">Reviewed entry preview • AI service is not connected yet.</p>
+        <p id="dictTrustStatus" class="meta" role="status" aria-live="polite">Curated starter entries • Expert review and AI service are not connected yet.</p>
         <div id="dictResult" class="dict-result">
           <div class="dict-row" dir="ltr"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
           <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں۔</span></div>
