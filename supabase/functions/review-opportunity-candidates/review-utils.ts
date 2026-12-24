@@ -206,11 +206,27 @@ export function assertNJPOriginalEvidenceReady(record: NjpOriginalEvidenceRecord
   const evidence = eligibility.eligibilityEvidence;
   const conflicts = eligibility.eligibilityConflicts;
   if (!Array.isArray(evidence) || evidence.length === 0 ||
-      !Array.isArray(conflicts) || conflicts.length !== 0) {
+      !Array.isArray(conflicts) || conflicts.length !== 0 ||
+      !Array.isArray(integrity.conflicts) || integrity.conflicts.length !== 0 ||
+      !Array.isArray(integrity.checks) || integrity.checks.length !== evidence.length) {
     throw new Error("NJP eligibility evidence is missing, conflicting, or incomplete.");
   }
   const evidencedCriteria = new Set<string>();
-  for (const item of evidence) {
+  for (let evidenceIndex = 0; evidenceIndex < evidence.length; evidenceIndex++) {
+    const item = evidence[evidenceIndex];
+    const check = integrity.checks[evidenceIndex];
+    if (!check || typeof check !== "object" || Array.isArray(check) ||
+        (check as Record<string, unknown>).status !== "matched" ||
+        (check as Record<string, unknown>).criterion !==
+          (item && typeof item === "object" && !Array.isArray(item)
+            ? (item as Record<string, unknown>).criterion
+            : undefined) ||
+        (check as Record<string, unknown>).pageNumber !==
+          (item && typeof item === "object" && !Array.isArray(item)
+            ? (item as Record<string, unknown>).pageNumber
+            : undefined)) {
+      throw new Error("NJP original-PDF evidence review checks are incomplete or do not match the extracted evidence.");
+    }
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new Error("NJP eligibility evidence entry is invalid.");
     }
