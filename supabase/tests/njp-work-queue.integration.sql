@@ -1,0 +1,150 @@
+-- Exercises the committed NJP work-queue migrations against disposable PostgreSQL.
+-- The surrounding CI job creates a fresh database for every run.
+begin;
+
+insert into public.opportunity_sources (id) values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('22222222-2222-4222-8222-222222222222');
+
+insert into public.opportunity_candidates (id, source_id) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222');
+
+set role service_role;
+
+do $$
+declare
+  v_item public.njp_discovery_work_items%rowtype;
+  v_work_id uuid;
+  v_first_token uuid;
+  v_second_token uuid;
+  v_third_token uuid;
+  v_transition text;
+  v_completed boolean;
+  v_claimed_count integer;
+  v_status text;
+begin
+  -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence,
+    max_attempts
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/lease-test',
+    'https://www.njp.gov.pk/uploads/lease-test.pdf',
+    repeat('a', 64), repeat('1', 64), '{"title":"lease test"}'::jsonb, 3
+  ) returning id into v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.id <> v_work_id or v_item.status <> 'leased'
+     or v_item.attempt_count <> 1 or v_item.lease_token is null then
+    raise exception 'initial claim did not create the first lease';
+  end if;
+  v_first_token := v_item.lease_token;
+
+  select public.fail_njp_discovery_work_item(v_work_id, v_first_token, 'transient SQL test failure', 5)
+    into v_transition;
+  if v_transition <> 'retryable_failure' then
+    raise exception 'first failure should be retryable, got %', v_transition;
+  end if;
+
+  update public.njp_discovery_work_items
+     set next_attempt_at = now() - interval '1 second'
+   where id = v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.attempt_count <> 2 or v_item.status <> 'leased' then
+    raise exception 'retry claim did not increment attempt_count to two';
+  end if;
+  v_second_token := v_item.lease_token;
+
+  v_completed := public.complete_njp_discovery_work_item(v_work_id, v_first_token, null);
+  if v_completed then
+    raise exception 'stale first lease token unexpectedly completed a reclaimed item';
+  end if;
+
+  update public.njp_discovery_work_items
+     set lease_expires_at = now() - interval '1 second'
+   where id = v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.attempt_count <> 3 or v_item.status <> 'leased'
+     or v_item.lease_token = v_second_token then
+    raise exception 'expired lease was not reclaimed with a fresh token';
+  end if;
+  v_third_token := v_item.lease_token;
+
+  update public.njp_discovery_work_items
+     set lease_expires_at = now() - interval '1 second'
+   where id = v_work_id;
+
+  select count(*) into v_claimed_count
+    from public.claim_njp_discovery_work_items(1, 30);
+  select status into v_status
+    from public.njp_discovery_work_items where id = v_work_id;
+  if v_claimed_count <> 0 or v_status <> 'terminal_failure' then
+    raise exception 'expired item at max attempts was not made terminal';
+  end if;
+
+  -- Candidate source matching: a candidate from another source must not
+  -- complete this lease; a candidate from the matching source must succeed.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/source-match-test',
+    'https://www.njp.gov.pk/uploads/source-match-test.pdf',
+    repeat('c', 64), repeat('3', 64), '{"title":"source match test"}'::jsonb
+  ) returning id into v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.id <> v_work_id then
+    raise exception 'source-match work item was not claimed';
+  end if;
+
+  v_completed := public.complete_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  if v_completed then
+    raise exception 'cross-source candidate reference unexpectedly completed work';
+  end if;
+
+  v_completed := public.complete_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if not v_completed then
+    raise exception 'same-source candidate reference did not complete work';
+  end if;
+
+  select status into v_status
+    from public.njp_discovery_work_items where id = v_work_id;
+  if v_status <> 'completed' then
+    raise exception 'same-source completion did not persist completed status';
+  end if;
+end
+$$;
+
+reset role;
+
+do $$
+begin
+  if has_table_privilege('anon', 'public.njp_discovery_work_items', 'select')
+     or has_table_privilege('authenticated', 'public.njp_discovery_work_items', 'select') then
+    raise exception 'public-facing roles unexpectedly have ledger table access';
+  end if;
+  if has_function_privilege('anon', 'public.claim_njp_discovery_work_items(integer,integer)', 'execute')
+     or has_function_privilege('authenticated', 'public.claim_njp_discovery_work_items(integer,integer)', 'execute')
+     or has_function_privilege('anon', 'public.complete_njp_discovery_work_item(uuid,uuid,uuid)', 'execute')
+     or has_function_privilege('authenticated', 'public.fail_njp_discovery_work_item(uuid,uuid,text,integer)', 'execute') then
+    raise exception 'public-facing roles unexpectedly have work-queue RPC access';
+  end if;
+end
+$$;
+
+rollback;
