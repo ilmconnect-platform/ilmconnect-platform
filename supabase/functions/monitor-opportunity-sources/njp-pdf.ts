@@ -41,10 +41,11 @@ export async function fetchAndHashOfficialNJPPdf(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
+  let fetchAbortHandler: (() => void) | undefined;
   const fetchTimeout = new Promise<never>((_resolve, reject) => {
-    controller.signal.addEventListener("abort", () => {
-      reject(new Error("NJP original PDF request timed out."));
-    }, { once: true });
+    fetchAbortHandler = () => reject(new Error("NJP original PDF request timed out."));
+    if (controller.signal.aborted) fetchAbortHandler();
+    else controller.signal.addEventListener("abort", fetchAbortHandler, { once: true });
   });
   try {
     response = await Promise.race([
@@ -62,6 +63,10 @@ export async function fetchAndHashOfficialNJPPdf(
       throw new Error("NJP original PDF request timed out.");
     }
     throw new Error("NJP original PDF request failed.");
+  } finally {
+    if (fetchAbortHandler) {
+      controller.signal.removeEventListener("abort", fetchAbortHandler);
+    }
   }
 
   try {
