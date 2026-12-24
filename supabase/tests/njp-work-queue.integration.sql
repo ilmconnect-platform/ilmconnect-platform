@@ -10,6 +10,10 @@ insert into public.opportunity_candidates (id, source_id) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222');
 
+-- This source has pending ledger work but is inactive; claim RPCs must ignore it.
+insert into public.opportunity_sources (id, is_active) values
+  ('33333333-3333-4333-8333-333333333333', false);
+
 set role service_role;
 
 do $$
@@ -394,6 +398,17 @@ begin
     when check_violation then null;
   end;
 
+  -- Pending work for an inactive NJP registry row must remain unclaimed.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence
+  ) values (
+    '33333333-3333-4333-8333-333333333333',
+    'https://www.njp.gov.pk/jobs/inactive-source-test',
+    'https://www.njp.gov.pk/uploads/inactive-source-test.pdf',
+    repeat('8', 64), repeat('8', 64), '{"title":"inactive source test"}'::jsonb
+  );
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
@@ -551,6 +566,11 @@ begin
   );
   if v_transition is not null then
     raise exception 'already-completed work item accepted a late failure transition';
+  end if;
+
+  if (select status from public.njp_discovery_work_items
+       where canonical_listing_url = 'https://www.njp.gov.pk/jobs/inactive-source-test') <> 'pending' then
+    raise exception 'inactive source work item was claimed by the worker';
   end if;
 
   -- Idempotency key uniqueness must reject a duplicate enqueue at the database layer.
