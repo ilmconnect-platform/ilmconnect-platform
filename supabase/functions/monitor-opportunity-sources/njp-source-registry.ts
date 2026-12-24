@@ -34,15 +34,16 @@ function validUuid(value: unknown): value is string {
 
 const NJP_REGISTRY_MAX_RESPONSE_BYTES = 64 * 1024;
 
+function cancelResponseBody(response: Response): void {
+  // Cleanup must never extend a rejected lookup indefinitely.
+  void response.body?.cancel().catch(() => {});
+}
+
 async function readRegistryJson(response: Response, signal: AbortSignal): Promise<unknown> {
   const declared = response.headers.get("content-length");
   if (declared !== null &&
     (!/^\d+$/.test(declared) || Number(declared) > NJP_REGISTRY_MAX_RESPONSE_BYTES)) {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // Preserve the size rejection.
-    }
+    cancelResponseBody(response);
     throw new Error("Source registry response has an invalid or oversized Content-Length.");
   }
   if (!response.body) throw new Error("Source registry response body is empty.");
@@ -52,16 +53,17 @@ async function readRegistryJson(response: Response, signal: AbortSignal): Promis
   let body = "";
   let cancelled = false;
   let timedOut = false;
+  let abortHandler: (() => void) | undefined;
   const abortRead = new Promise<never>((_resolve, reject) => {
-    if (signal.aborted) {
+    abortHandler = () => {
       timedOut = true;
       reject(new Error("Source registry body read timed out."));
+    };
+    if (signal.aborted) {
+      abortHandler();
       return;
     }
-    signal.addEventListener("abort", () => {
-      timedOut = true;
-      reject(new Error("Source registry body read timed out."));
-    }, { once: true });
+    signal.addEventListener("abort", abortHandler, { once: true });
   });
   try {
     while (true) {
@@ -89,6 +91,7 @@ async function readRegistryJson(response: Response, signal: AbortSignal): Promis
     }
     throw new Error("Source registry response could not be read safely.");
   } finally {
+    if (abortHandler) signal.removeEventListener("abort", abortHandler);
     // An abort can race a non-cooperative stream read. Avoid releasing a
     // reader lock while that read is still pending; cancellation is best-effort.
     if (!timedOut) reader.releaseLock();
@@ -148,29 +151,17 @@ export async function lookupNJPSourceRegistry(
       },
     });
     if (response.status >= 300 && response.status < 400) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve redirect rejection.
-      }
+      cancelResponseBody(response);
       throw new Error("Source registry redirects are not accepted.");
     }
     if (!response.ok) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve HTTP status failure.
-      }
+      cancelResponseBody(response);
       throw new Error(`Source registry lookup failed (HTTP ${response.status}).`);
     }
     const contentType = (response.headers.get("content-type") ?? "")
       .split(";", 1)[0].trim().toLowerCase();
     if (contentType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(contentType)) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Preserve content-type rejection.
-      }
+      cancelResponseBody(response);
       throw new Error("Source registry did not return an accepted JSON content type.");
     }
     rows = await readRegistryJson(response, controller.signal);
