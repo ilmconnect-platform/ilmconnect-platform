@@ -135,15 +135,18 @@ export async function readBoundedJsonResponse(
   const mediaType = contentType.split(";")[0].trim().toLowerCase();
   if (mediaType !== "application/json" &&
       !(mediaType.startsWith("application/") && mediaType.endsWith("+json"))) {
-    try { await response.body?.cancel(); } catch { /* Ignore upstream cancellation failures. */ }
+    try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
     throw new SyntaxError("Upstream response must be JSON.");
   }
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
-    if (!Number.isSafeInteger(length) || length < 0) throw new SyntaxError("Invalid upstream content length.");
+    if (!Number.isSafeInteger(length) || length < 0) {
+      try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
+      throw new SyntaxError("Invalid upstream content length.");
+    }
     if (length > maxBytes) {
-      try { await response.body?.cancel(); } catch { /* Ignore upstream cancellation failures. */ }
+      try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
       throw new RangeError("Upstream response is too large.");
     }
   }
