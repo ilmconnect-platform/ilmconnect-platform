@@ -28,6 +28,19 @@ Deno.test("rejects oversized HTML before parsing JSON-LD or links", () => {
   }
 });
 
+Deno.test("rejects UTF-8 oversized HTML even when its character count is below the byte limit", () => {
+  // Each character occupies two UTF-8 bytes while JS string length counts one.
+  const html = "é".repeat(786_433);
+  assertEquals(html.length < 1_572_864, true);
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "The job detail page exceeded the parser input size limit.",
+    ), true);
+  }
+});
+
 Deno.test("rejects JSON-LD graphs that exceed the traversal complexity limit", () => {
   const scriptStart = validHtml.indexOf('<script type="application/ld+json">');
   const scriptEnd = validHtml.indexOf("</script>", scriptStart) + "</script>".length;
