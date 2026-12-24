@@ -245,10 +245,10 @@ async function loadOriginalPreview() {
 function renderHistory() {
   const events = auditEvents.filter((e) => e.candidate_id === selectedId);
   const truncationNotice = auditHistoryMayBeTruncated
-    ? "<p class='muted'>Showing at most the latest 300 review events across the queue. Older history may be omitted.</p>"
+    ? "<p class='muted'>Showing at most the latest 1000 review events for the displayed candidates. Older history may be omitted.</p>"
     : "";
   const emptyMessage = auditHistoryMayBeTruncated
-    ? "<p class='muted'>No event for this candidate appears in the latest 300 records. Older history may exist.</p>"
+    ? "<p class='muted'>No event for this candidate appears in the latest 1000 records for the displayed queue. Older history may exist.</p>"
     : "<p class='muted'>No review events recorded for this candidate.</p>";
   $("reviewHistory").innerHTML = "<h2 style='font-size:15px;margin:0 0 8px'>Decision history</h2>" +
     truncationNotice + (events.length ? events.map((e) => `
