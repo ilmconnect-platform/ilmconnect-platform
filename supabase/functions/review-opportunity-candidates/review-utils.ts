@@ -99,19 +99,28 @@ export async function readBoundedJsonBody(
     if (timeoutSignal.aborted) fail();
     else timeoutSignal.addEventListener("abort", fail, { once: true });
   });
+  let pendingRead = false;
   try {
     while (true) {
-      const { done, value } = await Promise.race([reader.read(), timeoutPromise]);
-      if (done) break;
-      totalBytes += value.byteLength;
+      const read = reader.read();
+      pendingRead = true;
+      const result = await Promise.race([read, timeoutPromise]);
+      pendingRead = false;
+      if (result.done) break;
+      totalBytes += result.value.byteLength;
       if (totalBytes > maxBytes) throw new RangeError("Request body is too large.");
-      chunks.push(value);
+      chunks.push(result.value);
     }
   } catch (error) {
-    try { await reader.cancel(error); } catch { /* The request stream may already be closed. */ }
+    // Cancellation is best-effort: an untrusted request stream must not be
+    // able to keep the review endpoint hanging by never settling cancel().
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore cancellation failures. */ }
     throw error;
   } finally {
-    reader.releaseLock();
+    // A timed-out, non-cooperative read may still hold the reader lock.
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* The stream may already be closed. */ }
+    }
   }
   const bytes = new Uint8Array(totalBytes);
   let offset = 0;
