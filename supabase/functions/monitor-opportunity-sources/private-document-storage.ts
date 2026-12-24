@@ -62,7 +62,7 @@ async function readBoundedResponseBytes(
   let total = 0;
   let readPending = false;
   let rejectAbort!: (reason: Error) => void;
-  const onAbort = () => rejectAbort();
+  const onAbort = () => rejectAbort(new Error("Private document storage request timed out."));
   const abortPromise = new Promise<never>((_resolve, reject) => {
     rejectAbort = reject;
     if (signal.aborted) reject(new Error("Private document storage request timed out."));
