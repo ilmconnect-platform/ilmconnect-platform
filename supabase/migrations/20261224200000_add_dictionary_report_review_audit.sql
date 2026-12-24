@@ -17,6 +17,9 @@ create index if not exists dictionary_report_review_events_report_idx
 alter table public.dictionary_correction_report_review_events enable row level security;
 revoke all on table public.dictionary_correction_report_review_events from public, anon, authenticated;
 grant select on table public.dictionary_correction_report_review_events to service_role;
+-- The review Edge Function uses service_role only for these four review fields.
+grant update (status, reviewed_by, reviewed_at, review_note)
+  on table public.dictionary_correction_reports to service_role;
 
 create or replace function public.record_dictionary_correction_report_review_event()
 returns trigger
