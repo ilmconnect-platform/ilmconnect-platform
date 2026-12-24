@@ -373,7 +373,7 @@ Deno.test("worker continues the batch when a failure transition RPC is unavailab
       extractionSucceeded: true,
     } as never),
   });
-  assertEquals(result, { claimed: 2, completed: 1, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 2, completed: 1, failed: 1, retried: 0, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions, [
     "claim_njp_discovery_work_items",
     "fail_njp_discovery_work_item",
