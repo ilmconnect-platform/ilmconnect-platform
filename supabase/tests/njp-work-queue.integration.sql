@@ -97,6 +97,69 @@ begin
       discovery_document_sha256, idempotency_key, validated_evidence
     ) values (
       '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/non-https-document',
+      'http://www.njp.gov.pk/uploads/not-https.pdf',
+      repeat('f', 64), repeat('f', 64), '{"title":"invalid document URL"}'::jsonb
+    );
+    raise exception 'non-HTTPS document URL unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      attempt_count
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/negative-attempts',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('b', 64), '{"title":"negative attempts"}'::jsonb, -1
+    );
+    raise exception 'negative attempt count unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      max_attempts
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/zero-attempt-budget',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('c', 64), '{"title":"zero attempt budget"}'::jsonb, 0
+    );
+    raise exception 'zero max_attempts unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      max_attempts
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/excessive-attempt-budget',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('d', 64), '{"title":"excessive attempt budget"}'::jsonb, 21
+    );
+    raise exception 'max_attempts above 20 unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
       'https://www.njp.gov.pk/jobs/bad-hash',
       'https://www.njp.gov.pk/uploads/test.pdf',
       'not-a-sha256', repeat('b', 64), '{"title":"invalid hash"}'::jsonb
