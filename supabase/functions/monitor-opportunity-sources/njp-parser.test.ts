@@ -17,6 +17,33 @@ const validHtml = `
 <a href="/uploads/advertisement-123.pdf">Download Advertisement PDF</a>
 </body></html>`;
 
+Deno.test("rejects JSON-LD graphs that exceed the traversal complexity limit", () => {
+  const html = validHtml.replace(
+    /<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/,
+    '<script type="application/ld+json">' + JSON.stringify({
+      "@graph": [
+        {
+          "@type": "JobPosting",
+          "title": "Junior Clerk",
+          "hiringOrganization": { "name": "Example Federal Department" },
+          "datePosted": "2026-12-01",
+          "validThrough": "2026-12-31",
+          "description": "Qualification details are in the advertisement.",
+        },
+        ...Array.from({ length: 10_001 }, () => ({ "@type": "Thing" })),
+      ],
+    }) + "</script>",
+  );
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "A JSON-LD block exceeded the structured-data complexity limit.",
+    ), true);
+  }
+});
+
+
 Deno.test("extracts explicit NJP JobPosting evidence and one labelled official PDF", () => {
   const result = parseNJPJobDetail(validHtml, "https://www.njp.gov.pk/jobs/detail/123");
   assertEquals(result.ok, true);
