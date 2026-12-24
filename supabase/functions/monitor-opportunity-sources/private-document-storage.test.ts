@@ -258,3 +258,21 @@ Deno.test("times out while reading a stalled duplicate PDF response body", async
   assertEquals(calls, 2);
   assertEquals(observedAbort, true);
 });
+
+Deno.test("times out a duplicate PDF body even when its stream ignores abort", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 10 }, (_input, _init) => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("duplicate", { status: 409 }));
+      const body = new ReadableStream<Uint8Array>({
+        pull() { return new Promise(() => {}); },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    }),
+    Error,
+    "timed out",
+  );
+  assertEquals(calls, 2);
+});
