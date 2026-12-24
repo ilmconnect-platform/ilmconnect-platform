@@ -49,7 +49,7 @@ async function readBoundedResponseText(
     }
     return new TextDecoder("utf-8", { fatal: true }).decode(combined);
   } catch (error) {
-    void reader.cancel().catch(() => {});
+    await reader.cancel().catch(() => {});
     throw error;
   } finally {
     reader.releaseLock();
