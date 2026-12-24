@@ -82,11 +82,18 @@ export async function readBoundedBody(
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<number> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new Error("Source response limit must be a non-negative safe integer.");
+  }
   const lengthHeader = response.headers.get("content-length");
-  if (lengthHeader && Number(lengthHeader) > maxBytes) {
+  if (
+    lengthHeader !== null &&
+    (!/^\\d+$/.test(lengthHeader) || !Number.isSafeInteger(Number(lengthHeader)) ||
+      Number(lengthHeader) > maxBytes)
+  ) {
     // Cancellation is best-effort; never let an uncooperative stream delay rejection.
     void response.body?.cancel().catch(() => {});
-    throw new Error("Source response exceeds the configured size limit.");
+    throw new Error("Source response has an invalid or oversized Content-Length.");
   }
   if (!response.body) return 0;
 
