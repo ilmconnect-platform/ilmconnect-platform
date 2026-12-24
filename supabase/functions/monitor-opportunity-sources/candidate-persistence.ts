@@ -17,7 +17,7 @@ export type FetchLike = (
 
 const CANDIDATE_QUEUE_MAX_RESPONSE_BYTES = 32 * 1024;
 
-async function readCandidateInsertResponse(response: Response): Promise<unknown> {
+async function readCandidateInsertResponse(response: Response, signal: AbortSignal): Promise<unknown> {
   const declared = response.headers.get("content-length");
   if (declared !== null &&
     (!/^\d+$/.test(declared) || Number(declared) > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES)) {
@@ -34,9 +34,20 @@ async function readCandidateInsertResponse(response: Response): Promise<unknown>
   let total = 0;
   let body = "";
   let cancelled = false;
+  let readPending = false;
+  let rejectAbort!: (reason: Error) => void;
+  const onAbort = () => rejectAbort(new Error("Candidate queue insert timed out."));
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    rejectAbort = reject;
+    if (signal.aborted) reject(new Error("Candidate queue insert timed out."));
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      readPending = true;
+      const result = await Promise.race([reader.read(), abortPromise]);
+      readPending = false;
+      const { done, value } = result;
       if (done) break;
       total += value.byteLength;
       if (total > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES) {
@@ -53,16 +64,17 @@ async function readCandidateInsertResponse(response: Response): Promise<unknown>
     body += decoder.decode();
   } catch (error) {
     if (!cancelled) {
-      try {
-        await reader.cancel(error);
-      } catch {
-        // Preserve the original stream failure.
-      }
+      void reader.cancel(error).catch(() => {});
     }
-    if (error instanceof Error && error.message.includes("configured size limit")) throw error;
+    if (error instanceof Error && (
+      error.message.includes("configured size limit") ||
+      error.message.includes("timed out")
+    )) throw error;
     throw new Error("Candidate queue response could not be read safely.");
   } finally {
-    reader.releaseLock();
+    signal.removeEventListener("abort", onAbort);
+    // Do not wait for a hostile stream's pending read or cancellation algorithm.
+    if (!readPending) reader.releaseLock();
   }
   try {
     return JSON.parse(body);
@@ -148,7 +160,7 @@ export async function persistCandidateQueueRow(
       }
       throw new Error("Candidate queue did not return an accepted JSON content type.");
     }
-    const insertedRows: unknown = await readCandidateInsertResponse(response);
+    const insertedRows: unknown = await readCandidateInsertResponse(response, controller.signal);
     if (!Array.isArray(insertedRows)) {
       throw new Error("Candidate queue returned an unexpected insert response.");
     }
