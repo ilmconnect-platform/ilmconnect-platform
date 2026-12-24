@@ -19,7 +19,7 @@ begin
     raise not_null_violation using message = 'work item id and lease token are required';
   end if;
 
-  update public.njp_discovery_work_items
+  update public.njp_discovery_work_items as work_item
      set status = 'completed',
          candidate_id = p_candidate_id,
          completed_at = now(),
@@ -37,7 +37,7 @@ begin
          select 1
            from public.opportunity_candidates c
           where c.id = p_candidate_id
-            and c.source_id = public.njp_discovery_work_items.source_id
+            and c.source_id = work_item.source_id
        )
      );
 
