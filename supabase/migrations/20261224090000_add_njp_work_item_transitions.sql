@@ -7,15 +7,12 @@ create or replace function public.complete_njp_discovery_work_item(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
   v_updated integer;
 begin
-  if auth.role() is distinct from 'service_role' then
-    raise insufficient_privilege using message = 'service_role is required';
-  end if;
   if p_work_item_id is null or p_lease_token is null then
     raise not_null_violation using message = 'work item id and lease token are required';
   end if;
@@ -46,15 +43,12 @@ create or replace function public.fail_njp_discovery_work_item(
 )
 returns text
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
   v_status text;
 begin
-  if auth.role() is distinct from 'service_role' then
-    raise insufficient_privilege using message = 'service_role is required';
-  end if;
   if p_work_item_id is null or p_lease_token is null then
     raise not_null_violation using message = 'work item id and lease token are required';
   end if;
