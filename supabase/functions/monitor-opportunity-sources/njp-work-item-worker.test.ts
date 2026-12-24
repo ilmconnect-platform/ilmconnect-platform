@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert";
+import { assertEquals, assertRejects } from "jsr:@std/assert";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 import type { NjpWorkItemFetchLike } from "./njp-work-item-persistence.ts";
 
@@ -111,4 +111,28 @@ Deno.test("worker refuses malformed lease rows and never calls an unguarded tran
   });
   assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
   assertEquals(transitions.length, 0);
+});
+
+Deno.test("worker rejects oversized RPC response bodies before parsing", async () => {
+  const oversized = new Uint8Array(256 * 1024 + 1);
+  const fetcher: NjpWorkItemFetchLike = async () => new Response(oversized, {
+    headers: { "content-type": "application/json" },
+  });
+  await assertRejects(
+    () => processNJPDiscoveryWorkQueue(config, { fetcher }),
+    Error,
+    "oversized",
+  );
+});
+
+Deno.test("worker RPC response body reads obey the configured timeout", async () => {
+  const fetcher: NjpWorkItemFetchLike = async () => new Response(
+    new ReadableStream<Uint8Array>({ start() {} }),
+    { headers: { "content-type": "application/json" } },
+  );
+  await assertRejects(
+    () => processNJPDiscoveryWorkQueue({ ...config, timeoutMs: 20 }, { fetcher }),
+    Error,
+    "timed out",
+  );
 });
