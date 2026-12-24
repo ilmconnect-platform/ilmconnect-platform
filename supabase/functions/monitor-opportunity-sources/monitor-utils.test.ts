@@ -168,6 +168,16 @@ Deno.test("readBoundedBody accepts a body at the exact byte limit", async () => 
   }
 });
 
+Deno.test("readBoundedBody accepts a valid numeric Content-Length", async () => {
+  const response = new Response("four", {
+    headers: { "content-length": "4" },
+  });
+  const bytesRead = await readBoundedBody(response, 4);
+  if (bytesRead !== 4) {
+    throw new Error(`Expected declared 4-byte body to be accepted, received ${bytesRead}.`);
+  }
+});
+
 Deno.test("readBoundedBody accepts an empty response body", async () => {
   const bytesRead = await readBoundedBody(new Response(null), 4);
   if (bytesRead !== 0) {
