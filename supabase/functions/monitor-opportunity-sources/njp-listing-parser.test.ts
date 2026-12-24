@@ -97,3 +97,21 @@ Deno.test("rejects UTF-8 oversized listing HTML when character count is below th
     )
   );
 });
+
+
+Deno.test("extracts current and legacy numeric NJP detail link routes", () => {
+  const html = `
+    <a href="/index.php/jobs/10809">Member Pakistan Digital Authority</a>
+    <a href="/jobs/8588">Scientific Officer</a>
+    <a href="/jobs/detail/123">Legacy detail route</a>
+    <a href="/index.php/jobs/live">Live jobs navigation</a>
+    <a href="/index.php/jobs/upcoming">Upcoming jobs navigation</a>
+    <a href="/index.php/jobs/not-a-number">Invalid detail identifier</a>
+  `;
+  const results = parseNjpListingLinks(html, "https://www.njp.gov.pk/index.php/jobs/live");
+  assertEquals(results.map((item) => item.canonicalUrl), [
+    "https://www.njp.gov.pk/index.php/jobs/10809",
+    "https://www.njp.gov.pk/jobs/8588",
+    "https://www.njp.gov.pk/jobs/detail/123",
+  ]);
+});
