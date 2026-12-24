@@ -203,6 +203,24 @@ Deno.test("reports a timeout while reading a registry response body", async () =
 });
 
 
+Deno.test("times out when a registry body stream ignores cancellation signals", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry({ ...config, timeoutMs: 10 }, async () => {
+      const body = new ReadableStream<Uint8Array>({
+        pull() {
+          return new Promise<void>(() => {});
+        },
+      });
+      return new Response(body, {
+        headers: { "content-type": "application/json" },
+      });
+    }),
+    Error,
+    "timed out",
+  );
+});
+
+
 Deno.test("rejects a non-JSON registry response even when its body looks like JSON", async () => {
   await assertRejects(
     () => lookupNJPSourceRegistry(config, async () => new Response("[]", {
