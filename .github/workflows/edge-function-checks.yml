@@ -10,6 +10,7 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "script.js"
+      - "index.html"
       - "dictionary-core.js"
       - "dictionary-core.test.js"
       - "dictionary-report-core.js"
