@@ -323,6 +323,11 @@ Deno.test("validateOpportunitySourceRows rejects malformed, oversized, and unsaf
     { ...valid, check_interval_minutes: 10081 },
     { ...valid, last_checked_at: "not-a-date" },
     { ...valid, last_checked_at: "12/22/2026" },
+    { ...valid, last_checked_at: "2026-02-30T07:00:00Z" },
+    { ...valid, last_checked_at: "2026-13-01T07:00:00Z" },
+    { ...valid, last_checked_at: "2026-12-24T25:00:00Z" },
+    { ...valid, last_checked_at: "2026-12-24T07:00:00+15:00" },
+    { ...valid, last_checked_at: "2026-12-24T07:00:00+14:30" },
   ];
   for (const row of invalidRows) {
     let rejected = false;
