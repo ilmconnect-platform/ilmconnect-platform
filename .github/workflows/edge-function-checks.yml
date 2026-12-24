@@ -74,3 +74,47 @@ jobs:
 
       - name: Test service worker private-media cache policy
         run: node --test sw.test.js
+
+  njp-sql-integration:
+    name: NJP PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ilmconnect_njp_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ilmconnect_njp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: ilmconnect_njp_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create disposable SQL test fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.bootstrap.sql
+
+      - name: Apply committed NJP queue migrations to disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_create_njp_discovery_work_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224090000_add_njp_work_item_transitions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224110000_guard_njp_candidate_source_on_completion.sql
+
+      - name: Verify retry, lease expiry, source matching, and role isolation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.integration.sql
