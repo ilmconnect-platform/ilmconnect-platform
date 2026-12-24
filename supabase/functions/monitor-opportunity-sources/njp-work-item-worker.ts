@@ -1,0 +1,209 @@
+import type { CandidatePersistenceConfig } from "./candidate-persistence.ts";
+import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
+import { fetchAndHashOfficialNJPPdf } from "./njp-pdf.ts";
+import { ingestNJPDocumentIntoPrivateQueue } from "./njp-ingestion.ts";
+import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
+import type { NjpWorkItemFetchLike } from "./njp-work-item-persistence.ts";
+
+type LeasedWorkItem = {
+  id: string;
+  source_id: string;
+  canonical_listing_url: string;
+  original_document_url: string;
+  discovery_document_sha256: string;
+  validated_evidence: NjpVerifiedDocumentEvidence;
+  status: "leased";
+  lease_token: string;
+};
+
+export type NjpQueueWorkerConfig = CandidatePersistenceConfig & {
+  batchSize?: number;
+  leaseSeconds?: number;
+  retryDelaySeconds?: number;
+};
+
+export type NjpQueueWorkerResult = {
+  claimed: number;
+  completed: number;
+  failed: number;
+  staleTransitions: number;
+};
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function validateLeasedWorkItem(value: unknown): LeasedWorkItem {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("NJP queue returned a malformed work item.");
+  }
+  const row = value as Partial<LeasedWorkItem>;
+  if (
+    !isUuid(row.id) || !isUuid(row.source_id) || !isUuid(row.lease_token) ||
+    row.status !== "leased" ||
+    typeof row.canonical_listing_url !== "string" ||
+    typeof row.original_document_url !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(row.discovery_document_sha256 ?? "") ||
+    !row.validated_evidence || typeof row.validated_evidence !== "object" ||
+    Array.isArray(row.validated_evidence)
+  ) {
+    throw new Error("NJP queue returned a malformed leased work item.");
+  }
+  const listing = new URL(row.canonical_listing_url);
+  const document = new URL(row.original_document_url);
+  if (listing.protocol !== "https:" || listing.hostname !== "www.njp.gov.pk" ||
+    listing.username || listing.password || listing.hash ||
+    document.protocol !== "https:" || document.hostname !== "www.njp.gov.pk" ||
+    document.username || document.password || !/\.pdf$/i.test(document.pathname)) {
+    throw new Error("NJP queue work item contains an untrusted official URL.");
+  }
+  if (
+    row.validated_evidence.canonicalUrl !== listing.toString() ||
+    row.validated_evidence.sourceDocumentUrl !== document.toString() ||
+    row.validated_evidence.sourceDocumentSha256?.toLowerCase() !== row.discovery_document_sha256.toLowerCase()
+  ) {
+    throw new Error("NJP queued evidence does not match its persisted identity.");
+  }
+  return row as LeasedWorkItem;
+}
+
+async function callRpc(
+  config: NjpQueueWorkerConfig,
+  rpcName: string,
+  args: Record<string, unknown>,
+  fetcher: NjpWorkItemFetchLike,
+): Promise<unknown> {
+  let base: URL;
+  try { base = new URL(config.supabaseUrl); } catch {
+    throw new Error("NJP queue worker database URL is invalid.");
+  }
+  if (base.protocol !== "https:" || base.username || base.password || base.port) {
+    throw new Error("NJP queue worker requires a trusted HTTPS database URL.");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), config.timeoutMs ?? 10_000);
+  try {
+    const response = await fetcher(new URL(`/rest/v1/rpc/${rpcName}`, base), {
+      method: "POST",
+      redirect: "manual",
+      signal: controller.signal,
+      headers: {
+        apikey: config.serviceRoleKey,
+        authorization: `Bearer ${config.serviceRoleKey}`,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(args),
+    });
+    if (response.status >= 300 && response.status < 400) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error("NJP queue worker RPC redirects are not accepted.");
+    }
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error(`NJP queue worker RPC failed (HTTP ${response.status}).`);
+    }
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > 256 * 1024) {
+      throw new Error("NJP queue worker RPC response is oversized.");
+    }
+    try { return JSON.parse(text); } catch {
+      throw new Error("NJP queue worker RPC returned invalid JSON.");
+    }
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("NJP queue worker RPC timed out.");
+    if (error instanceof Error && error.message.startsWith("NJP queue worker")) throw error;
+    throw new Error("NJP queue worker RPC request failed.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Claims a bounded batch and processes each lease independently. Completion
+ * and failure always use the exact lease token returned by the atomic claim.
+ * Expired/reclaimed leases therefore cannot be changed by an old worker.
+ */
+export async function processNJPDiscoveryWorkQueue(
+  config: NjpQueueWorkerConfig,
+  dependencies: {
+    fetcher?: NjpWorkItemFetchLike;
+    pdfFetcher?: typeof fetch;
+    storageConfig?: PrivateOpportunityDocumentConfig;
+    storageFetcher?: NjpWorkItemFetchLike;
+  } = {},
+): Promise<NjpQueueWorkerResult> {
+  if (!config.serviceRoleKey?.trim()) throw new Error("NJP queue worker service credentials are unavailable.");
+  const batchSize = config.batchSize ?? 5;
+  const leaseSeconds = config.leaseSeconds ?? 300;
+  const retryDelaySeconds = config.retryDelaySeconds ?? 300;
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 25) {
+    throw new Error("NJP queue worker batch size must be between 1 and 25.");
+  }
+  if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 30 || leaseSeconds > 1800) {
+    throw new Error("NJP queue worker lease duration must be between 30 and 1800 seconds.");
+  }
+  if (!Number.isSafeInteger(retryDelaySeconds) || retryDelaySeconds < 5 || retryDelaySeconds > 86400) {
+    throw new Error("NJP queue worker retry delay must be between 5 and 86400 seconds.");
+  }
+  const fetcher = dependencies.fetcher ?? fetch;
+  const claimedValue = await callRpc(config, "claim_njp_discovery_work_items", {
+    p_batch_size: batchSize,
+    p_lease_seconds: leaseSeconds,
+  }, fetcher);
+  if (!Array.isArray(claimedValue) || claimedValue.length > batchSize) {
+    throw new Error("NJP queue claim returned an invalid batch.");
+  }
+  const result: NjpQueueWorkerResult = {
+    claimed: claimedValue.length,
+    completed: 0,
+    failed: 0,
+    staleTransitions: 0,
+  };
+
+  for (const raw of claimedValue) {
+    let item: LeasedWorkItem | null = null;
+    try {
+      item = validateLeasedWorkItem(raw);
+      const pdf = await fetchAndHashOfficialNJPPdf(
+        item.original_document_url,
+        dependencies.pdfFetcher ?? fetch,
+      );
+      if (pdf.sha256.toLowerCase() !== item.discovery_document_sha256.toLowerCase()) {
+        throw new Error("Original NJP PDF changed after discovery; work item requires review.");
+      }
+      const ingested = await ingestNJPDocumentIntoPrivateQueue(
+        item.validated_evidence,
+        item.source_id,
+        pdf.bytes,
+        config,
+        {
+          storageConfig: dependencies.storageConfig ?? config,
+          storageFetcher: dependencies.storageFetcher,
+        },
+      );
+      const candidateId = ingested.ingestion.persistence.inserted
+        ? ingested.ingestion.persistence.candidateId
+        : null;
+      const completed = await callRpc(config, "complete_njp_discovery_work_item", {
+        p_work_item_id: item.id,
+        p_lease_token: item.lease_token,
+        p_candidate_id: candidateId,
+      }, fetcher);
+      if (completed !== true) result.staleTransitions++;
+      else result.completed++;
+    } catch (error) {
+      result.failed++;
+      if (!item) continue;
+      const failure = await callRpc(config, "fail_njp_discovery_work_item", {
+        p_work_item_id: item.id,
+        p_lease_token: item.lease_token,
+        p_error: (error instanceof Error ? error.message : "NJP worker failed.").slice(0, 1000),
+        p_retry_delay_seconds: retryDelaySeconds,
+      }, fetcher);
+      if (failure === null) result.staleTransitions++;
+    }
+  }
+  return result;
+}
