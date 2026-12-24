@@ -654,7 +654,7 @@ update public.opportunity_candidates
        review_notes = 'Official evidence did not satisfy the required criteria.'
  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-do $
+do $$
 declare
   v_count integer;
 begin
@@ -673,7 +673,7 @@ begin
     raise exception 'rejection did not append the expected second audit event';
   end if;
 end
-$;
+$$;
 
 reset role;
 
