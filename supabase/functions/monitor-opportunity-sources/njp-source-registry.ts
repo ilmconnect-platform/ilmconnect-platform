@@ -1,3 +1,4 @@
+import { validateSupabaseProjectUrl } from "./monitor-utils.ts";
 import type { FetchLike } from "./candidate-persistence.ts";
 
 export const NJP_SOURCE_NAME = "National Jobs Portal";
@@ -103,12 +104,10 @@ export async function lookupNJPSourceRegistry(
   }
   let baseUrl: URL;
   try {
-    baseUrl = new URL(config.supabaseUrl);
+    // Use the same strict plain-origin validation as the monitor's DB client.
+    baseUrl = validateSupabaseProjectUrl(config.supabaseUrl);
   } catch {
-    throw new Error("Source registry database URL is invalid.");
-  }
-  if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password || baseUrl.port) {
-    throw new Error("Source registry database URL must be a trusted HTTPS URL.");
+    throw new Error("Source registry database URL must be a plain trusted HTTPS origin.");
   }
 
   const endpoint = new URL("/rest/v1/opportunity_sources", baseUrl);
