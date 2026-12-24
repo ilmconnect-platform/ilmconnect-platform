@@ -88,3 +88,38 @@ Deno.test("enqueue does not disclose credentials in request URL", async () => {
   assertEquals(url.includes(config.serviceRoleKey), false);
   assertEquals(authorization, `Bearer ${config.serviceRoleKey}`);
 });
+
+
+Deno.test("enqueue stops reading an oversized streamed response before buffering it", async () => {
+  const fetcher: NjpWorkItemFetchLike = async () => new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(32 * 1024));
+        controller.enqueue(new Uint8Array(1));
+        controller.close();
+      },
+    }),
+    { status: 201, headers: { "content-type": "application/json" } },
+  );
+  await assertRejects(
+    () => enqueueNJPDiscoveryWorkItem(input, config, fetcher),
+    Error,
+    "response is oversized",
+  );
+});
+
+Deno.test("enqueue enforces its timeout while a response body is still streaming", async () => {
+  const fetcher: NjpWorkItemFetchLike = async () => new Response(
+    new ReadableStream<Uint8Array>({
+      start() {
+        // Simulate a server that never finishes its response body.
+      },
+    }),
+    { status: 201, headers: { "content-type": "application/json" } },
+  );
+  await assertRejects(
+    () => enqueueNJPDiscoveryWorkItem(input, { ...config, timeoutMs: 5 }, fetcher),
+    Error,
+    "timed out",
+  );
+});
