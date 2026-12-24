@@ -34,7 +34,7 @@ function validUuid(value: unknown): value is string {
 
 const NJP_REGISTRY_MAX_RESPONSE_BYTES = 64 * 1024;
 
-async function readRegistryJson(response: Response): Promise<unknown> {
+async function readRegistryJson(response: Response, signal: AbortSignal): Promise<unknown> {
   const declared = response.headers.get("content-length");
   if (declared !== null &&
     (!/^\d+$/.test(declared) || Number(declared) > NJP_REGISTRY_MAX_RESPONSE_BYTES)) {
@@ -51,18 +51,26 @@ async function readRegistryJson(response: Response): Promise<unknown> {
   let total = 0;
   let body = "";
   let cancelled = false;
+  let timedOut = false;
+  const abortRead = new Promise<never>((_resolve, reject) => {
+    if (signal.aborted) {
+      timedOut = true;
+      reject(new Error("Source registry body read timed out."));
+      return;
+    }
+    signal.addEventListener("abort", () => {
+      timedOut = true;
+      reject(new Error("Source registry body read timed out."));
+    }, { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await Promise.race([reader.read(), abortRead]);
       if (done) break;
       total += value.byteLength;
       if (total > NJP_REGISTRY_MAX_RESPONSE_BYTES) {
         cancelled = true;
-        try {
-          await reader.cancel();
-        } catch {
-          // Preserve the size rejection.
-        }
+        void reader.cancel().catch(() => {});
         throw new Error("Source registry response exceeded the configured size limit.");
       }
       body += decoder.decode(value, { stream: true });
@@ -70,18 +78,20 @@ async function readRegistryJson(response: Response): Promise<unknown> {
     body += decoder.decode();
   } catch (error) {
     if (!cancelled) {
-      try {
-        await reader.cancel(error);
-      } catch {
-        // Preserve the original stream failure.
-      }
+      cancelled = true;
+      void reader.cancel(error).catch(() => {});
+    }
+    if (timedOut) {
+      throw new Error("Source registry body read timed out.");
     }
     if (error instanceof Error && error.message.includes("configured size limit")) {
       throw error;
     }
     throw new Error("Source registry response could not be read safely.");
   } finally {
-    reader.releaseLock();
+    // An abort can race a non-cooperative stream read. Avoid releasing a
+    // reader lock while that read is still pending; cancellation is best-effort.
+    if (!timedOut) reader.releaseLock();
   }
   try {
     return JSON.parse(body);
@@ -163,7 +173,7 @@ export async function lookupNJPSourceRegistry(
       }
       throw new Error("Source registry did not return an accepted JSON content type.");
     }
-    rows = await readRegistryJson(response);
+    rows = await readRegistryJson(response, controller.signal);
   } catch (error) {
     if (controller.signal.aborted) {
       throw new Error("Source registry lookup timed out.");
