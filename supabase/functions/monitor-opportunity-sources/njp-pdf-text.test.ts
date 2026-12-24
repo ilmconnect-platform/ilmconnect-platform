@@ -53,6 +53,17 @@ Deno.test("enforces the extracted-text cap cumulatively across pages", async () 
   );
 });
 
+Deno.test("rejects malformed non-string page text from the PDF parser", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(
+      bytes,
+      async () => ({ numPages: 2, text: ["valid page", null] as unknown as string[] }),
+    ),
+    Error,
+    "invalid page text",
+  );
+});
+
 Deno.test("rejects extracted text over the character limit", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(
