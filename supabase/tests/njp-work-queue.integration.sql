@@ -703,7 +703,7 @@ begin
      or has_table_privilege('service_role', 'public.opportunity_candidate_review_events', 'truncate') then
     raise exception 'service_role unexpectedly has direct mutation privileges on review history';
   end if;
-  if not has_function_privilege('service_role', 'public.record_opportunity_candidate_review_event()', 'execute') = false then
+  if has_function_privilege('service_role', 'public.record_opportunity_candidate_review_event()', 'execute') then
     raise exception 'service_role unexpectedly has direct execute access to the audit trigger function';
   end if;
 end
