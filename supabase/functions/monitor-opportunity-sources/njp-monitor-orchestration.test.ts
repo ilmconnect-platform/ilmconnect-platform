@@ -212,3 +212,80 @@ Deno.test("one failed original-PDF fetch is isolated and later listings still en
     assertEquals(result.intake.map((item) => item.status), ["intake_failed", "verification_pending"]);
   }
 });
+
+
+Deno.test("hard-times out a non-cooperative orchestration PDF fetcher and continues safely", async () => {
+  const makeEvidence = (id: string): NjpVerifiedDocumentEvidence => ({
+    opportunityType: "government_job",
+    title: `Example Officer ${id}`,
+    issuer: "Example Department",
+    officialDomain: NJP_OFFICIAL_DOMAIN,
+    canonicalUrl: `https://www.njp.gov.pk/jobs/${id}`,
+    sourceDocumentUrl: `https://www.njp.gov.pk/uploads/${id}.pdf`,
+    sourceDocumentSha256: "a".repeat(64),
+    sourceDocumentSize: 20,
+    applicationUrl: `https://www.njp.gov.pk/apply/${id}`,
+    publishedOn: "2026-12-01",
+    deadline: "2027-01-15",
+    eligibility: { sourceDescription: "See original advertisement." },
+  } as NjpVerifiedDocumentEvidence);
+  const first = makeEvidence("101");
+  const second = makeEvidence("102");
+  const pdfBytes = new TextEncoder().encode("%PDF-1.7\\nfixture");
+  const ingested: string[] = [];
+
+  const result = await runRegistryGatedNJPDiscovery(registryConfig, candidateConfig, {
+    pdfTimeoutMs: 5,
+    lookup: async () => ({ status: "found_active", source: { ...source, is_active: true } }),
+    discover: async (url) => ({
+      listingPageUrl: url,
+      detailPagesChecked: 2,
+      outcomes: [
+        { listing: { canonicalUrl: first.canonicalUrl, title: first.title, listingPageUrl: NJP_REGISTERED_LISTING_URL }, ok: true, evidence: first },
+        { listing: { canonicalUrl: second.canonicalUrl, title: second.title, listingPageUrl: NJP_REGISTERED_LISTING_URL }, ok: true, evidence: second },
+      ],
+    }),
+    fetchPdf: async (url) => {
+      if (url === first.sourceDocumentUrl) return await new Promise(() => {});
+      return { url, contentType: "application/pdf", bytes: pdfBytes, size: pdfBytes.byteLength, sha256: "b".repeat(64) };
+    },
+    ingest: async (evidence) => {
+      ingested.push(evidence.canonicalUrl);
+      return {
+        ingestion: {
+          candidateStatus: "verification_pending",
+          gateReasons: [],
+          persistence: { inserted: true, candidateId: "candidate-after-timeout" },
+        },
+        evidenceReview: null,
+        reviewedDocumentSha256: "b".repeat(64),
+        extractionSucceeded: true,
+      } as NjpDocumentIngestionResult;
+    },
+  });
+
+  assertEquals(result.status, "private_intake_completed");
+  assertEquals(ingested, [second.canonicalUrl]);
+  if (result.status === "private_intake_completed") {
+    assertEquals(result.intake.map((item) => item.status), ["intake_failed", "verification_pending"]);
+  }
+});
+
+Deno.test("rejects invalid orchestration PDF timeout before discovery", async () => {
+  let discoveryCalled = false;
+  let rejected = false;
+  try {
+    await runRegistryGatedNJPDiscovery(registryConfig, candidateConfig, {
+      pdfTimeoutMs: 0,
+      lookup: async () => ({ status: "found_active", source: { ...source, is_active: true } }),
+      discover: async (url) => {
+        discoveryCalled = true;
+        return { listingPageUrl: url, detailPagesChecked: 0, outcomes: [] };
+      },
+    });
+  } catch {
+    rejected = true;
+  }
+  assertEquals(rejected, true);
+  assertEquals(discoveryCalled, false);
+});
