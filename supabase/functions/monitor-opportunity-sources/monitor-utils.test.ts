@@ -277,6 +277,24 @@ Deno.test("readBoundedJson rejects declared and streamed oversized bodies", asyn
   }
 });
 
+Deno.test("readBoundedJson rejects unsafe Content-Length integers", async () => {
+  for (const contentLength of ["-1", "1.5", "9007199254740992", " 4"]) {
+    let rejected = false;
+    try {
+      await readBoundedJson(
+        new Response("{}", { headers: { "content-length": contentLength } }),
+        16,
+      );
+    } catch (error) {
+      rejected = error instanceof Error &&
+        error.message.includes("invalid or oversized Content-Length");
+    }
+    if (!rejected) {
+      throw new Error(`Expected unsafe JSON Content-Length to be rejected: ${contentLength}`);
+    }
+  }
+});
+
 Deno.test("readBoundedJson rejects malformed JSON and invalid limits", async () => {
   let malformedRejected = false;
   try {
