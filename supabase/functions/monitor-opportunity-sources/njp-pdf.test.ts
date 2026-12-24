@@ -167,6 +167,43 @@ Deno.test("reports a timeout while streaming the original PDF body", async () =>
   );
 });
 
+Deno.test("times out when a PDF body stream ignores abort and cancellation", async () => {
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("%PDF-"));
+        },
+        pull() {
+          return new Promise<void>(() => {});
+        },
+      });
+      return new Response(body, {
+        headers: { "content-type": "application/pdf" },
+      });
+    }, { timeoutMs: 10 }),
+    Error,
+    "timed out",
+  );
+});
+
+
+Deno.test("does not hang while cancelling a rejected PDF response", async () => {
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => new Response(
+      new ReadableStream<Uint8Array>({
+        cancel() {
+          return new Promise<void>(() => {});
+        },
+      }),
+      { headers: { "content-type": "text/html" } },
+    )),
+    Error,
+    "application/pdf",
+  );
+});
+
+
 Deno.test("rejects non-integer and non-finite PDF timeout options before network access", async () => {
   let called = false;
   for (const timeoutMs of [Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
