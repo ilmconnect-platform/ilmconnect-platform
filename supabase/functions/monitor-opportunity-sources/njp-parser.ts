@@ -82,16 +82,29 @@ function isJobPosting(value: unknown): value is Record<string, unknown> {
     (Array.isArray(type) && type.includes("JobPosting"));
 }
 
-function collectJobPostings(value: unknown, output: Record<string, unknown>[]): void {
-  if (Array.isArray(value)) {
-    for (const item of value) collectJobPostings(item, output);
-    return;
+function collectJobPostings(value: unknown, output: Record<string, unknown>[]): boolean {
+  // Treat JSON-LD as untrusted input: use an iterative walk and a hard node
+  // ceiling so deeply nested or extremely broad @graph data cannot exhaust
+  // the parser's call stack or consume unbounded traversal time.
+  const pending: unknown[] = [value];
+  let visited = 0;
+  const maxNodes = 10_000;
+  while (pending.length) {
+    const current = pending.pop();
+    visited++;
+    if (visited > maxNodes) return false;
+    if (Array.isArray(current)) {
+      for (let index = current.length - 1; index >= 0; index--) {
+        pending.push(current[index]);
+      }
+      continue;
+    }
+    const record = asRecord(current);
+    if (!record) continue;
+    if (isJobPosting(record)) output.push(record);
+    if (record["@graph"] !== undefined) pending.push(record["@graph"]);
   }
-  const record = asRecord(value);
-  if (!record) return;
-  if (isJobPosting(record)) output.push(record);
-  const graph = record["@graph"];
-  if (graph) collectJobPostings(graph, output);
+  return true;
 }
 
 function safeSameHostUrl(raw: string, baseUrl: URL): string | null {
@@ -195,7 +208,9 @@ export function parseNJPJobDetail(
   );
   for (const script of scripts) {
     try {
-      collectJobPostings(JSON.parse(script[1] ?? ""), postings);
+      if (!collectJobPostings(JSON.parse(script[1] ?? ""), postings)) {
+        reasons.push("A JSON-LD block exceeded the structured-data complexity limit.");
+      }
     } catch {
       reasons.push("A JSON-LD block could not be parsed.");
     }
