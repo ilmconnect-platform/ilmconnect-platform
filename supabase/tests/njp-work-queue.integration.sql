@@ -477,11 +477,13 @@ begin
      set lease_expires_at = now() - interval '1 second'
    where id = v_work_id;
 
-  select count(*) into v_claimed_count
-    from public.claim_njp_discovery_work_items(1, 30);
+  -- Claiming may legitimately return a different eligible item from the
+  -- same active source; this assertion is specifically about the exhausted
+  -- lease being transitioned to terminal before the claim batch is selected.
+  perform * from public.claim_njp_discovery_work_items(1, 30);
   select status into v_status
     from public.njp_discovery_work_items where id = v_work_id;
-  if v_claimed_count <> 0 or v_status <> 'terminal_failure' then
+  if v_status <> 'terminal_failure' then
     raise exception 'expired item at max attempts was not made terminal';
   end if;
 
