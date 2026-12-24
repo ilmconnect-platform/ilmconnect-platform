@@ -1,7 +1,7 @@
 import type { CandidatePersistenceConfig } from "./candidate-persistence.ts";
 import type { PrivateOpportunityDocumentConfig } from "./private-document-storage.ts";
 import { fetchAndHashOfficialNJPPdf, type OfficialPdfFetchResult } from "./njp-pdf.ts";
-import { ingestNJPDocumentIntoPrivateQueue, type NjpDocumentIngestionResult } from "./njp-ingestion.ts";
+import { ingestNJPDocumentIntoPrivateQueue } from "./njp-ingestion.ts";
 import type { NjpVerifiedDocumentEvidence } from "./njp-discovery.ts";
 import type { NjpWorkItemFetchLike } from "./njp-work-item-persistence.ts";
 
