@@ -904,3 +904,36 @@ Students can:
 - The optional live NJP compatibility test was **skipped** because the GitHub runner could not reach the official host. This is not evidence of live parser compatibility; keep NJP inactive until a reachable, representative live listing/detail/PDF test succeeds.
 - The following commit `f26af87387840cd3ef6a711ee36db89ac51cdb74` adds the final inverse lease-expiry negative case. Its CI run is still pending at the time of this note.
 - The queue migrations remain isolated to disposable PostgreSQL CI for these tests; no live Supabase migration, source activation, Edge Function deployment, schedule, or publication was performed. PR #1 remains open, Draft, and unmerged.
+
+
+## 16. AI-assisted multilingual science dictionary
+
+### Required learner experience
+- Accept an English word or scientific term typed by a learner; detect likely subject context from the selected subject and the term itself.
+- Return the English term, a clear Urdu meaning and explanation, and a clear Sindhi meaning and explanation.
+- Cover Biology, Chemistry, Physics, Mathematics, Computer Science and general English vocabulary.
+- For scientific terms, explain the concept in learner-friendly language rather than returning only a literal word-for-word translation.
+- Where useful, include pronunciation, part of speech, a short example sentence and a subject label.
+
+### Accuracy and trust rules
+- Use curated, reviewed terminology records first for high-confidence scientific definitions.
+- AI-generated explanations must be grounded in reliable subject knowledge and must preserve the scientific concept across English, Urdu and Sindhi.
+- Use the selected subject and surrounding phrase to resolve words with multiple meanings; never assume one translation fits every context.
+- Clearly label uncertain or machine-translated results as needing review. Never present an unverified fallback translation as a confirmed scientific definition.
+- Keep English source terms visible so students and teachers can compare terminology.
+- Allow users to report an incorrect meaning; route reports into an admin review queue before changing trusted dictionary entries.
+- Cache only reviewed results as trusted entries. Keep generated suggestions separate until reviewed.
+- Do not expose AI provider secrets in browser JavaScript. Any future AI provider call must go through a secured server-side endpoint with rate limits, input validation and safe error handling.
+
+### Acceptance tests before release
+- Verify common and advanced Biology, Chemistry and Physics terms in all three languages.
+- Test ambiguous words in different subject contexts (for example, cell in Biology versus a room/cell in general English).
+- Confirm Urdu and Sindhi scripts render right-to-left correctly while English terms remain left-to-right.
+- Test unknown words, spelling variations, empty input, offline mode, slow responses and out-of-order responses.
+- Confirm a failed AI request never silently falls back to a misleading or fabricated meaning.
+- Have a qualified subject reviewer validate the scientific meaning and native-language wording before a result is marked trusted.
+
+### Implementation status
+- The current browser dictionary has a small hard-coded English-to-Urdu/Sindhi list and uses a third-party translation fallback for missing terms.
+- That fallback is not an AI science dictionary and must not be treated as a verified scientific definition.
+- A secure AI-backed multilingual dictionary endpoint, reviewed terminology store and the acceptance tests above remain future implementation work.
