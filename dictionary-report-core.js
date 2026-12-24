@@ -15,14 +15,14 @@ export const MAX_DICTIONARY_REPORT_TEXT_LENGTH = 500;
 
 function cleanText(value, maxLength) {
   if (typeof value !== "string") return null;
-  const normalized = value.normalize("NFC").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "").trim();
+  const normalized = value.normalize("NFC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
   if (!normalized || normalized.length > maxLength) return null;
   return normalized;
 }
 
 function containsContactDetails(value) {
-  const email = /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i;
-  const phone = /(?:\\+?\\d[\\d ()-]{7,}\\d)/;
+  const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+  const phone = /(?:\+?\d[\d ()-]{7,}\d)/;
   return email.test(value) || phone.test(value);
 }
 
