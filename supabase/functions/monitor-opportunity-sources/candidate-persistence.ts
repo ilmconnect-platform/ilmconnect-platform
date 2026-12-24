@@ -112,9 +112,16 @@ export async function persistCandidateQueueRow(
   }
   const endpoint = new URL("/rest/v1/opportunity_candidates", baseUrl);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let rejectTimeout!: (reason: Error) => void;
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    rejectTimeout = reject;
+  });
+  const timer = setTimeout(() => {
+    controller.abort();
+    rejectTimeout(new Error("Candidate queue insert timed out."));
+  }, timeoutMs);
   try {
-    const response = await fetcher(endpoint, {
+    const response = await Promise.race([fetcher(endpoint, {
       method: "POST",
       redirect: "manual",
       signal: controller.signal,
@@ -125,7 +132,7 @@ export async function persistCandidateQueueRow(
         prefer: "resolution=ignore-duplicates,return=representation",
       },
       body: JSON.stringify(row),
-    });
+    }), timeoutPromise]);
 
     if (response.status >= 300 && response.status < 400) {
       // Cancellation is best-effort; a hostile stream must not delay rejection.
