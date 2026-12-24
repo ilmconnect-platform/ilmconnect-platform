@@ -80,6 +80,7 @@ export function validateSourceUrl(source: SourceUrlInput): URL {
 export async function readBoundedBody(
   response: Response,
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<number> {
   const lengthHeader = response.headers.get("content-length");
   if (lengthHeader && Number(lengthHeader) > maxBytes) {
@@ -94,35 +95,32 @@ export async function readBoundedBody(
 
   const reader = response.body.getReader();
   let total = 0;
-  let cancellationAttempted = false;
+  let pending = false;
+  let rejectAbort: ((reason: Error) => void) | undefined;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    rejectAbort = reject;
+    if (signal?.aborted) reject(new DOMException("Source response body timed out.", "TimeoutError"));
+    else signal?.addEventListener("abort", () => reject(new DOMException("Source response body timed out.", "TimeoutError")), { once: true });
+  });
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) return total;
-      total += value.byteLength;
+      pending = true;
+      const result = signal ? await Promise.race([reader.read(), abortPromise]) : await reader.read();
+      pending = false;
+      if (result.done) return total;
+      total += result.value.byteLength;
       if (total > maxBytes) {
-        cancellationAttempted = true;
-        try {
-          await reader.cancel();
-        } catch {
-          // Preserve the size-limit error if cancellation itself fails.
-        }
+        void reader.cancel().catch(() => {});
         throw new Error("Source response exceeded the configured size limit.");
       }
     }
   } catch (error) {
-    // If reading failed for another reason, release the upstream stream where possible.
-    if (!cancellationAttempted) {
-      try {
-        cancellationAttempted = true;
-        await reader.cancel(error);
-      } catch {
-        // The stream may already be errored.
-      }
-    }
+    void reader.cancel(error).catch(() => {});
     throw error;
   } finally {
-    reader.releaseLock();
+    if (!pending) {
+      try { reader.releaseLock(); } catch { /* A pending read may still own the lock. */ }
+    }
   }
 }
 
