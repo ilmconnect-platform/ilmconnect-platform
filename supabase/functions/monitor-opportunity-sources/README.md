@@ -248,3 +248,12 @@ Before introducing a per-invocation candidate cap or a whole-orchestration deadl
 - Add migration constraints, service-role-only grants/RLS, atomic-claim tests, expired-lease recovery tests, concurrent-claim tests, idempotent retry tests, and audit-finalization failure tests before wiring the worker into the monitor.
 
 This is an architecture gate, not an implemented queue or activation instruction. The current candidate table is the final private-review destination, not a durable pre-ingestion work ledger. Until the work ledger and atomic claim/recovery path exist and are tested, keep NJP inactive and do not impose a candidate-processing cap that can starve later discoveries.
+
+## Durable NJP work-ledger checkpoint — 24 December 2026
+
+- The feature branch now contains the durable pre-ingestion work ledger, bounded atomic claims using `FOR UPDATE SKIP LOCKED`, lease-token-guarded completion/failure transitions, and source-registry checks that restrict claims to the exact active NJP registry record.
+- The feature branch also contains a separately gated worker. It re-fetches the original official PDF, checks its SHA-256 against discovery evidence, and routes ingestion only to the private candidate queue. Candidate completion is guarded against cross-source candidate IDs; duplicate ingestion is treated as a no-op only when persistence explicitly confirms a duplicate.
+- CI coverage includes 13 isolated worker unit tests, disposable PostgreSQL integration tests, and a concurrent-claim test. The latest feature-branch CI for commit `b650d46f9a3a18e03747edbef061cb18bde3709c` passed both Deno type-check jobs and both PostgreSQL integration jobs.
+- **Operational boundary:** this is feature-branch code and disposable-CI verification only. NJP remains inactive; the Edge Function is not deployed; no scheduler or automatic publishing is enabled; no live database operation was performed for this checkpoint.
+- **Merge boundary:** the current `main` history explicitly removes the unreviewed worker. Do not restore it to `main` or merge the feature branch until the owner has reviewed the complete branch diff, the worker's runtime and audit behavior, and the production deployment controls. The passing CI result is not deployment approval.
+- Remaining review gates include an end-to-end failure/audit-finalization test, confirmation that paused sources cannot have work silently discarded, and a reviewed operational recovery procedure for terminal failures and expired leases.
