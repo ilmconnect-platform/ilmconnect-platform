@@ -41,3 +41,23 @@ test("does not return a Physics definition for a Chemistry-only term", () => {
 test("reports unknown terms rather than fabricating a translation", () => {
   assert.deepEqual(lookupDictionaryWord("unknown-term", "biology"), { status: "not_found" });
 });
+
+test("provides reviewed Biology explanations for osmosis and ecosystem", () => {
+  assert.match(lookupDictionaryWord("osmosis", "biology").entry.urExplanation, /نیم نفوذ پذیر جھلی/);
+  assert.match(lookupDictionaryWord("ecosystem", "biology").entry.sdExplanation, /جاندارن/);
+});
+
+test("provides Physics definitions for velocity and acceleration", () => {
+  assert.equal(lookupDictionaryWord("velocity", "physics").status, "found");
+  assert.match(lookupDictionaryWord("acceleration", "physics").entry.urExplanation, /سمتی رفتار/);
+});
+
+test("provides Chemistry definitions for compound and evaporation", () => {
+  assert.equal(lookupDictionaryWord("compound", "chemistry").status, "found");
+  assert.match(lookupDictionaryWord("evaporation", "chemistry").entry.urExplanation, /مائع کی سطح/);
+});
+
+test("keeps shared scientific terms available only in their declared subjects", () => {
+  assert.equal(lookupDictionaryWord("proton", "physics").status, "found");
+  assert.equal(lookupDictionaryWord("proton", "biology").status, "subject_mismatch");
+});
