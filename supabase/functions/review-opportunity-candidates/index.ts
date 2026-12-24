@@ -9,6 +9,7 @@ import {
   readBoundedJsonBody,
   readBoundedJsonResponse,
   isRecordArrayWithStringIds,
+  candidateAuditHistoryFilter,
 } from "./review-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -112,18 +113,23 @@ Deno.serve(async (req: Request) => {
       if (!isRecordArrayWithStringIds(candidates)) {
         throw new Error("Private candidate queue returned an invalid response.");
       }
-      const historyResponse = await serviceRequest(
-        "opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&order=created_at.desc,id.desc&limit=300",
-      );
-      if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
-      const auditEvents = await readBoundedJsonResponse(historyResponse, 1024 * 1024);
+      const candidateIds = candidates.map((candidate) => candidate.id as string);
+      const auditFilter = candidateAuditHistoryFilter(candidateIds);
+      let auditEvents: unknown = [];
+      if (auditFilter) {
+        const historyResponse = await serviceRequest(
+          `opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&${auditFilter}&order=created_at.desc,id.desc&limit=1000`,
+        );
+        if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
+        auditEvents = await readBoundedJsonResponse(historyResponse, 1024 * 1024);
+      }
       if (!isRecordArrayWithStringIds(auditEvents)) {
         throw new Error("Private review history returned an invalid response.");
       }
       return json({
         candidates,
         auditEvents,
-        auditHistoryMayBeTruncated: auditEvents.length === 300,
+        auditHistoryMayBeTruncated: Array.isArray(auditEvents) && auditEvents.length === 1000,
       }, 200, origin);
     }
 
