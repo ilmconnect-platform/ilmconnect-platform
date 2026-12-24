@@ -182,6 +182,30 @@ Deno.test("rejects malformed successful insert responses without guessing a cand
   );
 });
 
+Deno.test("rejects blank candidate IDs in successful insert responses", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(JSON.stringify([{ id: "   " }]), { status: 201, headers: { "content-type": "application/json" } }),
+    ),
+    Error,
+    "candidate ID",
+  );
+});
+
+Deno.test("rejects multiple rows in a successful candidate insert response", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
+      async () => new Response(JSON.stringify([{ id: "candidate-1" }, { id: "candidate-2" }]), { status: 201, headers: { "content-type": "application/json" } }),
+    ),
+    Error,
+    "unexpected number",
+  );
+});
+
 
 Deno.test("rejects oversized candidate queue response before parsing", async () => {
   await assertRejects(
