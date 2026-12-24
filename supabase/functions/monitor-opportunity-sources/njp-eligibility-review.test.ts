@@ -76,6 +76,20 @@ Deno.test("detects a changed criterion label or extracted value", () => {
   assertEquals(result.evidenceIntegrityPassed, false);
 });
 
+Deno.test("holds evidence when the extracted criteria map differs from its page evidence", () => {
+  const changed = extraction();
+  changed.criteria.qualification = "Master's degree";
+  const result = reviewNJPEligibilityEvidenceAgainstOriginalPdf(
+    changed,
+    document("Qualification: Bachelor's degree", "Age Limit: 18 to 28 years"),
+    HASH,
+    HASH,
+  );
+  assertEquals(result.checks.map((item) => item.status), ["extracted_criteria_mismatch", "matched"]);
+  assertEquals(result.evidenceIntegrityPassed, false);
+  assertEquals(result.decision, "hold_for_correction");
+});
+
 Deno.test("conflicting repeated criteria cannot clear the evidence review", () => {
   const conflicted = extraction();
   conflicted.conflicts = ["age"];
