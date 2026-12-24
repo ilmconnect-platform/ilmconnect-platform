@@ -81,8 +81,12 @@ function isJobPosting(value: unknown): value is Record<string, unknown> {
   const record = asRecord(value);
   if (!record) return false;
   const type = record["@type"];
-  return type === "JobPosting" ||
-    (Array.isArray(type) && type.includes("JobPosting"));
+  const isSchemaJobPosting = (entry: unknown): boolean =>
+    entry === "JobPosting" ||
+    entry === "https://schema.org/JobPosting" ||
+    entry === "http://schema.org/JobPosting";
+  return isSchemaJobPosting(type) ||
+    (Array.isArray(type) && type.some(isSchemaJobPosting));
 }
 
 function collectJobPostings(value: unknown, output: Record<string, unknown>[]): boolean {
