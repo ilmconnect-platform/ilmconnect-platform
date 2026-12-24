@@ -88,7 +88,9 @@ export function parseNjpListingLinks(
     target.hash = "";
     const path = target.pathname.replace(/\/$/, "") || "/";
     if (NON_DETAIL_PATHS.has(path.toLowerCase())) continue;
-    if (!/^\/jobs\//i.test(path)) continue;
+    // Only accept the known detail-route shape; broad /jobs/* matching can
+    // accidentally enqueue search, category, or navigation pages as vacancies.
+    if (!/^\/jobs\/detail\/[^/]+$/i.test(path)) continue;
 
     const title = visibleText(match[6] ?? "");
     if (title.length < 3 || title.length > 240) continue;
