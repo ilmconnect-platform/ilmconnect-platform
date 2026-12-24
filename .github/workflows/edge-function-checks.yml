@@ -146,6 +146,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223063824_add_private_opportunity_review_events.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224160000_harden_opportunity_review_event_writes.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224180000_create_private_dictionary_correction_reports.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224200000_add_dictionary_report_review_audit.sql
 
       - name: Verify retry, lease expiry, source matching, and role isolation
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.integration.sql
