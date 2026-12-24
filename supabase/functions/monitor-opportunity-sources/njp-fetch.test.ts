@@ -127,14 +127,17 @@ Deno.test("reports a timeout while streaming the HTML response body", async () =
   );
 });
 
-Deno.test("rejects an empty HTML response body", async () => {
-  await assertRejects(
-    () => fetchOfficialNJPHtml(pageUrl, async () => new Response(null, {
-      headers: { "content-type": "text/html" },
-    })),
-    Error,
-    "body is empty",
-  );
+Deno.test("rejects missing and zero-byte HTML response bodies", async () => {
+  for (const response of [
+    new Response(null, { headers: { "content-type": "text/html" } }),
+    new Response("", { headers: { "content-type": "text/html" } }),
+  ]) {
+    await assertRejects(
+      () => fetchOfficialNJPHtml(pageUrl, async () => response),
+      Error,
+      "body is empty",
+    );
+  }
 });
 
 Deno.test("classifies network fetch failures without exposing upstream error details", async () => {
