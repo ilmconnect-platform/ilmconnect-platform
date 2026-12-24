@@ -6,6 +6,8 @@ The migration `20261224083000_create_njp_discovery_work_ledger.sql` adds a priva
 
 Each item stores the exact registered source UUID, canonical listing URL, original-document URL, discovery-time PDF SHA-256, validated evidence object, and a unique 64-character idempotency key. The caller must derive that key from the source UUID, canonical listing identity, and normalized document SHA-256; titles and array positions are not valid identities.
 
+The helper `njp-work-item-persistence.ts` now builds this row through the validated identity builder and inserts it into `njp_discovery_work_items` using the unique `idempotency_key` conflict target with `resolution=ignore-duplicates`. It accepts only trusted HTTPS Supabase URLs, uses service-role credentials only in server-side headers, rejects redirects, bounds request time and response size, and distinguishes a new insert from a duplicate without overwriting the existing row. Its tests are included in the Edge Function CI command.
+
 ## Claim and recovery
 
 `claim_njp_discovery_work_items` is service-role-only. It claims a bounded batch in one database transaction using `FOR UPDATE SKIP LOCKED`, assigns an unpredictable lease token, increments attempts, and sets a bounded lease expiry. Expired leases are reclaimable. Expired items at their retry limit become terminal failures. Batch size is limited to 25 and lease duration to 30–1800 seconds.
@@ -16,4 +18,4 @@ Each item stores the exact registered source UUID, canonical listing URL, origin
 
 ## Not yet wired
 
-These RPCs are database primitives only. The monitor still uses its existing in-memory discovery-to-ingestion loop until durable enqueue, idempotent candidate reconciliation, worker integration, and run-audit accounting are implemented and tested. Do not deploy, schedule, activate NJP, or enable automatic publishing as part of this work. The candidate queue remains the private review destination, not the work ledger. Neither migration has been applied to the live Supabase project.
+The enqueue helper is implemented and covered by CI, but the monitor still uses its existing in-memory discovery-to-ingestion loop. The next integration step is to route successful discovery outcomes into this ledger, then add a separate bounded queue consumer that claims leases, re-fetches and verifies original documents, reconciles private candidates idempotently, and records run metrics. Do not deploy, schedule, activate NJP, or enable automatic publishing as part of this work. The candidate queue remains the private review destination, not the work ledger. Neither new queue migration has been applied to the live Supabase project.
