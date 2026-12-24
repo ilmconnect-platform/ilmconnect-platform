@@ -210,6 +210,8 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   invalidPage.eligibility.eligibilityEvidence[0].pageNumber = 0;
   const unknownCriterion = validNJPRecord();
   unknownCriterion.eligibility.eligibilityEvidence[0].criterion = "__proto__";
+  const unreferencedEligibilityValue = validNJPRecord();
+  unreferencedEligibilityValue.eligibility.domicile = "Sindh";
   const missingAgeEvidence = validNJPRecord();
   missingAgeEvidence.eligibility.eligibilityEvidence = [
     missingAgeEvidence.eligibility.eligibilityEvidence[0],
@@ -234,7 +236,7 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
 
   for (const invalid of [
     missingStorage, wrongHash, failedEvidence, unmatchedLine, wrongCriterionValue,
-    invalidPage, unknownCriterion, missingAgeEvidence, duplicateCriterionEvidence,
+    invalidPage, unknownCriterion, unreferencedEligibilityValue, missingAgeEvidence, duplicateCriterionEvidence,
     failedIntegrityReview, missingIntegrityReview, manualExtractionRequired,
     integrityConflict, failedIntegrityCheck, mismatchedIntegrityCheck, missingIntegrityCheck,
   ]) {
