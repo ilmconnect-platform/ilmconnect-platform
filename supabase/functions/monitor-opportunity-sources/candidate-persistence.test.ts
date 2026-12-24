@@ -26,7 +26,7 @@ Deno.test("persists a candidate using server credentials and reports inserted ID
     async (input, init) => {
       capturedUrl = String(input);
       capturedInit = init;
-      return new Response(JSON.stringify([{ id: "candidate-123" }]), { status: 201 });
+      return new Response(JSON.stringify([{ id: "candidate-123" }]), { status: 201, headers: { "content-type": "application/json" } });
     },
   );
   assertEquals(result, { inserted: true, candidateId: "candidate-123" });
@@ -40,7 +40,7 @@ Deno.test("duplicate candidate keys are ignored without overwriting prior review
   const result = await persistCandidateQueueRow(
     row,
     { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret" },
-    async () => new Response("[]", { status: 201 }),
+    async () => new Response("[]", { status: 201, headers: { "content-type": "application/json" } }),
   );
   assertEquals(result, { inserted: false, reason: "duplicate" });
 });
@@ -144,7 +144,7 @@ Deno.test("aborts when the candidate queue response body stalls during JSON pars
             }, { once: true });
           },
         });
-        return Promise.resolve(new Response(body, { status: 201 }));
+        return Promise.resolve(new Response(body, { status: 201, headers: { "content-type": "application/json" } }));
       },
     ),
     Error,
