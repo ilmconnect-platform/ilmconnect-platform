@@ -131,6 +131,7 @@ export async function processNJPDiscoveryWorkQueue(
   dependencies: {
     fetcher?: NjpWorkItemFetchLike;
     pdfFetcher?: typeof fetch;
+    fetchPdf?: (url: string) => Promise<OfficialPdfFetchResult>;
     storageConfig?: PrivateOpportunityDocumentConfig;
     storageFetcher?: NjpWorkItemFetchLike;
   } = {},
@@ -167,10 +168,12 @@ export async function processNJPDiscoveryWorkQueue(
     let item: LeasedWorkItem | null = null;
     try {
       item = validateLeasedWorkItem(raw);
-      const pdf = await fetchAndHashOfficialNJPPdf(
-        item.original_document_url,
-        dependencies.pdfFetcher ?? fetch,
-      );
+      const pdf = dependencies.fetchPdf
+        ? await dependencies.fetchPdf(item.original_document_url)
+        : await fetchAndHashOfficialNJPPdf(
+          item.original_document_url,
+          dependencies.pdfFetcher ?? fetch,
+        );
       if (pdf.sha256.toLowerCase() !== item.discovery_document_sha256.toLowerCase()) {
         throw new Error("Original NJP PDF changed after discovery; work item requires review.");
       }
