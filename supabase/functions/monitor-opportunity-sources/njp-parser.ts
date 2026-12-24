@@ -56,18 +56,16 @@ function decodeHtmlAttribute(value: string): string {
 function isoDate(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const input = value.trim();
-  // Preserve the calendar date written by the issuer. Converting an offset
-  // timestamp to UTC first can move a deadline to the previous/next day.
-  const parsedTimestamp = Date.parse(input);
+  // Accept only an ISO calendar date or an ISO timestamp with an explicit
+  // timezone. Preserve the issuer's written calendar date rather than shifting
+  // it through UTC, and reject locale-dependent strings such as 01/02/2027.
   const dateTimeMatch = input.match(
-    /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i,
+    /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/i,
   );
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input)
     ? input
-    : dateTimeMatch && Number.isFinite(parsedTimestamp)
+    : dateTimeMatch && Number.isFinite(Date.parse(input))
     ? dateTimeMatch[1]
-    : Number.isFinite(parsedTimestamp)
-    ? new Date(parsedTimestamp).toISOString().slice(0, 10)
     : null;
   if (!dateOnly) return null;
   const parsed = new Date(dateOnly + "T00:00:00.000Z");
@@ -76,7 +74,6 @@ function isoDate(value: unknown): string | null {
     ? dateOnly
     : null;
 }
-
 function isJobPosting(value: unknown): value is Record<string, unknown> {
   const record = asRecord(value);
   if (!record) return false;
