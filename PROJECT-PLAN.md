@@ -959,3 +959,13 @@ Students can:
 - The UI now shows Urdu and Sindhi meanings plus short explanations, and identifies the selected subject.
 - Expanded `dictionary-core.test.js` to 12 regression tests covering normalization, blank input, science definitions, ambiguous terms, subject mismatch, unknown terms and the additional Biology/Physics/Chemistry vocabulary. GitHub Actions runs this test on relevant changes.
 - These are curated local starter records, not a connected AI dictionary, not yet expert-reviewed, and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
+
+## 19. Dictionary correction-report validation foundation
+
+- Added `dictionary-report-core.js` as a pure validation layer for future learner reports about incorrect meanings, explanations, subject labels, or spelling/script.
+- Reports accept only known subject/category values and bounded text fields; Unicode text is normalized, control characters are removed, and malformed/oversized input is rejected.
+- The report payload deliberately contains only the term, subject, category, suggested correction, and optional details. It does not add a student name, email, phone number, or account identifier.
+- Contact-like email addresses and phone numbers are rejected from free-text fields to discourage students from submitting personal contact details.
+- Added Node regression tests for valid reports, Unicode normalization, allowlists, invalid input, field limits, contact-detail rejection, and required context.
+- CI now runs the report validator tests alongside the subject-aware dictionary tests and watches both new files on pull requests and feature-branch pushes.
+- This is only a tested validation contract. There is no report form, authenticated submission endpoint, database table, persistence, or admin review queue yet; no report is submitted or stored by this code.
