@@ -48,15 +48,21 @@ export async function fetchOfficialNJPHtml(
     else controller.signal.addEventListener("abort", fetchAbortHandler, { once: true });
   });
   try {
-    response = await Promise.race([
-      fetcher(url, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { accept: "text/html, application/xhtml+xml" },
-      }),
-      fetchTimeout,
-    ]);
+    const request = Promise.resolve().then(() => fetcher(url, {
+      method: "GET",
+      redirect: "manual",
+      signal: controller.signal,
+      headers: { accept: "text/html, application/xhtml+xml" },
+    })).then((lateResponse) => {
+      // A custom fetcher may ignore AbortSignal and resolve after the deadline.
+      // Cancel its late body so the abandoned response cannot retain resources.
+      if (controller.signal.aborted) {
+        cancelBody(lateResponse);
+        throw new Error("NJP official page request timed out.");
+      }
+      return lateResponse;
+    });
+    response = await Promise.race([request, fetchTimeout]);
   } catch (error) {
     clearTimeout(timer);
     if (controller.signal.aborted) {
