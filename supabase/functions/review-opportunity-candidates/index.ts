@@ -107,7 +107,13 @@ Deno.serve(async (req: Request) => {
         "opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&order=created_at.desc&limit=300",
       );
       if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
-      return json({ candidates, auditEvents: await historyResponse.json() }, 200, origin);
+      const auditEvents = await historyResponse.json();
+      if (!Array.isArray(auditEvents)) throw new Error("Private review history returned an invalid response.");
+      return json({
+        candidates,
+        auditEvents,
+        auditHistoryMayBeTruncated: auditEvents.length === 300,
+      }, 200, origin);
     }
 
     let body: unknown;
