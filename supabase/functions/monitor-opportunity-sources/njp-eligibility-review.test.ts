@@ -25,6 +25,34 @@ function extraction(): NjpEligibilityExtraction {
   };
 }
 
+Deno.test("holds extracted criteria that have no matching page-level evidence", () => {
+  const changed = extraction();
+  changed.criteria.domicile = "Sindh";
+  const result = reviewNJPEligibilityEvidenceAgainstOriginalPdf(
+    changed,
+    document("Qualification: Bachelor's degree", "Age Limit: 18 to 28 years"),
+    HASH,
+    HASH,
+  );
+  assertEquals(result.documentHashMatches, true);
+  assertEquals(result.evidenceIntegrityPassed, false);
+  assertEquals(result.decision, "hold_for_correction");
+});
+
+Deno.test("holds duplicate evidence entries instead of treating them as independent criteria", () => {
+  const changed = extraction();
+  changed.evidence.push({ ...changed.evidence[0] });
+  const result = reviewNJPEligibilityEvidenceAgainstOriginalPdf(
+    changed,
+    document("Qualification: Bachelor's degree", "Age Limit: 18 to 28 years"),
+    HASH,
+    HASH,
+  );
+  assertEquals(result.evidenceIntegrityPassed, false);
+  assertEquals(result.decision, "hold_for_correction");
+});
+
+
 Deno.test("matches page-level evidence against the same original PDF hash", () => {
   const result = reviewNJPEligibilityEvidenceAgainstOriginalPdf(
     extraction(),
