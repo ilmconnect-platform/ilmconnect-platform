@@ -111,6 +111,9 @@ export async function persistCandidateQueueRow(
     throw new Error("Candidate queue timeout must be between 1 and 60000 milliseconds.");
   }
   const endpoint = new URL("/rest/v1/opportunity_candidates", baseUrl);
+  // PostgREST must target the unique dedupe_key constraint explicitly; without
+  // on_conflict, ignore-duplicates only applies to the default primary key.
+  endpoint.searchParams.set("on_conflict", "dedupe_key");
   const controller = new AbortController();
   let rejectTimeout!: (reason: Error) => void;
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
