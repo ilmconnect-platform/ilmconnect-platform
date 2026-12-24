@@ -8,7 +8,7 @@ on conflict do nothing;
 
 insert into public.profiles (id) values ('11111111-1111-4111-8111-111111111111') on conflict do nothing;
 
-do $
+do $$
 begin
   if not (select relrowsecurity from pg_class where oid = 'public.dictionary_correction_reports'::regclass) then
     raise exception 'dictionary correction reports must have RLS enabled';
@@ -121,7 +121,7 @@ insert into public.dictionary_correction_reports (term, subject, category, submi
 values ('second-account-report', 'biology', 'incorrect_meaning', '22222222-2222-4222-8222-222222222222');
 
 -- Founder review writes only scoped columns and produces immutable audit history.
-do $
+do $$
 declare
   target_id uuid;
   audit_count integer;
@@ -169,7 +169,7 @@ begin
   end;
   if not blocked then raise exception 'Final dictionary decisions must be immutable'; end if;
 end
-$;
+$$;
 
 reset role;
 
