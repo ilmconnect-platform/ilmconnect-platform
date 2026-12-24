@@ -85,7 +85,7 @@ begin
   end;
   if not blocked then raise exception 'social platform contact request was not blocked by the database'; end if;
 end
-$;
+$$;
 
 insert into public.dictionary_correction_reports (term, subject, category, submitted_by)
 select 'rate-limit-' || n::text, 'biology', 'incorrect_meaning',
