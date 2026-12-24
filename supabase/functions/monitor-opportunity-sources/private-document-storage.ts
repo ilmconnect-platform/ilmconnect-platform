@@ -45,9 +45,18 @@ function storageObjectUrl(base: URL, path: string): URL {
 
 async function withStorageTimeout<T>(timeoutMs: number, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let rejectTimeout!: (reason: Error) => void;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    rejectTimeout = reject;
+  });
+  const timer = setTimeout(() => {
+    controller.abort();
+    rejectTimeout(new Error("Private document storage request timed out."));
+  }, timeoutMs);
   try {
-    return await operation(controller.signal);
+    // Race the operation itself: an injected or upstream fetcher may ignore
+    // AbortSignal and otherwise keep this storage workflow pending forever.
+    return await Promise.race([operation(controller.signal), timeout]);
   } catch (error) {
     if (controller.signal.aborted) throw new Error("Private document storage request timed out.");
     throw error;
