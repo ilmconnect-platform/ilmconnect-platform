@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake } from "./njp-monitor-feature-gate.ts";
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
+import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 
 type OpportunitySource = {
   id: string;
@@ -17,6 +18,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const MONITOR_SECRET = Deno.env.get("OPPORTUNITY_MONITOR_SECRET");
 const NJP_PRIVATE_INTAKE_ENABLED = Deno.env.get("NJP_PRIVATE_INTAKE_ENABLED") === "true";
+// Separate opt-in: queue processing remains off unless explicitly enabled server-side.
+const NJP_DURABLE_WORKER_ENABLED = Deno.env.get("NJP_DURABLE_WORKER_ENABLED") === "true";
 
 const MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_SOURCES_PER_RUN = 10;
@@ -123,6 +126,7 @@ Deno.serve(async (req: Request) => {
           active_sources: allSources.length,
           due_sources: dueSources.length,
           njp_private_intake_enabled: NJP_PRIVATE_INTAKE_ENABLED,
+          njp_durable_worker_enabled: NJP_DURABLE_WORKER_ENABLED,
         },
       }]),
     });
@@ -167,6 +171,12 @@ Deno.serve(async (req: Request) => {
       enabled: NJP_PRIVATE_INTAKE_ENABLED,
       status: NJP_PRIVATE_INTAKE_ENABLED ? "not_due" : "disabled",
       ...summarizeNJPIntakeOutcomes([]),
+      durable_worker: {
+        enabled: NJP_DURABLE_WORKER_ENABLED,
+        status: NJP_DURABLE_WORKER_ENABLED ? "not_run" : "disabled",
+        claimed: 0, completed: 0, failed: 0, retried: 0,
+        terminal_failures: 0, stale_transitions: 0,
+      },
     };
     let njpFailure = false;
     if (shouldRunNJPIntake) {
@@ -189,7 +199,43 @@ Deno.serve(async (req: Request) => {
             detail_pages_checked: njpResult.discovery.detailPagesChecked,
             ...metrics,
             intake_outcomes: njpResult.intake.map((item) => ({ listing_url: item.listingUrl, status: item.status })),
+            durable_worker: {
+              enabled: NJP_DURABLE_WORKER_ENABLED,
+              status: NJP_DURABLE_WORKER_ENABLED ? "pending" : "disabled",
+              claimed: 0, completed: 0, failed: 0, retried: 0,
+              terminal_failures: 0, stale_transitions: 0,
+            },
           };
+          // Worker execution is gated independently and only follows a successful
+          // registry-gated discovery pass. No schedule or environment flag is enabled here.
+          if (NJP_DURABLE_WORKER_ENABLED) {
+            try {
+              const worker = await processNJPDiscoveryWorkQueue(
+                { supabaseUrl: SUPABASE_URL!, serviceRoleKey: SERVICE_ROLE_KEY! },
+                { storageConfig: { supabaseUrl: SUPABASE_URL!, serviceRoleKey: SERVICE_ROLE_KEY! } },
+              );
+              njpIntake.durable_worker = {
+                enabled: true,
+                status: worker.failed > 0 || worker.staleTransitions > 0 ? "partial" : "completed",
+                claimed: worker.claimed,
+                completed: worker.completed,
+                failed: worker.failed,
+                retried: worker.retried,
+                terminal_failures: worker.terminalFailures,
+                stale_transitions: worker.staleTransitions,
+              };
+              if (worker.failed > 0 || worker.terminalFailures > 0) njpFailure = true;
+            } catch (workerError) {
+              njpFailure = true;
+              njpIntake.durable_worker = {
+                enabled: true,
+                status: "failed",
+                claimed: 0, completed: 0, failed: 0, retried: 0,
+                terminal_failures: 0, stale_transitions: 0,
+                error: (workerError instanceof Error ? workerError.message : "Unknown NJP worker error.").slice(0, 500),
+              };
+            }
+          }
         } else {
           njpIntake = {
             enabled: true,
@@ -235,6 +281,7 @@ Deno.serve(async (req: Request) => {
           due_sources: dueSources.length,
           results,
           njp_private_intake: njpIntake,
+          njp_durable_worker_enabled: NJP_DURABLE_WORKER_ENABLED,
           note: "NJP candidates, when enabled and registry-approved, enter only the private review queue. No opportunity is verified or published by this function.",
         },
       }),
@@ -252,6 +299,7 @@ Deno.serve(async (req: Request) => {
       verified: 0,
       published: 0,
       njp_private_intake: njpIntake,
+      njp_durable_worker_enabled: NJP_DURABLE_WORKER_ENABLED,
       note: "NJP private intake is disabled unless NJP_PRIVATE_INTAKE_ENABLED is exactly true. Candidates are never automatically published.",
     }, njpFailure ? 207 : 200);
   } catch (error) {
