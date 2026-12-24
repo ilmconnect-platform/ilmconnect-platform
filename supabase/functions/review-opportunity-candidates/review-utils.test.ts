@@ -118,6 +118,23 @@ Deno.test("upstream review JSON responses enforce media type and byte limits", a
   })), SyntaxError);
 });
 
+Deno.test("upstream media-type rejection does not wait for hostile stream cancellation", async () => {
+  const hostile = new ReadableStream<Uint8Array>({
+    cancel() { return new Promise<void>(() => {}); },
+  });
+  const response = new Response(hostile, { headers: { "content-type": "text/plain" } });
+  const result = await Promise.race([
+    readBoundedJsonResponse(response).then(
+      () => "resolved",
+      (error) => error instanceof SyntaxError ? "rejected" : "wrong-error",
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 100)),
+  ]);
+  if (result !== "rejected") {
+    throw new Error("Media-type rejection must not wait for an upstream cancellation.");
+  }
+});
+
 Deno.test("upstream review JSON response times out when its stream stalls", async () => {
   const stalled = new ReadableStream<Uint8Array>({ pull() { return new Promise(() => {}); } });
   const response = new Response(stalled, { headers: { "content-type": "application/json" } });
