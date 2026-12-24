@@ -24,6 +24,21 @@ declare
   v_claimed_count integer;
   v_status text;
 begin
+  -- Invalid claim bounds must fail closed at the SQL boundary.
+  begin
+    perform * from public.claim_njp_discovery_work_items(0, 30);
+    raise exception 'zero-sized claim batch unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    perform * from public.claim_njp_discovery_work_items(1, 29);
+    raise exception 'lease shorter than the minimum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
@@ -70,6 +85,16 @@ begin
      set lease_expires_at = now() - interval '1 second'
    where id = v_work_id;
 
+  v_completed := public.complete_njp_discovery_work_item(v_work_id, v_second_token, null);
+  if v_completed then
+    raise exception 'expired lease token unexpectedly completed work';
+  end if;
+
+  v_transition := public.fail_njp_discovery_work_item(v_work_id, v_second_token, 'late worker failure', 5);
+  if v_transition is not null then
+    raise exception 'expired lease token unexpectedly changed work state';
+  end if;
+
   select * into v_item
     from public.claim_njp_discovery_work_items(1, 30);
   if not found or v_item.attempt_count <> 3 or v_item.status <> 'leased'
@@ -88,6 +113,32 @@ begin
     from public.njp_discovery_work_items where id = v_work_id;
   if v_claimed_count <> 0 or v_status <> 'terminal_failure' then
     raise exception 'expired item at max attempts was not made terminal';
+  end if;
+
+  -- A worker failure on the final permitted attempt becomes terminal
+  -- immediately, without scheduling another retry.
+  insert into public.njp_discovery_work_items (
+    source_id, canonical_listing_url, original_document_url,
+    discovery_document_sha256, idempotency_key, validated_evidence,
+    max_attempts
+  ) values (
+    '11111111-1111-4111-8111-111111111111',
+    'https://www.njp.gov.pk/jobs/final-failure-test',
+    'https://www.njp.gov.pk/uploads/final-failure-test.pdf',
+    repeat('d', 64), repeat('4', 64), '{"title":"final failure test"}'::jsonb, 1
+  ) returning id into v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.id <> v_work_id or v_item.attempt_count <> 1 then
+    raise exception 'final-attempt test item was not claimed exactly once';
+  end if;
+
+  v_transition := public.fail_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'permanent final-attempt failure', 5
+  );
+  if v_transition <> 'terminal_failure' then
+    raise exception 'final-attempt failure did not become terminal';
   end if;
 
   -- Candidate source matching: a candidate from another source must not
