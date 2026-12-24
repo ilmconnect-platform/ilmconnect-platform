@@ -37,8 +37,8 @@ export async function fetchOfficialNJPHtml(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > NJP_FETCH_TIMEOUT_MS) {
     throw new Error(`NJP fetch timeout must be between 1 and ${NJP_FETCH_TIMEOUT_MS} milliseconds.`);
   }
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
-    throw new Error("NJP response limit must be a positive safe integer.");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > NJP_HTML_MAX_BYTES) {
+    throw new Error(`NJP response limit must be between 1 and ${NJP_HTML_MAX_BYTES} bytes.`);
   }
 
   const controller = new AbortController();
