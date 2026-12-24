@@ -2,6 +2,7 @@ import {
   constantTimeEqual,
   isSourceDue,
   readBoundedBody,
+  readBoundedJson,
   validateSourceUrl,
   validateSupabaseProjectUrl,
 } from "./monitor-utils.ts";
@@ -201,4 +202,72 @@ Deno.test("readBoundedBody still enforces streamed limit with malformed Content-
   if (!cancelled) {
     throw new Error("Expected malformed-header oversized stream to be cancelled.");
   }
+});
+
+
+Deno.test("readBoundedJson parses valid JSON within the byte limit", async () => {
+  const response = new Response(JSON.stringify([{ id: "source-1" }]), {
+    headers: { "content-type": "application/json" },
+  });
+  const value = await readBoundedJson(response, 128);
+  if (!Array.isArray(value) || value[0]?.id !== "source-1") {
+    throw new Error("Expected bounded JSON response to parse.");
+  }
+});
+
+Deno.test("readBoundedJson rejects declared and streamed oversized bodies", async () => {
+  let declaredCancelled = false;
+  const declaredBody = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(1)); },
+    cancel() { declaredCancelled = true; },
+  });
+  let declaredRejected = false;
+  try {
+    await readBoundedJson(
+      new Response(declaredBody, { headers: { "content-length": "100" } }),
+      10,
+    );
+  } catch (error) {
+    declaredRejected = error instanceof Error &&
+      error.message.includes("invalid or oversized Content-Length");
+  }
+  if (!declaredRejected || !declaredCancelled) {
+    throw new Error("Expected declared oversized JSON to be rejected and cancelled.");
+  }
+
+  let streamedCancelled = false;
+  const streamedBody = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(16)); },
+    cancel() { streamedCancelled = true; },
+  });
+  let streamedRejected = false;
+  try {
+    await readBoundedJson(new Response(streamedBody), 8);
+  } catch (error) {
+    streamedRejected = error instanceof Error &&
+      error.message.includes("exceeded the configured size limit");
+  }
+  if (!streamedRejected || !streamedCancelled) {
+    throw new Error("Expected streamed oversized JSON to be rejected and cancelled.");
+  }
+});
+
+Deno.test("readBoundedJson rejects malformed JSON and invalid limits", async () => {
+  let malformedRejected = false;
+  try {
+    await readBoundedJson(new Response("{not-json}"), 32);
+  } catch (error) {
+    malformedRejected = error instanceof Error &&
+      error.message === "JSON response body is invalid.";
+  }
+  if (!malformedRejected) throw new Error("Expected malformed JSON to be rejected.");
+
+  let limitRejected = false;
+  try {
+    await readBoundedJson(new Response("{}"), 0);
+  } catch (error) {
+    limitRejected = error instanceof Error &&
+      error.message.includes("positive safe integer");
+  }
+  if (!limitRejected) throw new Error("Expected invalid JSON limit to be rejected.");
 });
