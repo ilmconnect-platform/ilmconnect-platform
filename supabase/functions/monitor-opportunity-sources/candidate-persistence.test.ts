@@ -275,3 +275,27 @@ Deno.test("rejects malformed candidate queue JSON without exposing response cont
     "invalid JSON",
   );
 });
+
+Deno.test("does not wait for a non-cooperative candidate queue response cancellation", async () => {
+  const row = {
+    source_id: "116936c1-91ab-44d6-8b3a-167d9127d26c",
+    dedupe_key: "a".repeat(64),
+  } as never;
+  const config = {
+    supabaseUrl: "https://project.supabase.co",
+    serviceRoleKey: "server-only-secret",
+  };
+  await assertRejects(
+    () => persistCandidateQueueRow(row, config, async () => {
+      const body = new ReadableStream<Uint8Array>({
+        cancel() { return new Promise<void>(() => {}); },
+      });
+      return new Response(body, {
+        status: 302,
+        headers: { location: "https://untrusted.example/queue" },
+      });
+    }),
+    Error,
+    "redirects are not accepted",
+  );
+});
