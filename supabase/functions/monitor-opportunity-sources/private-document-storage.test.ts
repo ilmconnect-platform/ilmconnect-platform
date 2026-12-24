@@ -389,7 +389,7 @@ Deno.test("cancels a private PDF cleanup response that arrives after its timeout
   const lateBody = new ReadableStream<Uint8Array>({
     cancel() { bodyCancelled = true; },
   });
-  resolveFetch(new Response(lateBody, { status: 204 }));
+  resolveFetch(new Response(lateBody, { status: 200 }));
   await Promise.resolve();
   await Promise.resolve();
   assertEquals(bodyCancelled, true);
