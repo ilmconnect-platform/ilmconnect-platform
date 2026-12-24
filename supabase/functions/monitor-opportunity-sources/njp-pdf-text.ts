@@ -57,17 +57,22 @@ export async function extractNJPAdvertisementText(
     throw new Error("NJP PDF parser returned incomplete page text.");
   }
 
-  const pages = parsed.text.map((value, index) => ({
-    pageNumber: index + 1,
-    text: typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "",
-  }));
-  const combinedText = pages.map((page) => page.text).filter(Boolean).join("\n\n");
-  if (!combinedText) {
+  const pages: Array<{ pageNumber: number; text: string }> = [];
+  let extractedChars = 0;
+  for (const [index, value] of parsed.text.entries()) {
+    const text = typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "";
+    extractedChars += text.length;
+    if (extractedChars > maxChars) {
+      throw new Error("NJP PDF extracted text exceeds the configured character limit.");
+    }
+    pages.push({ pageNumber: index + 1, text });
+  }
+
+  const nonEmptyPages = pages.filter((page) => page.text.length > 0);
+  if (nonEmptyPages.length === 0) {
     throw new Error("NJP PDF contains no selectable text; manual review or OCR is required.");
   }
-  if (combinedText.length > maxChars) {
-    throw new Error("NJP PDF extracted text exceeds the configured character limit.");
-  }
+  const combinedText = nonEmptyPages.map((page) => page.text).join("\n\n");
 
   return { pageCount: parsed.numPages, pages, combinedText };
 }
