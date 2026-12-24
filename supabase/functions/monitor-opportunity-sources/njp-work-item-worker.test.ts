@@ -52,7 +52,7 @@ function rpcFetcher(
 
 Deno.test("worker claims an empty bounded batch without touching candidate ingestion", async () => {
   const result = await processNJPDiscoveryWorkQueue(config, { fetcher: rpcFetcher([]) });
-  assertEquals(result, { claimed: 0, completed: 0, failed: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 0, completed: 0, failed: 0, retried: 0, terminalFailures: 0, staleTransitions: 0 });
 });
 
 Deno.test("worker verifies original PDF digest and completes using the exact lease token", async () => {
@@ -77,7 +77,7 @@ Deno.test("worker verifies original PDF digest and completes using the exact lea
       extractionSucceeded: true,
     } as never),
   });
-  assertEquals(result, { claimed: 1, completed: 1, failed: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 1, failed: 0, retried: 0, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions.length, 1);
   assertEquals(transitions[0].name, "complete_njp_discovery_work_item");
   assertEquals(transitions[0].args.p_work_item_id, row.id);
@@ -97,7 +97,7 @@ Deno.test("worker rejects changed original PDF and requests a token-guarded retr
     }),
     ingest: async () => { throw new Error("ingestion must not run for changed PDF"); },
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions.length, 1);
   assertEquals(transitions[0].name, "fail_njp_discovery_work_item");
   assertEquals(transitions[0].args.p_work_item_id, row.id);
@@ -109,7 +109,7 @@ Deno.test("worker refuses malformed lease rows and never calls an unguarded tran
   const result = await processNJPDiscoveryWorkQueue(config, {
     fetcher: rpcFetcher([{ ...row, lease_token: "not-a-uuid" }], transitions),
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions.length, 0);
 });
 
@@ -172,7 +172,7 @@ Deno.test("worker counts a reclaimed lease completion as stale without retrying 
       extractionSucceeded: true,
     } as never),
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 0, staleTransitions: 1 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 0, retried: 0, terminalFailures: 0, staleTransitions: 1 });
   assertEquals(transitions, ["complete_njp_discovery_work_item"]);
 });
 
@@ -204,7 +204,7 @@ Deno.test("worker counts a stale failure transition when the lease was reclaimed
     }),
     ingest: async () => { throw new Error("ingestion must not run for changed PDF"); },
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 1 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 0, terminalFailures: 0, staleTransitions: 1 });
   assertEquals(transitions, [
     "claim_njp_discovery_work_items",
     "fail_njp_discovery_work_item",
@@ -246,7 +246,7 @@ Deno.test("worker completes a duplicate candidate without attaching a cross-sour
       extractionSucceeded: true,
     } as never),
   });
-  assertEquals(result, { claimed: 1, completed: 1, failed: 0, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 1, failed: 0, retried: 0, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(completionArgs.length, 1);
   assertEquals(completionArgs[0].p_work_item_id, row.id);
   assertEquals(completionArgs[0].p_lease_token, row.lease_token);
@@ -279,7 +279,7 @@ Deno.test("worker accepts a terminal failure outcome without miscounting it as s
     }),
     ingest: async () => { throw new Error("changed PDF must fail before ingestion"); },
   });
-  assertEquals(result, { claimed: 1, completed: 0, failed: 1, staleTransitions: 0 });
+  assertEquals(result, { claimed: 1, completed: 0, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions, [
     "claim_njp_discovery_work_items",
     "fail_njp_discovery_work_item",
@@ -373,7 +373,7 @@ Deno.test("worker continues the batch when a failure transition RPC is unavailab
       extractionSucceeded: true,
     } as never),
   });
-  assertEquals(result, { claimed: 2, completed: 1, failed: 1, staleTransitions: 0 });
+  assertEquals(result, { claimed: 2, completed: 1, failed: 1, retried: 1, terminalFailures: 0, staleTransitions: 0 });
   assertEquals(transitions, [
     "claim_njp_discovery_work_items",
     "fail_njp_discovery_work_item",
