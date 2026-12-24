@@ -31,6 +31,14 @@ create table if not exists public.dictionary_correction_reports (
     correction !~* '(https?://|www\.)' and
     details !~* '(https?://|www\.)'
   ),
+  constraint dictionary_report_no_social_contact check (
+    term !~* '(^|[[:space:]])@[A-Z0-9_.]{2,}' and
+    correction !~* '(^|[[:space:]])@[A-Z0-9_.]{2,}' and
+    details !~* '(^|[[:space:]])@[A-Z0-9_.]{2,}' and
+    term !~* '(contact|message|dm|reach).*(whatsapp|telegram|instagram|facebook|discord|snapchat)' and
+    correction !~* '(contact|message|dm|reach).*(whatsapp|telegram|instagram|facebook|discord|snapchat)' and
+    details !~* '(contact|message|dm|reach).*(whatsapp|telegram|instagram|facebook|discord|snapchat)'
+  ),
   constraint dictionary_report_other_requires_context check (
     category <> 'other' or correction <> '' or details <> ''
   )

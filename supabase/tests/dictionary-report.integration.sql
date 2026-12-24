@@ -66,8 +66,26 @@ begin
     blocked := true;
   end;
   if not blocked then raise exception 'URL was not blocked by the database'; end if;
+
+  blocked := false;
+  begin
+    insert into public.dictionary_correction_reports (term, subject, category, details, submitted_by)
+    values ('handle-report', 'biology', 'incorrect_meaning', 'Find me @learner_handle', '11111111-1111-4111-8111-111111111111');
+  exception when check_violation then
+    blocked := true;
+  end;
+  if not blocked then raise exception 'social handle was not blocked by the database'; end if;
+
+  blocked := false;
+  begin
+    insert into public.dictionary_correction_reports (term, subject, category, details, submitted_by)
+    values ('social-report', 'biology', 'incorrect_meaning', 'Message me on Telegram', '11111111-1111-4111-8111-111111111111');
+  exception when check_violation then
+    blocked := true;
+  end;
+  if not blocked then raise exception 'social platform contact request was not blocked by the database'; end if;
 end
-$$;
+$;
 
 insert into public.dictionary_correction_reports (term, subject, category, submitted_by)
 select 'rate-limit-' || n::text, 'biology', 'incorrect_meaning',
