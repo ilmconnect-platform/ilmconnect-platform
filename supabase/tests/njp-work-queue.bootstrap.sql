@@ -1,4 +1,4 @@
--- Isolated PostgreSQL fixture for the NJP work-queue SQL integration tests.
+-- Isolated PostgreSQL fixture for the NJP work-queue and dictionary-report SQL integration tests.
 -- This file is applied only to the disposable CI PostgreSQL service, never to Supabase.
 do $$
 begin
@@ -29,3 +29,13 @@ create table public.opportunity_candidates (
 
 alter table public.opportunity_candidates enable row level security;
 grant select, update on public.opportunity_candidates to service_role;
+
+
+-- Minimal Supabase Auth/profile references for the private dictionary report migration.
+create schema auth;
+create table auth.users (
+  id uuid primary key
+);
+create table public.profiles (
+  id uuid primary key
+);

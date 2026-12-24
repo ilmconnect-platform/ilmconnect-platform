@@ -987,3 +987,11 @@ Students can:
 - Build a founder-only review queue and immutable review history.
 - Add integration tests for authenticated submission, rate limiting, unauthorized access and direct Data API denial.
 - Apply the migration and deploy the Edge Function only after the PR review and CI pass.
+
+
+## 22. Dictionary report database integration coverage (24 December 2026)
+- Added disposable PostgreSQL integration coverage for the private dictionary correction report migration.
+- CI verifies RLS is enabled, direct anon/authenticated table access is revoked, and the server service role has only the required select/insert privileges.
+- CI verifies that the table contains no direct email/phone columns and rejects email addresses, phone numbers and URLs at the database constraint layer.
+- CI verifies the per-account five-reports-per-hour trigger and confirms rate limits are isolated between accounts.
+- These checks run only against the disposable CI PostgreSQL service; the live Supabase project has not been changed.
