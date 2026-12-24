@@ -304,6 +304,78 @@ begin
     when check_violation then null;
   end;
 
+  -- A lease token without an expiry is also an invalid leased row.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      status, lease_token
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/lease-without-expiry',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('3', 64), '{"title":"missing lease expiry"}'::jsonb,
+      'leased', '31111111-1111-4111-8111-111111111111'
+    );
+    raise exception 'leased state without lease expiry unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  -- Non-leased work must not retain a stale lease token.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      status, lease_token
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/pending-with-lease-token',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('4', 64), '{"title":"stale lease token"}'::jsonb,
+      'pending', '41111111-1111-4111-8111-111111111111'
+    );
+    raise exception 'pending state with a lease token unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  -- Completion timestamps are forbidden until the work item is completed.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      status, completed_at
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/pending-with-completion-time',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('5', 64), '{"title":"premature completion time"}'::jsonb,
+      'pending', now()
+    );
+    raise exception 'pending state with completed_at unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  -- A completed row must not retain a lease token after its lease is closed.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence,
+      status, lease_token, completed_at
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/completed-with-lease-token',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('6', 64), '{"title":"completed with stale lease"}'::jsonb,
+      'completed', '61111111-1111-4111-8111-111111111111', now()
+    );
+    raise exception 'completed state with a lease token unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
