@@ -252,7 +252,8 @@ async function loadDictionaryReports(){
   status.className="status error";return;
  }
  const reports=data.reports;
- status.textContent=reports.length+" private report(s) loaded.";
+ const auditEvents=Array.isArray(data.auditEvents)?data.auditEvents:[];
+ status.textContent=reports.length+" private report(s) loaded."+(data.auditHistoryMayBeTruncated?" • Recent audit history is limited to the latest 300 events.":"");
  status.className="status good";
  if(!reports.length){list.textContent="No dictionary correction reports are waiting.";return;}
  for(const item of reports){
@@ -264,7 +265,17 @@ async function loadDictionaryReports(){
   addText(card,"div","detail","Additional context: "+(item.details||"Not supplied"));
   addText(card,"div","meta","Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable"));
   addText(card,"div","detail","Current status: "+(item.status||"pending"));
-  if(item.review_note)addText(card,"div","detail","Previous review note: "+item.review_note);
+  if(item.review_note)addText(card,"div","detail","Latest review note: "+item.review_note);
+  const history=auditEvents.filter(event=>event.report_id===item.id);
+  if(history.length){
+   addText(card,"h4","","Review history");
+   for(const event of history){
+    addText(card,"div","meta",String(event.previous_status)+" → "+String(event.resulting_status)+" • "+(event.created_at?new Date(event.created_at).toLocaleString():"Date unavailable"));
+    addText(card,"div","detail","Founder note: "+(event.review_note||"Not provided"));
+   }
+  } else {
+   addText(card,"div","meta","No Founder review history recorded yet.");
+  }
   if(["accepted","rejected"].includes(item.status)){
    addText(card,"div","meta","Finalized: "+(item.reviewed_at?new Date(item.reviewed_at).toLocaleString():"Date unavailable"));
    list.appendChild(card);continue;
@@ -309,6 +320,7 @@ async function init(){
  $("dashboard").classList.remove("hidden");founderUser=data.user;setStatus("Founder identity verified. Secure review console is ready.","good");
  await loadApplications();
  await loadLectureReviews();
+ await loadDictionaryReports();
 }
 $("refreshLectures").addEventListener("click",()=>loadLectureReviews());
 $("refreshDictionaryReports").addEventListener("click",()=>loadDictionaryReports());
