@@ -1,5 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { lookupDictionaryWord } from "./dictionary-core.js";
+import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -956,6 +957,69 @@ async function syncLecturesFromSupabase() {
   }
 }
 
+async function submitDictionaryCorrection(event) {
+  event?.preventDefault?.();
+  const form = document.getElementById("dictionaryReportForm");
+  const status = document.getElementById("dictionaryReportStatus");
+  const button = document.getElementById("dictionaryReportSubmit");
+  if (!form || !status || !button) return;
+
+  const payload = buildDictionaryCorrectionReport({
+    term: document.getElementById("dictionaryReportTerm")?.value,
+    subject: document.getElementById("dictionaryReportSubject")?.value,
+    category: document.getElementById("dictionaryReportCategory")?.value,
+    correction: document.getElementById("dictionaryReportCorrection")?.value,
+    details: document.getElementById("dictionaryReportDetails")?.value
+  });
+  if (payload.status !== "valid") {
+    const messages = {
+      invalid_term: "Enter a valid term (maximum 80 characters).",
+      invalid_subject: "Select a valid subject.",
+      invalid_category: "Select a valid issue type.",
+      invalid_correction: "Correction must be 1–500 characters.",
+      invalid_details: "Context must be 1–500 characters.",
+      contact_details_not_allowed: "Personal contact details and social handles are not allowed.",
+      more_context_required: "Please add a short explanation for an 'Other' report."
+    };
+    status.textContent = messages[payload.reason] || "Please check the report fields.";
+    return;
+  }
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    status.textContent = "Please sign in before submitting a correction report.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Sending your report securely…";
+  try {
+    const { data, error } = await supabase.functions.invoke("submit-dictionary-correction", {
+      body: payload.report
+    });
+    if (error) {
+      let message = error.message || "The report service is unavailable.";
+      try {
+        const context = error.context;
+        if (context && typeof context.json === "function") {
+          const response = await context.json();
+          if (response?.error) message = response.error;
+        }
+      } catch (e) {}
+      throw new Error(message);
+    }
+    if (!data?.ok || typeof data.reportId !== "string") {
+      throw new Error("The report could not be confirmed. Please try again later.");
+    }
+    form.reset();
+    status.textContent = "Report submitted. It is private and waiting for Founder review.";
+  } catch (error) {
+    status.textContent = error?.message || "The report could not be submitted. Please try again later.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
   const input = document.getElementById("dictInput");
@@ -1045,7 +1109,7 @@ Object.assign(window, {
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
   submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
-  updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
+  updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
 });
 
