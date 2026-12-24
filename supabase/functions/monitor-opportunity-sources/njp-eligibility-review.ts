@@ -111,9 +111,19 @@ export function reviewNJPEligibilityEvidenceAgainstOriginalPdf(
   const reviewed = normalizedHash(reviewedDocumentSha256);
   const documentHashMatches = expected !== null && reviewed !== null && expected === reviewed;
   const checks = extraction.evidence.map((item) => checkEvidence(item, originalDocument, documentHashMatches, extraction.criteria));
+  // Require a one-to-one mapping between extracted criteria and page-level
+  // evidence. Otherwise an unreferenced criterion could be added to the
+  // extracted map and silently pass because only evidence entries are checked.
+  const evidenceCriteria = extraction.evidence.map((item) => item.criterion);
+  const criteriaKeys = Object.keys(extraction.criteria);
+  const evidenceMappingIsComplete =
+    evidenceCriteria.length === criteriaKeys.length &&
+    new Set(evidenceCriteria).size === evidenceCriteria.length &&
+    criteriaKeys.every((key) => evidenceCriteria.includes(key as NjpEligibilityCriterion));
   const evidenceIntegrityPassed =
     documentHashMatches &&
     extraction.evidence.length > 0 &&
+    evidenceMappingIsComplete &&
     extraction.conflicts.length === 0 &&
     checks.every((item) => item.status === "matched");
 
