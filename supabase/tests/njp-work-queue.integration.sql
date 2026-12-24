@@ -40,6 +40,20 @@ begin
   end;
 
   begin
+    perform * from public.claim_njp_discovery_work_items(26, 30);
+    raise exception 'claim batch larger than the maximum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    perform * from public.claim_njp_discovery_work_items(1, 1801);
+    raise exception 'lease longer than the maximum unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
     perform public.fail_njp_discovery_work_item(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -157,10 +171,14 @@ begin
   end if;
 
   v_transition := public.fail_njp_discovery_work_item(
-    v_work_id, v_item.lease_token, 'permanent final-attempt failure', 5
+    v_work_id, v_item.lease_token, repeat('x', 2005), 5
   );
   if v_transition <> 'terminal_failure' then
     raise exception 'final-attempt failure did not become terminal';
+  end if;
+  if (select length(last_error) from public.njp_discovery_work_items
+       where id = v_work_id) <> 2000 then
+    raise exception 'stored worker error was not capped at 2000 characters';
   end if;
 
   -- Candidate source matching: a candidate from another source must not
