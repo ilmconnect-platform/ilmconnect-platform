@@ -125,3 +125,70 @@ export async function readBoundedBody(
     reader.releaseLock();
   }
 }
+
+export async function readBoundedJson(
+  response: Response,
+  maxBytes: number,
+): Promise<unknown> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    throw new Error("JSON response limit must be a positive safe integer.");
+  }
+  const lengthHeader = response.headers.get("content-length");
+  if (
+    lengthHeader !== null &&
+    (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes)
+  ) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // Preserve the declared-size rejection.
+    }
+    throw new Error("JSON response has an invalid or oversized Content-Length.");
+  }
+  if (!response.body) throw new Error("JSON response body is empty.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  let body = "";
+  let cancellationAttempted = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        cancellationAttempted = true;
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the streamed-size rejection.
+        }
+        throw new Error("JSON response exceeded the configured size limit.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    body += decoder.decode();
+  } catch (error) {
+    if (!cancellationAttempted) {
+      try {
+        cancellationAttempted = true;
+        await reader.cancel(error);
+      } catch {
+        // The stream may already be closed or errored.
+      }
+    }
+    if (error instanceof Error && error.message.includes("configured size limit")) {
+      throw error;
+    }
+    throw new Error("JSON response could not be read as valid UTF-8.");
+  } finally {
+    reader.releaseLock();
+  }
+
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("JSON response body is invalid.");
+  }
+}
