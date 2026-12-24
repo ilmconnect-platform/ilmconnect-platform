@@ -216,6 +216,11 @@ export function parseNJPJobDetail(
     return { ok: false, reasons: ["The detail page is not on the exact approved NJP HTTPS host."] };
   }
 
+  const detailPath = page.pathname.replace(/\/$/, "") || "/";
+  if (!/^\/jobs\/detail\/[^/]+$/i.test(detailPath)) {
+    return { ok: false, reasons: ["The page URL is not an approved NJP job detail route."] };
+  }
+
   const postings: Record<string, unknown>[] = [];
   const scripts = html.matchAll(
     /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi,
