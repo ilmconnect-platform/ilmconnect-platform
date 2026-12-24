@@ -11,12 +11,9 @@ export type OfficialHtmlFetchResult = {
   bytes: number;
 };
 
-async function cancelBody(response: Response): Promise<void> {
-  try {
-    await response.body?.cancel();
-  } catch {
-    // Preserve the original validation/fetch error.
-  }
+function cancelBody(response: Response): void {
+  // Never let a non-cooperative body cancellation block rejection handling.
+  void response.body?.cancel().catch(() => {});
 }
 
 /**
@@ -44,13 +41,22 @@ export async function fetchOfficialNJPHtml(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
+  let fetchAbortHandler: (() => void) | undefined;
+  const fetchTimeout = new Promise<never>((_resolve, reject) => {
+    fetchAbortHandler = () => reject(new Error("NJP official page request timed out."));
+    if (controller.signal.aborted) fetchAbortHandler();
+    else controller.signal.addEventListener("abort", fetchAbortHandler, { once: true });
+  });
   try {
-    response = await fetcher(url, {
-      method: "GET",
-      redirect: "manual",
-      signal: controller.signal,
-      headers: { accept: "text/html, application/xhtml+xml" },
-    });
+    response = await Promise.race([
+      fetcher(url, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: { accept: "text/html, application/xhtml+xml" },
+      }),
+      fetchTimeout,
+    ]);
   } catch (error) {
     clearTimeout(timer);
     if (controller.signal.aborted) {
@@ -62,29 +68,31 @@ export async function fetchOfficialNJPHtml(
       throw new Error("NJP official page request failed (network-level error).");
     }
     throw new Error("NJP official page request failed (unexpected fetch error).");
+  } finally {
+    if (fetchAbortHandler) controller.signal.removeEventListener("abort", fetchAbortHandler);
   }
 
   try {
     if (response.status >= 300 && response.status < 400) {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP page redirects are not accepted.");
     }
     if (!response.ok) {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP page returned a non-success HTTP status.");
     }
 
     const rawType = response.headers.get("content-type") ?? "";
     const contentType = rawType.split(";", 1)[0].trim().toLowerCase();
     if (contentType !== "text/html" && contentType !== "application/xhtml+xml") {
-      await cancelBody(response);
+      cancelBody(response);
       throw new Error("NJP page did not return an accepted HTML content type.");
     }
 
     const declaredLength = response.headers.get("content-length");
     if (declaredLength !== null) {
       if (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes) {
-        await cancelBody(response);
+        cancelBody(response);
         throw new Error("NJP page response has an invalid or oversized Content-Length.");
       }
     }
@@ -97,18 +105,28 @@ export async function fetchOfficialNJPHtml(
     let total = 0;
     let html = "";
     let cancelled = false;
+    let readPending = false;
+    let abortHandler: (() => void) | undefined;
+    let timedOut = false;
+    const abortRead = new Promise<never>((_resolve, reject) => {
+      abortHandler = () => {
+        timedOut = true;
+        reject(new Error("NJP official page request timed out."));
+      };
+      if (controller.signal.aborted) abortHandler();
+      else controller.signal.addEventListener("abort", abortHandler, { once: true });
+    });
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        readPending = true;
+        const result = await Promise.race([reader.read(), abortRead]);
+        readPending = false;
+        const { done, value } = result;
         if (done) break;
         total += value.byteLength;
         if (total > maxBytes) {
           cancelled = true;
-          try {
-            await reader.cancel();
-          } catch {
-            // Preserve the size-limit error.
-          }
+          void reader.cancel().catch(() => {});
           throw new Error("NJP page response exceeded the configured size limit.");
         }
         html += decoder.decode(value, { stream: true });
@@ -116,21 +134,20 @@ export async function fetchOfficialNJPHtml(
       html += decoder.decode();
     } catch (error) {
       if (!cancelled) {
-        try {
-          await reader.cancel(error);
-        } catch {
-          // The upstream stream may already be closed or errored.
-        }
+        cancelled = true;
+        void reader.cancel(error).catch(() => {});
+      }
+      if (timedOut || controller.signal.aborted) {
+        throw new Error("NJP official page request timed out.");
       }
       if (error instanceof Error && error.message.includes("configured size limit")) {
         throw error;
       }
-      if (controller.signal.aborted) {
-        throw new Error("NJP official page request timed out.");
-      }
       throw new Error("NJP page response could not be read as valid UTF-8 HTML.");
     } finally {
-      reader.releaseLock();
+      if (abortHandler) controller.signal.removeEventListener("abort", abortHandler);
+      // A timed-out stream may never settle its pending read.
+      if (!readPending) reader.releaseLock();
     }
 
     if (total === 0) {
