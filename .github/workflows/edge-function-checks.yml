@@ -11,6 +11,7 @@ on:
       - "sw.test.js"
       - "script.js"
       - "index.html"
+      - "founder-dashboard.html"
       - "dictionary-core.js"
       - "dictionary-core.test.js"
       - "dictionary-report-core.js"
