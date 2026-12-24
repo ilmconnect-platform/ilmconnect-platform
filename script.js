@@ -1002,80 +1002,42 @@ async function syncLecturesFromSupabase() {
   }
 }
 
-function normalizeForCompare(str) {
-  return String(str || "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "")
-    .trim();
-}
-
-function compactShortMeanings(raw, word) {
-  if (!raw) return "";
-  const cleaned = String(raw)
-    .replace(/\(.*?\)/g, " ")
-    .replace(/MYMEMORY WARNING.*/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!cleaned || !/[\u0600-\u06FF]/.test(cleaned)) return "";
-  if (normalizeForCompare(cleaned) === normalizeForCompare(word)) return "";
-
-  const parts = cleaned
-    .split(/[،,؛;|/]+/)
-    .map((p) => p.trim())
-    .filter((p) => p && p.length <= 28 && !/^(کا|کی|کے|جو|جي|ء|مطلب|معنی|معنا)$/.test(p));
-
-  const unique = [];
-  for (const p of parts) {
-    if (!unique.includes(p)) unique.push(p);
-    if (unique.length >= 4) break;
-  }
-  return unique.join("، ");
-}
-
-async function translateWordDirect(word, lang) {
-  try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const raw = data?.responseData?.translatedText || "";
-    return compactShortMeanings(raw, word);
-  } catch (e) {
-    return "";
-  }
-}
-
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
-  const rawWord = ((document.getElementById("dictInput")?.value) || "").trim() || "Bad";
+  const input = document.getElementById("dictInput");
+  const subjectSelect = document.getElementById("dictSubjectSelect");
+  const box = document.getElementById("dictResult");
+  const trust = document.getElementById("dictTrustStatus");
+  if (!box || !input) return;
+
+  const rawWord = input.value.trim();
+  const subject = subjectSelect?.value || "all";
+  const subjectLabel = subjectSelect?.selectedOptions?.[0]?.textContent || "All Subjects";
   const key = rawWord.toLowerCase();
-  const local = LOCAL_UR_SD_DICT[key];
+  const local = rawWord ? LOCAL_UR_SD_DICT[key] : null;
 
-  dictDebounceTimer = setTimeout(async () => {
-    const box = document.getElementById("dictResult");
-    if (!box) return;
+  dictDebounceTimer = setTimeout(() => {
+    if (!rawWord) {
+      box.innerHTML = '<p class="meta">Enter a word to look up its meaning.</p>';
+      if (trust) trust.textContent = "Waiting for a word • No automatic meaning is being guessed.";
+      return;
+    }
 
+    const urText = local?.ur || "اس لفظ کا تصدیق شدہ اردو معنی ابھی لغت میں موجود نہیں۔";
+    const sdText = local?.sd || "هن لفظ جي تصديق ٿيل سنڌي معنا اڃا لغت ۾ موجود ناهي.";
     box.innerHTML = `
-      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(local?.ur || "تلاش جاری ہے...")}</span></div>
-      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
-    `;
-
-    let urText = local?.ur || "";
-    let sdText = local?.sd || "";
-
-    if (!urText) urText = await translateWordDirect(rawWord, "ur");
-    if (!sdText) sdText = await translateWordDirect(rawWord, "sd");
-
-    urText = urText || "مختصر اردو معنی دستیاب نہیں";
-    sdText = sdText || "مختصر سنڌي معنا دستياب ناهي";
-
-    box.innerHTML = `
-      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row" dir="ltr"><strong>English term:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row"><strong>Subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
       <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(urText)}</span></div>
       <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(sdText)}</span></div>
     `;
-  }, 250);
+
+    if (trust) {
+      trust.textContent = local
+        ? "Local dictionary entry • Not yet AI-expanded or independently reviewed for every subject context."
+        : "No reviewed entry found • AI dictionary connection is pending • No unverified translation shown.";
+    }
+  }, 180);
 }
 
 function searchOnYouTube() {
