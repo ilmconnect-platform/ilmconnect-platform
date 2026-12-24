@@ -395,3 +395,26 @@ Deno.test("rejects locale-dependent and non-ISO structured posting dates", () =>
     }
   }
 });
+
+
+Deno.test("accepts current and legacy numeric NJP detail URL routes", () => {
+  for (const url of [
+    "https://www.njp.gov.pk/index.php/jobs/10809",
+    "https://www.njp.gov.pk/jobs/8588",
+    "https://www.njp.gov.pk/jobs/detail/123",
+  ]) {
+    const result = parseNJPJobDetail(validHtml, url);
+    assertEquals(result.ok, true, url);
+    if (result.ok) assertEquals(result.evidence.canonicalUrl, url);
+  }
+});
+
+Deno.test("rejects non-numeric current NJP listing routes as detail pages", () => {
+  for (const url of [
+    "https://www.njp.gov.pk/index.php/jobs/live",
+    "https://www.njp.gov.pk/index.php/jobs/upcoming",
+  ]) {
+    const result = parseNJPJobDetail(validHtml, url);
+    assertEquals(result.ok, false, url);
+  }
+});
