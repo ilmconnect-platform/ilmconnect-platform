@@ -3,7 +3,39 @@ import {
   isSourceDue,
   readBoundedBody,
   validateSourceUrl,
+  validateSupabaseProjectUrl,
 } from "./monitor-utils.ts";
+
+
+Deno.test("validateSupabaseProjectUrl accepts a plain HTTPS project origin", () => {
+  const url = validateSupabaseProjectUrl("https://example-project.supabase.co");
+  if (url.origin !== "https://example-project.supabase.co") {
+    throw new Error("Unexpected validated Supabase project origin.");
+  }
+});
+
+Deno.test("validateSupabaseProjectUrl rejects insecure or credential-bearing destinations", () => {
+  const invalid = [
+    "http://example-project.supabase.co",
+    "https://user:secret@example-project.supabase.co",
+    "https://example-project.supabase.co:8443",
+    "https://example-project.supabase.co/path",
+    "https://example-project.supabase.co/?query=1",
+    "https://example-project.supabase.co/#fragment",
+    " https://example-project.supabase.co",
+    "https://example-project.supabase.co\\\\@attacker.example",
+    "not-a-url",
+  ];
+  for (const value of invalid) {
+    let rejected = false;
+    try {
+      validateSupabaseProjectUrl(value);
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) throw new Error(`Expected Supabase URL to be rejected: ${value}`);
+  }
+});
 
 Deno.test("constantTimeEqual compares matching and different secrets", () => {
   if (!constantTimeEqual("ilmconnect-secret", "ilmconnect-secret")) {
