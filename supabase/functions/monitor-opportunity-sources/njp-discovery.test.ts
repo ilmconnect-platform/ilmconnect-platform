@@ -148,11 +148,11 @@ Deno.test("isolates one failed detail request and continues checking later listi
     requested.push(url);
     if (url === listingUrl) {
       return new Response(
-        '<a href="/jobs/detail/first">First Vacancy</a><a href="/jobs/detail/second">Second Vacancy</a>',
+        '<a href="/jobs/detail/101">First Vacancy</a><a href="/jobs/detail/102">Second Vacancy</a>',
         { headers: { "content-type": "text/html" } },
       );
     }
-    if (url === "https://www.njp.gov.pk/jobs/detail/first") {
+    if (url === "https://www.njp.gov.pk/jobs/detail/101") {
       throw new Error("temporary detail request failure");
     }
     return new Response("<html>No structured posting</html>", {
@@ -162,8 +162,8 @@ Deno.test("isolates one failed detail request and continues checking later listi
 
   assertEquals(requested, [
     listingUrl,
-    "https://www.njp.gov.pk/jobs/detail/first",
-    "https://www.njp.gov.pk/jobs/detail/second",
+    "https://www.njp.gov.pk/jobs/detail/101",
+    "https://www.njp.gov.pk/jobs/detail/102",
   ]);
   assertEquals(result.detailPagesChecked, 2);
   assertEquals(result.outcomes.map((item) => item.ok), [false, false]);
