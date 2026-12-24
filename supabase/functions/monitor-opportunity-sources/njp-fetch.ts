@@ -133,6 +133,10 @@ export async function fetchOfficialNJPHtml(
       reader.releaseLock();
     }
 
+    if (total === 0) {
+      throw new Error("NJP page response body is empty.");
+    }
+
     return { url: url.toString(), contentType, html, bytes: total };
   } finally {
     clearTimeout(timer);
