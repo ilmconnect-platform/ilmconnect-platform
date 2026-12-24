@@ -418,3 +418,17 @@ Deno.test("rejects non-numeric current NJP listing routes as detail pages", () =
     assertEquals(result.ok, false, url);
   }
 });
+
+
+Deno.test("recognizes canonical schema.org JobPosting type IRIs", () => {
+  for (const type of [
+    "https://schema.org/JobPosting",
+    "http://schema.org/JobPosting",
+    ["https://schema.org/Thing", "https://schema.org/JobPosting"],
+  ]) {
+    const html = validHtml.replace('"@type": "JobPosting"', '"@type": ' + JSON.stringify(type));
+    const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/index.php/jobs/10809");
+    assertEquals(result.ok, true, JSON.stringify(type));
+    if (result.ok) assertEquals(result.evidence.title, "Junior Clerk");
+  }
+});
