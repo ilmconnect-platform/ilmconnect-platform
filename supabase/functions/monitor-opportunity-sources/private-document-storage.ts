@@ -27,7 +27,7 @@ function validateConfig(config: PrivateOpportunityDocumentConfig): URL {
   if (!config.serviceRoleKey.trim()) throw new Error("Private document storage credentials are unavailable.");
   let base: URL;
   try { base = new URL(config.supabaseUrl); } catch { throw new Error("Private document storage URL is invalid."); }
-  if (base.protocol !== "https:" || base.username || base.password || base.port) {
+  if (base.protocol !== "https:" || base.username || base.password || base.port || base.pathname !== "/" || base.search || base.hash) {
     throw new Error("Private document storage URL must be trusted HTTPS.");
   }
   return base;
