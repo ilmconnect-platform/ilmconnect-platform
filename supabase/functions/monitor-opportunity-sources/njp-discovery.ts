@@ -82,7 +82,7 @@ export async function discoverNJPDetailEvidence(
       outcomes.push({
         listing,
         ok: false,
-        reasons: ["The official detail page or original PDF could not be fetched safely within the discovery budget."],
+        reasons: ["The official detail page or original PDF could not be fetched safely."],
       });
     }
   }
