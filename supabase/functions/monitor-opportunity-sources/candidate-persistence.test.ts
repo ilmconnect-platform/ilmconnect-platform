@@ -341,3 +341,23 @@ Deno.test("does not wait for a non-cooperative stream cancellation after byte ca
     "configured size limit",
   );
 });
+
+
+Deno.test("times out a candidate queue fetcher that ignores abort and never settles", async () => {
+  let observedAbort = false;
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 10 },
+      (_input, init) => {
+        init?.signal?.addEventListener("abort", () => {
+          observedAbort = true;
+        }, { once: true });
+        return new Promise<Response>(() => {});
+      },
+    ),
+    Error,
+    "timed out",
+  );
+  assertEquals(observedAbort, true);
+});
