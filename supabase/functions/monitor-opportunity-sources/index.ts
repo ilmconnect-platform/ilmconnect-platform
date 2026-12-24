@@ -29,7 +29,7 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-import { constantTimeEqual, isSourceDue, readBoundedBody, validateSourceUrl, validateSupabaseProjectUrl } from "./monitor-utils.ts";
+import { constantTimeEqual, isSourceDue, readBoundedBody, readBoundedJson, validateSourceUrl, validateSupabaseProjectUrl } from "./monitor-utils.ts";
 
 async function db(path: string, init: RequestInit = {}): Promise<Response> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
@@ -96,7 +96,9 @@ Deno.serve(async (req: Request) => {
       "opportunity_sources?select=id,source_name,source_type,official_domain,listing_url,check_interval_minutes,last_checked_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst",
     );
     if (!sourcesResponse.ok) throw new Error("Could not load the approved source registry.");
-    const allSources = (await sourcesResponse.json()) as OpportunitySource[];
+    const allSourcesValue = await readBoundedJson(sourcesResponse, MAX_RESPONSE_BYTES);
+    if (!Array.isArray(allSourcesValue)) throw new Error("Approved source registry returned an unexpected response.");
+    const allSources = allSourcesValue as OpportunitySource[];
     const now = Date.now();
     const dueSources = allSources
       .filter((source) => isSourceDue(source.last_checked_at, source.check_interval_minutes, now))
@@ -119,7 +121,8 @@ Deno.serve(async (req: Request) => {
       }]),
     });
     if (!runInsert.ok) throw new Error("Could not create the monitoring run record.");
-    const runRows = await runInsert.json();
+    const runRows = await readBoundedJson(runInsert, 64 * 1024);
+    if (!Array.isArray(runRows)) throw new Error("Monitoring run insert returned an unexpected response.");
     const runId = runRows?.[0]?.id;
     if (!runId) throw new Error("Monitoring run record did not return an ID.");
     activeRunId = runId;
