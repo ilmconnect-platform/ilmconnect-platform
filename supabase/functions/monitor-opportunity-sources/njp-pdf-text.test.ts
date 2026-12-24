@@ -20,6 +20,14 @@ Deno.test("extracts bounded page text while preserving page numbers", async () =
   assertEquals(result.combinedText, "Qualification: Bachelor's degree\n\nAge limit: 30");
 });
 
+Deno.test("rejects a null parser result with a controlled error", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(bytes, async () => null as never),
+    Error,
+    "invalid result",
+  );
+});
+
 Deno.test("rejects scanned or image-only PDFs with no selectable text", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(bytes, async () => ({ numPages: 1, text: ["  "] })),
