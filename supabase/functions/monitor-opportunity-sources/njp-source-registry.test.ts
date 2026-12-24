@@ -32,6 +32,7 @@ Deno.test("looks up the exact NJP registry row and preserves inactive state", as
   assertEquals(url.pathname, "/rest/v1/opportunity_sources");
   assertEquals(url.searchParams.get("source_name"), `eq.${NJP_SOURCE_NAME}`);
   assertEquals(url.searchParams.get("official_domain"), `eq.${NJP_OFFICIAL_DOMAIN}`);
+  assertEquals(url.searchParams.get("limit"), "2");
   assertEquals(requestInit?.method, "GET");
   assertEquals(requestInit?.redirect, "manual");
   assertEquals(new Headers(requestInit?.headers).get("authorization"), "Bearer server-only-secret");
