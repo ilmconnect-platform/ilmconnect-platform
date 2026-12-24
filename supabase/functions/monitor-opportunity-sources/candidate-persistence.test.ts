@@ -153,6 +153,23 @@ Deno.test("aborts when the candidate queue response body stalls during JSON pars
   assertEquals(observedAbort, true);
 });
 
+Deno.test("times out candidate queue parsing when a response stream ignores abort", async () => {
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 10 },
+      async () => new Response(
+        new ReadableStream<Uint8Array>({
+          pull() { return new Promise(() => {}); },
+        }),
+        { status: 201, headers: { "content-type": "application/json" } },
+      ),
+    ),
+    Error,
+    "timed out",
+  );
+});
+
 Deno.test("rejects malformed successful insert responses without guessing a candidate ID", async () => {
   await assertRejects(
     () => persistCandidateQueueRow(
