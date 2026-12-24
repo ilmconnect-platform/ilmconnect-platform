@@ -241,3 +241,24 @@ Deno.test("enforces the absolute NJP HTML response ceiling for caller overrides"
   }
   assertEquals(called, false);
 });
+
+
+Deno.test("cancels an HTML response that arrives after its fetch timeout", async () => {
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  await assertRejects(
+    () => fetchOfficialNJPHtml(pageUrl, () => new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    }), { timeoutMs: 10 }),
+    Error,
+    "timed out",
+  );
+  resolveFetch(new Response(new ReadableStream<Uint8Array>({
+    cancel() {
+      bodyCancelled = true;
+    },
+  }), { headers: { "content-type": "text/html" } }));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
