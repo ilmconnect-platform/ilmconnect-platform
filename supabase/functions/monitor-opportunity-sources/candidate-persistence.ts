@@ -21,11 +21,8 @@ async function readCandidateInsertResponse(response: Response, signal: AbortSign
   const declared = response.headers.get("content-length");
   if (declared !== null &&
     (!/^\d+$/.test(declared) || Number(declared) > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES)) {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // Preserve the size rejection.
-    }
+    // Cancellation is best-effort; do not let a hostile body delay rejection.
+    void response.body?.cancel().catch(() => {});
     throw new Error("Candidate queue response has an invalid or oversized Content-Length.");
   }
   if (!response.body) throw new Error("Candidate queue response body is empty.");
@@ -52,11 +49,8 @@ async function readCandidateInsertResponse(response: Response, signal: AbortSign
       total += value.byteLength;
       if (total > CANDIDATE_QUEUE_MAX_RESPONSE_BYTES) {
         cancelled = true;
-        try {
-          await reader.cancel();
-        } catch {
-          // Preserve the size rejection.
-        }
+        // Cancellation is best-effort; do not wait on a hostile stream.
+        void reader.cancel().catch(() => {});
         throw new Error("Candidate queue response exceeded the configured size limit.");
       }
       body += decoder.decode(value, { stream: true });
