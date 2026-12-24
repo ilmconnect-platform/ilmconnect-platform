@@ -894,3 +894,13 @@ Students can:
 - Supabase security advisor's no-policy notice for this table is intentional. It also reports existing SECURITY DEFINER RPC warnings on unrelated functions; no unrelated RPCs were modified.
 - Still pending: deploy the review Edge Function, verify Founder vs non-Founder behavior using separate accounts, add end-to-end tests, and build an allowlisted secure PDF preview/storage flow. The screen is not live until the PR is merged and static site is published.
 - No candidate was created or published. NJP source remains inactive.
+
+
+## Milestone 81 — NJP durable work-ledger invariant regression coverage (24 December 2026)
+
+- Extended `supabase/tests/njp-work-queue.integration.sql` with negative database cases for missing source IDs, lease tokens without valid leased state, incomplete completion metadata, unknown statuses, stale lease fields on non-leased rows, and completed rows retaining a lease token.
+- Added coverage for the inverse lease invariant: a non-leased row cannot retain `lease_expires_at` without a lease token.
+- GitHub Actions run `51615593420` for commit `f26af87387840cd3ef6a711ee36db89ac51cdb74` completed successfully: Deno job and NJP PostgreSQL integration job both passed. The Deno helper suite reported **274 passed, 0 failed**; the separate review/preview test suite reported **34 passed, 0 failed**. SQL integration and concurrent-claim checks passed.
+- The optional live NJP compatibility test was **skipped** because the GitHub runner could not reach the official host. This is not evidence of live parser compatibility; keep NJP inactive until a reachable, representative live listing/detail/PDF test succeeds.
+- The following commit `f26af87387840cd3ef6a711ee36db89ac51cdb74` adds the final inverse lease-expiry negative case. Its CI run is still pending at the time of this note.
+- The queue migrations remain isolated to disposable PostgreSQL CI for these tests; no live Supabase migration, source activation, Edge Function deployment, schedule, or publication was performed. PR #1 remains open, Draft, and unmerged.
