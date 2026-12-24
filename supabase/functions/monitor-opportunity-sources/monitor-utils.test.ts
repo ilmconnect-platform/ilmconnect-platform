@@ -271,3 +271,60 @@ Deno.test("readBoundedJson rejects malformed JSON and invalid limits", async () 
   }
   if (!limitRejected) throw new Error("Expected invalid JSON limit to be rejected.");
 });
+
+Deno.test("validateOpportunitySourceRows accepts a complete approved source row", async () => {
+  const { validateOpportunitySourceRows } = await import("./monitor-utils.ts");
+  const rows = validateOpportunitySourceRows([{
+    id: "123e4567-e89b-42d3-a456-426614174000",
+    source_name: "Official jobs",
+    source_type: "government_jobs",
+    official_domain: "example.gov.pk",
+    listing_url: "https://example.gov.pk/jobs",
+    check_interval_minutes: 60,
+    last_checked_at: null,
+  }]);
+  if (rows.length !== 1 || rows[0].id !== "123e4567-e89b-42d3-a456-426614174000") {
+    throw new Error("Expected one validated source registry row.");
+  }
+});
+
+Deno.test("validateOpportunitySourceRows rejects malformed, oversized, and unsafe rows", async () => {
+  const { validateOpportunitySourceRows } = await import("./monitor-utils.ts");
+  const valid = {
+    id: "123e4567-e89b-42d3-a456-426614174000",
+    source_name: "Official jobs",
+    source_type: "government_jobs",
+    official_domain: "example.gov.pk",
+    listing_url: "https://example.gov.pk/jobs",
+    check_interval_minutes: 60,
+    last_checked_at: null,
+  };
+  const invalidRows = [
+    null,
+    "not-an-object",
+    { ...valid, id: "not-a-uuid" },
+    { ...valid, source_name: " " },
+    { ...valid, source_type: "private_jobs" },
+    { ...valid, official_domain: "EXAMPLE.gov.pk" },
+    { ...valid, listing_url: "https://attacker.example/jobs" },
+    { ...valid, check_interval_minutes: 0 },
+    { ...valid, check_interval_minutes: 525601 },
+    { ...valid, last_checked_at: "not-a-date" },
+  ];
+  for (const row of invalidRows) {
+    let rejected = false;
+    try {
+      validateOpportunitySourceRows([row]);
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) throw new Error("Expected malformed source registry row to be rejected.");
+  }
+  let tooManyRejected = false;
+  try {
+    validateOpportunitySourceRows(Array(501).fill(valid));
+  } catch {
+    tooManyRejected = true;
+  }
+  if (!tooManyRejected) throw new Error("Expected source registry row cap to be enforced.");
+});
