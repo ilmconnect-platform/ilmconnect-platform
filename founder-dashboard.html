@@ -56,6 +56,13 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <div id="lectureReviewList"></div>
 </section>
 <section class="panel">
+<h2>Dictionary correction reports</h2>
+<p class="muted">Private learner submissions. Check the term and suggested correction before accepting or rejecting. A written review note is required.</p>
+<div class="actions"><button class="btn review" id="refreshDictionaryReports" type="button">Refresh reports</button></div>
+<div id="dictionaryReportStatus" class="status" role="status" aria-live="polite">Waiting for Founder verification…</div>
+<div id="dictionaryReportList"></div>
+</section>
+<section class="panel">
 <h2>Applications</h2>
 <p class="muted">Review the teacher's qualifications and subjects. Use review notes to record a clear reason. Approval is a consequential decision and must be made after checking the application.</p>
 <div id="applicationList" class="muted">Loading applications…</div>
@@ -184,6 +191,7 @@ async function setLectureDecision(item,decision,button){
  $("lectureReviewStatus").textContent="Lecture status updated to "+decision.replaceAll("_"," ")+".";
  $("lectureReviewStatus").className="status good";
  await loadLectureReviews();
+ await loadDictionaryReports();
 }
 function renderLectureReview(item){
  const card=document.createElement("article");card.className="application";
@@ -234,6 +242,65 @@ async function loadLectureReviews(){
  status.textContent=data.length+" lecture(s) loaded • "+counts.pending+" pending • "+counts.under_review+" under review • "+counts.approved+" approved/published • "+counts.other+" other.";
  status.className="status good";
 }
+async function loadDictionaryReports(){
+ const status=$("dictionaryReportStatus"),list=$("dictionaryReportList");
+ status.textContent="Loading private dictionary reports…";status.className="status";
+ list.replaceChildren();
+ const {data,error}=await supabase.functions.invoke("review-dictionary-correction-reports",{method:"GET"});
+ if(error||!Array.isArray(data?.reports)){
+  status.textContent="Could not load dictionary reports: "+(error?.message||data?.error||"Unexpected response");
+  status.className="status error";return;
+ }
+ const reports=data.reports;
+ status.textContent=reports.length+" private report(s) loaded.";
+ status.className="status good";
+ if(!reports.length){list.textContent="No dictionary correction reports are waiting.";return;}
+ for(const item of reports){
+  const card=document.createElement("article");card.className="application";
+  addText(card,"h3","",item.term||"Untitled term");
+  addText(card,"div","meta","Report ID: "+item.id);
+  addText(card,"div","detail","Subject: "+(item.subject||"Not provided")+" • Issue: "+(item.category||"Not provided"));
+  addText(card,"div","detail","Suggested correction: "+(item.correction||"Not supplied"));
+  addText(card,"div","detail","Additional context: "+(item.details||"Not supplied"));
+  addText(card,"div","meta","Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable"));
+  addText(card,"div","detail","Current status: "+(item.status||"pending"));
+  if(item.review_note)addText(card,"div","detail","Previous review note: "+item.review_note);
+  if(["accepted","rejected"].includes(item.status)){
+   addText(card,"div","meta","Finalized: "+(item.reviewed_at?new Date(item.reviewed_at).toLocaleString():"Date unavailable"));
+   list.appendChild(card);continue;
+  }
+  const label=addText(card,"label","","Founder review note (required; 10–1500 characters)");
+  const note=document.createElement("textarea");note.maxLength=1500;note.placeholder="Explain what you checked and why…";label.appendChild(note);
+  const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
+  for(const [decision,title,style] of [
+   ["under_review","Keep under review","review"],
+   ["accepted","Accept correction","approve"],
+   ["rejected","Reject report","reject"]
+  ]){
+   const button=document.createElement("button");button.type="button";button.className="btn "+style;button.textContent=title;
+   button.addEventListener("click",()=>saveDictionaryReportReview(item.id,decision,note,button));
+   actions.appendChild(button);
+  }
+  list.appendChild(card);
+ }
+}
+async function saveDictionaryReportReview(reportId,decision,note,button){
+ const reviewNote=note.value.trim();
+ if(reviewNote.length<10){note.focus();$("dictionaryReportStatus").textContent="Write at least 10 characters explaining your review.";$("dictionaryReportStatus").className="status error";return;}
+ if(!confirm("Confirm dictionary report decision: "+decision.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;
+ const {data,error}=await supabase.functions.invoke("review-dictionary-correction-reports",{
+  body:{reportId,status:decision,reviewNote}
+ });
+ button.disabled=false;
+ if(error||!data?.ok){
+  $("dictionaryReportStatus").textContent="Review decision was not saved: "+(error?.message||data?.error||"Unexpected response");
+  $("dictionaryReportStatus").className="status error";return;
+ }
+ $("dictionaryReportStatus").textContent="Dictionary report updated to "+decision.replaceAll("_"," ")+".";
+ $("dictionaryReportStatus").className="status good";
+ await loadDictionaryReports();
+}
 async function init(){
  const {data,error}=await supabase.auth.getUser();
  if(error||!data.user){setStatus("Please sign in with the founder account first.","error");return;}
@@ -244,6 +311,7 @@ async function init(){
  await loadLectureReviews();
 }
 $("refreshLectures").addEventListener("click",()=>loadLectureReviews());
+$("refreshDictionaryReports").addEventListener("click",()=>loadDictionaryReports());
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("./login.html?switch=1");});
 init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
 </script>
