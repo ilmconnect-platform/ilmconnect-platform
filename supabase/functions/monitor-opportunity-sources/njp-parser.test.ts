@@ -17,6 +17,17 @@ const validHtml = `
 <a href="/uploads/advertisement-123.pdf">Download Advertisement PDF</a>
 </body></html>`;
 
+Deno.test("rejects oversized HTML before parsing JSON-LD or links", () => {
+  const html = " ".repeat(1_572_865);
+  const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+  assertEquals(result.ok, false);
+  if (!result.ok) {
+    assertEquals(result.reasons.includes(
+      "The job detail page exceeded the parser input size limit.",
+    ), true);
+  }
+});
+
 Deno.test("rejects JSON-LD graphs that exceed the traversal complexity limit", () => {
   const scriptStart = validHtml.indexOf('<script type="application/ld+json">');
   const scriptEnd = validHtml.indexOf("</script>", scriptStart) + "</script>".length;
