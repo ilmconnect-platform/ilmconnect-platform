@@ -36,6 +36,12 @@ export async function extractNJPAdvertisementText(
   if (!Number.isSafeInteger(maxChars) || maxChars < 1 || maxChars > 500_000) {
     throw new Error("NJP PDF text limit must be between 1 and 500000 characters.");
   }
+  if (
+    !Number.isSafeInteger(parseTimeoutMs) || parseTimeoutMs < 1 ||
+    parseTimeoutMs > 60_000
+  ) {
+    throw new Error("NJP PDF parser timeout must be between 1 and 60000 milliseconds.");
+  }
   if (!(bytes instanceof Uint8Array) || bytes.byteLength < 5) {
     throw new Error("NJP PDF bytes are missing or truncated.");
   }
