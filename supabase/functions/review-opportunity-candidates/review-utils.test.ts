@@ -6,6 +6,7 @@ import {
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
   readBoundedJsonBody,
+  readBoundedJsonResponse,
 } from "./review-utils.ts";
 
 const candidateId = "11111111-1111-4111-8111-111111111111";
@@ -96,6 +97,35 @@ Deno.test("review request body rejects malformed JSON and invalid UTF-8", async 
     body: new Uint8Array([0xff, 0xfe]),
   });
   await assertRejects(() => readBoundedJsonBody(invalidUtf8), SyntaxError);
+});
+
+Deno.test("upstream review JSON responses enforce media type and byte limits", async () => {
+  const valid = new Response(JSON.stringify({ ok: true }), {
+    headers: { "content-type": "application/json" },
+  });
+  const parsed = await readBoundedJsonResponse(valid, 128);
+  if (!parsed || typeof parsed !== "object" || (parsed as { ok?: boolean }).ok !== true) {
+    throw new Error("Expected bounded upstream JSON to parse.");
+  }
+  await assertRejects(() => readBoundedJsonResponse(new Response("{}", {
+    headers: { "content-type": "text/plain" },
+  })), SyntaxError);
+  await assertRejects(() => readBoundedJsonResponse(new Response("x".repeat(129), {
+    headers: { "content-type": "application/json" },
+  }), 128), RangeError);
+  await assertRejects(() => readBoundedJsonResponse(new Response("{", {
+    headers: { "content-type": "application/json" },
+  })), SyntaxError);
+});
+
+Deno.test("upstream review JSON response times out when its stream stalls", async () => {
+  const stalled = new ReadableStream<Uint8Array>({ pull() { return new Promise(() => {}); } });
+  const response = new Response(stalled, { headers: { "content-type": "application/json" } });
+  let caught: unknown;
+  try { await readBoundedJsonResponse(response, 128, 10); } catch (error) { caught = error; }
+  if (!(caught instanceof DOMException) || caught.name !== "TimeoutError") {
+    throw new Error("A stalled upstream response must fail with TimeoutError.");
+  }
 });
 
 Deno.test("review request accepts only explicit supported actions and bounded notes", () => {
