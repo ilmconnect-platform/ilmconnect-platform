@@ -285,3 +285,42 @@ Deno.test("worker accepts a terminal failure outcome without miscounting it as s
     "fail_njp_discovery_work_item",
   ]);
 });
+
+
+Deno.test("worker rejects unsafe queue bounds before making an RPC request", async () => {
+  let calls = 0;
+  const fetcher: NjpWorkItemFetchLike = async () => {
+    calls++;
+    return new Response("[]", { headers: { "content-type": "application/json" } });
+  };
+  for (const invalid of [
+    { batchSize: 0 },
+    { batchSize: 26 },
+    { leaseSeconds: 29 },
+    { leaseSeconds: 1801 },
+    { retryDelaySeconds: 4 },
+    { retryDelaySeconds: 86401 },
+  ]) {
+    await assertRejects(() => processNJPDiscoveryWorkQueue(
+      { ...config, ...invalid },
+      { fetcher },
+    ));
+  }
+  assertEquals(calls, 0);
+});
+
+Deno.test("worker rejects a claim response larger than the requested batch", async () => {
+  let transitionCalls = 0;
+  const fetcher: NjpWorkItemFetchLike = async () => {
+    transitionCalls++;
+    return new Response(JSON.stringify([row, row]), {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  await assertRejects(
+    () => processNJPDiscoveryWorkQueue({ ...config, batchSize: 1 }, { fetcher }),
+    Error,
+    "invalid batch",
+  );
+  assertEquals(transitionCalls, 1);
+});
