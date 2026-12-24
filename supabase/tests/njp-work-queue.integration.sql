@@ -75,6 +75,82 @@ begin
     when check_violation then null;
   end;
 
+  -- Enqueue payloads are validated by PostgreSQL, not trusted from callers.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'http://www.njp.gov.pk/jobs/not-https',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('a', 64), '{"title":"invalid URL"}'::jsonb
+    );
+    raise exception 'non-HTTPS listing URL unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/bad-hash',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      'not-a-sha256', repeat('b', 64), '{"title":"invalid hash"}'::jsonb
+    );
+    raise exception 'malformed document digest unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/bad-key',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('c', 64), 'not-an-idempotency-key', '{"title":"invalid key"}'::jsonb
+    );
+    raise exception 'malformed idempotency key unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/empty-evidence',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('d', 64), repeat('d', 64), '{}'::jsonb
+    );
+    raise exception 'empty evidence object unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/scalar-evidence',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('e', 64), repeat('e', 64), '"not-an-object"'::jsonb
+    );
+    raise exception 'non-object evidence unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
