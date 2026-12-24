@@ -73,13 +73,13 @@ const MAX_RPC_RESPONSE_BYTES = 256 * 1024;
 
 async function readBoundedRpcJson(response: Response, signal: AbortSignal): Promise<unknown> {
   const contentType = (response.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
-  if (contentType !== "application/json" && !/^application\\/[a-z0-9.+-]+\\+json$/.test(contentType)) {
+  if (contentType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(contentType)) {
     void response.body?.cancel().catch(() => {});
     throw new Error("NJP queue worker RPC returned an unexpected content type.");
   }
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null &&
-    (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > MAX_RPC_RESPONSE_BYTES)) {
+    (!/^\d+$/.test(declaredLength) || Number(declaredLength) > MAX_RPC_RESPONSE_BYTES)) {
     void response.body?.cancel().catch(() => {});
     throw new Error("NJP queue worker RPC response is oversized.");
   }
