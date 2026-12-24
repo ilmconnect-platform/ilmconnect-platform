@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
-import { shouldRunNJPPrivateIntake } from "./njp-monitor-feature-gate.ts";
+import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-monitor-feature-gate.ts";
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 
@@ -208,7 +208,7 @@ Deno.serve(async (req: Request) => {
           };
           // Worker execution is gated independently and only follows a successful
           // registry-gated discovery pass. No schedule or environment flag is enabled here.
-          if (NJP_DURABLE_WORKER_ENABLED) {
+          if (shouldRunNJPDurableWorker(NJP_DURABLE_WORKER_ENABLED, njpResult.status)) {
             try {
               const worker = await processNJPDiscoveryWorkQueue(
                 { supabaseUrl: SUPABASE_URL!, serviceRoleKey: SERVICE_ROLE_KEY! },
