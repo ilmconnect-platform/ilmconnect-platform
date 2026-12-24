@@ -63,17 +63,20 @@ async function checkSource(source: OpportunitySource) {
     });
 
     if (response.status >= 300 && response.status < 400) {
-      // A remote stream may stall during cancellation; do not block monitor error handling.\n      void response.body?.cancel().catch(() => {});
+      // A remote stream may stall during cancellation; do not block monitor error handling.
+      void response.body?.cancel().catch(() => {});
       throw new Error("Redirect received; source URL needs manual review before following it.");
     }
     if (!response.ok) {
-      // A remote stream may stall during cancellation; do not block monitor error handling.\n      void response.body?.cancel().catch(() => {});
+      // A remote stream may stall during cancellation; do not block monitor error handling.
+      void response.body?.cancel().catch(() => {});
       throw new Error(`Official source returned HTTP ${response.status}.`);
     }
 
     const contentType = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
     if (!["text/html", "application/xhtml+xml", "application/pdf"].includes(contentType)) {
-      // A remote stream may stall during cancellation; do not block monitor error handling.\n      void response.body?.cancel().catch(() => {});
+      // A remote stream may stall during cancellation; do not block monitor error handling.
+      void response.body?.cancel().catch(() => {});
       throw new Error(`Unexpected content type: ${contentType || "missing"}.`);
     }
 
