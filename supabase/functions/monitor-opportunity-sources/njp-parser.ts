@@ -94,6 +94,10 @@ function collectJobPostings(value: unknown, output: Record<string, unknown>[]): 
     visited++;
     if (visited > maxNodes) return false;
     if (Array.isArray(current)) {
+      // Reject oversized collections before copying their members onto the
+      // traversal stack; otherwise one huge array could bypass the node cap
+      // by allocating an equally huge pending list.
+      if (current.length > maxNodes - visited - pending.length) return false;
       for (let index = current.length - 1; index >= 0; index--) {
         pending.push(current[index]);
       }
