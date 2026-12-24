@@ -363,3 +363,20 @@ Deno.test("readBoundedBody times out when a response stream ignores abort", asyn
   }
   if (!rejected) throw new Error("Expected stalled source body read to time out.");
 });
+
+
+Deno.test("readBoundedJson times out when a response stream ignores abort", async () => {
+  const controller = new AbortController();
+  const body = new ReadableStream<Uint8Array>({
+    pull() { return new Promise(() => {}); },
+  });
+  const pending = readBoundedJson(new Response(body), 128, controller.signal);
+  controller.abort();
+  let rejected = false;
+  try {
+    await pending;
+  } catch (error) {
+    rejected = error instanceof DOMException && error.name === "TimeoutError";
+  }
+  if (!rejected) throw new Error("Expected stalled JSON response body read to time out.");
+});
