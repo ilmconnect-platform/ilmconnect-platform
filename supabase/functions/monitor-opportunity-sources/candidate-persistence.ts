@@ -167,9 +167,12 @@ export async function persistCandidateQueueRow(
     if (insertedRows.length === 0) {
       return { inserted: false, reason: "duplicate" };
     }
+    if (insertedRows.length !== 1) {
+      throw new Error("Candidate queue insert returned an unexpected number of candidate rows.");
+    }
 
     const first = insertedRows[0] as { id?: unknown };
-    if (typeof first?.id !== "string" || !first.id) {
+    if (typeof first?.id !== "string" || !first.id.trim()) {
       throw new Error("Candidate queue insert did not return a candidate ID.");
     }
     return { inserted: true, candidateId: first.id };
