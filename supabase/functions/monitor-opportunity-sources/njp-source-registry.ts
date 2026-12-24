@@ -115,6 +115,8 @@ export async function lookupNJPSourceRegistry(
     select: "id,source_name,official_domain,listing_url,original_document_required,is_active",
     source_name: `eq.${NJP_SOURCE_NAME}`,
     official_domain: `eq.${NJP_OFFICIAL_DOMAIN}`,
+    // Two rows are sufficient to detect ambiguity; never download an unbounded duplicate set.
+    limit: "2",
   }).toString();
 
   const timeoutMs = config.timeoutMs ?? 10_000;
