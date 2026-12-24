@@ -18,8 +18,9 @@ const validHtml = `
 </body></html>`;
 
 Deno.test("rejects JSON-LD graphs that exceed the traversal complexity limit", () => {
-  const html = validHtml.replace(
-    /<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/,
+  const scriptStart = validHtml.indexOf('<script type="application/ld+json">');
+  const scriptEnd = validHtml.indexOf("</script>", scriptStart) + "</script>".length;
+  const html = validHtml.slice(0, scriptStart) +
     '<script type="application/ld+json">' + JSON.stringify({
       "@graph": [
         {
@@ -32,8 +33,7 @@ Deno.test("rejects JSON-LD graphs that exceed the traversal complexity limit", (
         },
         ...Array.from({ length: 10_001 }, () => ({ "@type": "Thing" })),
       ],
-    }) + "</script>",
-  );
+    }) + "</script>" + validHtml.slice(scriptEnd);
   const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
   assertEquals(result.ok, false);
   if (!result.ok) {
