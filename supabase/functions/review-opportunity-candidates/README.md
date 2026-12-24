@@ -38,3 +38,16 @@ The opportunity bucket is private and currently empty. No anon/authenticated Sto
 - Before release, run the required SQL migrations in the intended Supabase project, deploy the relevant Edge Functions with JWT verification enabled, and test Founder/non-Founder access plus a real private PDF preview. These operations remain separate release actions and must not be inferred from branch CI.
 
 The code path is implemented but not live: the private bucket remains empty while NJP is inactive, no candidate PDF has been uploaded, no real signed preview URL has been issued, and the preview Edge Function has not been deployed. No listings are published.
+
+
+## NJP original-PDF evidence review gate
+
+Before a Founder can mark an NJP candidate as reviewed, the review endpoint requires all of the following from the trusted ingestion record:
+
+- The registered NJP source UUID and lowercase SHA-256 must identify the canonical private object path; stored PDF size and timestamp metadata must be valid.
+- The SHA-256 recorded after reading the original PDF bytes must equal the hash bound to the extracted eligibility evidence.
+- Automatic extraction must not be flagged for manual extraction, and the evidence review must explicitly report matching document hash, passed integrity, the `ready_for_human_review` decision, and mandatory human approval.
+- Eligibility evidence must be non-empty, conflict-free, and unique by criterion. Every extracted criterion value must have a source line and positive page number, and the value must match the corresponding eligibility field.
+- The integrity check list must contain exactly one `matched` check for each evidence entry, in the same order, with the exact criterion and page number. Any missing, failed, reordered, or mismatched check blocks the review action.
+
+This gate confirms only that extracted evidence is internally consistent with the stored original PDF. It does not determine whether an applicant is eligible, approve an opportunity, or publish a listing. Human review remains required. The extraction and integrity-check producer is implemented in `njp-eligibility.ts` and `njp-eligibility-review.ts`; the review gate and negative tests are in `review-utils.ts` and `review-utils.test.ts`.
