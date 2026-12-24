@@ -7,6 +7,7 @@ const supabase = createClient(
 const endpoint = "review-opportunity-candidates";
 let candidates = [];
 let auditEvents = [];
+let auditHistoryMayBeTruncated = false;
 let selectedId = null;
 let busy = false;
 let previewExpiryTimer = null;
@@ -53,6 +54,7 @@ function clearPrivateQueueView(message) {
   previewRequestGeneration++;
   candidates = [];
   auditEvents = [];
+  auditHistoryMayBeTruncated = false;
   selectedId = null;
   if (previewExpiryTimer !== null) {
     window.clearTimeout(previewExpiryTimer);
@@ -86,6 +88,7 @@ async function loadQueue() {
     }
     candidates = data.candidates;
     auditEvents = Array.isArray(data.auditEvents) ? data.auditEvents : [];
+    auditHistoryMayBeTruncated = data.auditHistoryMayBeTruncated === true;
     $("queueCount").textContent = "(" + candidates.length + ")";
     renderList();
     if (selectedId && candidates.some((c) => c.id === selectedId)) renderDetail();
@@ -241,13 +244,19 @@ async function loadOriginalPreview() {
 
 function renderHistory() {
   const events = auditEvents.filter((e) => e.candidate_id === selectedId);
+  const truncationNotice = auditHistoryMayBeTruncated
+    ? "<p class='muted'>Showing at most the latest 300 review events across the queue. Older history may be omitted.</p>"
+    : "";
+  const emptyMessage = auditHistoryMayBeTruncated
+    ? "<p class='muted'>No event for this candidate appears in the latest 300 records. Older history may exist.</p>"
+    : "<p class='muted'>No review events recorded for this candidate.</p>";
   $("reviewHistory").innerHTML = "<h2 style='font-size:15px;margin:0 0 8px'>Decision history</h2>" +
-    (events.length ? events.map((e) => `
+    truncationNotice + (events.length ? events.map((e) => `
       <div class="review-history">
         <strong>${escapeHtml(e.action)}</strong> · ${escapeHtml(e.previous_status)} → ${escapeHtml(e.resulting_status)}<br>
         <span>${escapeHtml(e.review_note)}</span><br>
         <time>${escapeHtml(e.created_at)} · Founder ID: ${escapeHtml(e.reviewer_id)}</time>
-      </div>`).join("") : "<p class='muted'>No review events recorded for this candidate.</p>");
+      </div>`).join("") : emptyMessage);
 }
 
 async function submitReview(action) {
