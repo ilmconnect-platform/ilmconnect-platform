@@ -361,3 +361,32 @@ Deno.test("times out a candidate queue fetcher that ignores abort and never sett
   );
   assertEquals(observedAbort, true);
 });
+
+
+Deno.test("cancels a candidate queue response that arrives after its fetch timeout", async () => {
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  const pendingFetch = new Promise<Response>((resolve) => {
+    resolveFetch = resolve;
+  });
+
+  await assertRejects(
+    () => persistCandidateQueueRow(
+      row,
+      { supabaseUrl: "https://project.supabase.co", serviceRoleKey: "server-only-secret", timeoutMs: 5 },
+      () => pendingFetch,
+    ),
+    Error,
+    "timed out",
+  );
+
+  resolveFetch(new Response(
+    new ReadableStream<Uint8Array>({
+      cancel() { bodyCancelled = true; },
+    }),
+    { status: 201, headers: { "content-type": "application/json" } },
+  ));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
