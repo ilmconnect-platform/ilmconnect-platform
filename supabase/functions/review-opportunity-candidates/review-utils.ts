@@ -48,11 +48,11 @@ export type CandidateReviewPatch = {
 
 /** Reject malformed database collections before returning them to the private review UI. */
 export function isRecordArrayWithStringIds(value: unknown): value is Record<string, unknown>[] {
-  return Array.isArray(value) && value.every((item) =>
-    item !== null && typeof item === "object" && !Array.isArray(item) &&
-    typeof (item as Record<string, unknown>).id === "string" &&
-    (item as Record<string, unknown>).id.length > 0
-  );
+  return Array.isArray(value) && value.every((item) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) return false;
+    const id = (item as Record<string, unknown>).id;
+    return typeof id === "string" && id.length > 0;
+  });
 }
 
 export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
