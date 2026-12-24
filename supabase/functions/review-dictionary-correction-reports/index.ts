@@ -111,15 +111,26 @@ Deno.serve(async (req: Request) => {
       if (!Array.isArray(reports) || reports.some((r) => !r || typeof r !== "object" || typeof r.id !== "string")) {
         throw new Error("invalid_reports_response");
       }
-      const historyResponse = await serviceRequest(
-        "dictionary_correction_report_review_events?select=id,report_id,reviewer_id,previous_status,resulting_status,review_note,created_at&order=created_at.desc,id.desc&limit=300",
-      );
-      if (!historyResponse.ok) throw new Error("review_history_load_failed");
-      const auditEvents = await boundedJson(historyResponse, 512 * 1024);
-      if (!Array.isArray(auditEvents) || auditEvents.some((e) => !e || typeof e !== "object" || typeof e.id !== "string")) {
-        throw new Error("invalid_review_history_response");
+      const reportIds = reports.map((report) => report.id);
+      if (reportIds.some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
+        throw new Error("invalid_report_id_response");
       }
-      return json({ reports, auditEvents, auditHistoryMayBeTruncated: auditEvents.length === 300 }, 200, origin);
+      let auditEvents: unknown[] = [];
+      let auditHistoryMayBeTruncated = false;
+      if (reportIds.length) {
+        const historyResponse = await serviceRequest(
+          "dictionary_correction_report_review_events?select=id,report_id,reviewer_id,previous_status,resulting_status,review_note,created_at&report_id=in.(" +
+            reportIds.join(",") + ")&order=created_at.desc,id.desc&limit=1000",
+        );
+        if (!historyResponse.ok) throw new Error("review_history_load_failed");
+        const history = await boundedJson(historyResponse, 1024 * 1024);
+        if (!Array.isArray(history) || history.some((e) => !e || typeof e !== "object" || typeof e.id !== "string")) {
+          throw new Error("invalid_review_history_response");
+        }
+        auditEvents = history;
+        auditHistoryMayBeTruncated = history.length === 1000;
+      }
+      return json({ reports, auditEvents, auditHistoryMayBeTruncated }, 200, origin);
     }
 
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) {
