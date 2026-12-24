@@ -233,6 +233,7 @@ export function validateOpportunitySourceRows(value: unknown): OpportunitySource
   if (!Array.isArray(value) || value.length > 500) {
     throw new Error("Approved source registry must be an array of at most 500 rows.");
   }
+  const seenIds = new Set<string>();
   return value.map((row, index) => {
     if (!row || typeof row !== "object" || Array.isArray(row)) {
       throw new Error(`Approved source registry row ${index} is invalid.`);
@@ -245,6 +246,12 @@ export function validateOpportunitySourceRows(value: unknown): OpportunitySource
     const listingUrl = item.listing_url;
     const interval = item.check_interval_minutes;
     const lastChecked = item.last_checked_at;
+    if (typeof id === "string") {
+      if (seenIds.has(id)) {
+        throw new Error(`Approved source registry row ${index} duplicates an existing source ID.`);
+      }
+      seenIds.add(id);
+    }
     if (
       typeof id !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
