@@ -232,6 +232,22 @@ Deno.test("rejects a non-JSON registry response even when its body looks like JS
 });
 
 
+Deno.test("does not hang while cancelling a rejected registry response body", async () => {
+  await assertRejects(
+    () => lookupNJPSourceRegistry(config, async () => new Response(
+      new ReadableStream<Uint8Array>({
+        cancel() {
+          return new Promise<void>(() => {});
+        },
+      }),
+      { headers: { "content-type": "text/html" } },
+    )),
+    Error,
+    "JSON content type",
+  );
+});
+
+
 Deno.test("accepts structured-suffix JSON registry content types", async () => {
   const result = await lookupNJPSourceRegistry(config, async () => new Response(JSON.stringify([source]), {
     headers: { "content-type": "application/vnd.postgrest+json; charset=utf-8" },
