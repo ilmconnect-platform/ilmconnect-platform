@@ -97,7 +97,7 @@ export async function enqueueNJPDiscoveryWorkItem(
       void response.body?.cancel().catch(() => {});
       throw new Error("NJP work queue response is oversized.");
     }
-    const body = await response.text();
+    const body = await Promise.race([response.text(), timeout]);
     if (new TextEncoder().encode(body).byteLength > MAX_RESPONSE_BYTES) {
       throw new Error("NJP work queue response is oversized.");
     }
