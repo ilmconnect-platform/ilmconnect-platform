@@ -346,3 +346,20 @@ Deno.test("validateOpportunitySourceRows rejects malformed, oversized, and unsaf
   }
   if (!tooManyRejected) throw new Error("Expected source registry row cap to be enforced.");
 });
+
+
+Deno.test("readBoundedBody times out when a response stream ignores abort", async () => {
+  const controller = new AbortController();
+  const body = new ReadableStream<Uint8Array>({
+    pull() { return new Promise(() => {}); },
+  });
+  const pending = readBoundedBody(new Response(body), 16, controller.signal);
+  controller.abort();
+  let rejected = false;
+  try {
+    await pending;
+  } catch (error) {
+    rejected = error instanceof DOMException && error.name === "TimeoutError";
+  }
+  if (!rejected) throw new Error("Expected stalled source body read to time out.");
+});
