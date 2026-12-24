@@ -46,6 +46,15 @@ export type CandidateReviewPatch = {
   review_notes: string;
 };
 
+/** Reject malformed database collections before returning them to the private review UI. */
+export function isRecordArrayWithStringIds(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every((item) =>
+    item !== null && typeof item === "object" && !Array.isArray(item) &&
+    typeof (item as Record<string, unknown>).id === "string" &&
+    (item as Record<string, unknown>).id.length > 0
+  );
+}
+
 export const MAX_REVIEW_REQUEST_BYTES = 8 * 1024;
 export const REVIEW_REQUEST_TIMEOUT_MS = 8_000;
 export const MAX_STORED_NJP_PDF_BYTES = 10 * 1024 * 1024;
