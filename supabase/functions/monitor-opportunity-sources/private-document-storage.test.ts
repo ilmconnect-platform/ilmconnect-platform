@@ -311,3 +311,24 @@ Deno.test("rejects storage URLs containing paths, query strings, or fragments", 
   }
   assertEquals(calls, 0);
 });
+
+
+Deno.test("does not wait for a non-cooperative storage response cancellation", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, config, async () => {
+      calls++;
+      const body = new ReadableStream<Uint8Array>({
+        cancel() { return new Promise<void>(() => {}); },
+      });
+      return new Response(body, {
+        status: 302,
+        headers: { location: "https://untrusted.example/object" },
+      });
+    }),
+    Error,
+    "unexpected redirect",
+  );
+  assertEquals(calls, 1);
+});
