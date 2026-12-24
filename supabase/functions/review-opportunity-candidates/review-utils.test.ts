@@ -8,6 +8,7 @@ import {
   readBoundedJsonBody,
   readBoundedJsonResponse,
   isRecordArrayWithStringIds,
+  candidateAuditHistoryFilter,
 } from "./review-utils.ts";
 
 const candidateId = "11111111-1111-4111-8111-111111111111";
@@ -357,3 +358,26 @@ async function assertRejects(
   try { await action(); } catch (error) { caught = error; }
   if (!(caught instanceof errorType)) throw new Error("Expected " + errorType.name + ".");
 }
+
+
+Deno.test("candidate audit history filter is scoped to at most 100 valid visible candidate IDs", () => {
+  const ids = [candidateId, founderId, candidateId];
+  if (candidateAuditHistoryFilter(ids) !== `candidate_id=in.(${candidateId},${founderId})`) {
+    throw new Error("Candidate audit history filter was not safely scoped and deduplicated.");
+  }
+  if (candidateAuditHistoryFilter([]) !== "") {
+    throw new Error("An empty visible queue must not create a broad audit query.");
+  }
+  for (const invalid of [
+    ["not-a-uuid"],
+    [candidateId, "x) or candidate_id.not.is.null"],
+    Array.from({ length: 101 }, (_, i) => {
+      const suffix = String(i + 1).padStart(12, "0");
+      return `11111111-1111-4111-8111-${suffix}`;
+    }),
+  ]) {
+    let threw = false;
+    try { candidateAuditHistoryFilter(invalid); } catch { threw = true; }
+    if (!threw) throw new Error("Unsafe candidate audit history filter input was accepted.");
+  }
+});
