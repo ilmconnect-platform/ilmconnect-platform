@@ -65,6 +65,31 @@ Deno.test("includes page separators in the combined-text character cap", async (
   );
 });
 
+Deno.test("accepts text exactly at the combined-text limit including separators", async () => {
+  const result = await extractNJPAdvertisementText(
+    bytes,
+    async () => ({ numPages: 2, text: ["123", "456"] }),
+    { maxChars: 8 },
+  );
+  assertEquals(result.combinedText, "123\\n\\n456");
+  assertEquals(result.combinedText.length, 8);
+});
+
+Deno.test("does not count separators for blank pages omitted from combined text", async () => {
+  const result = await extractNJPAdvertisementText(
+    bytes,
+    async () => ({ numPages: 3, text: ["abc", "   ", "def"] }),
+    { maxChars: 8 },
+  );
+  assertEquals(result.pages, [
+    { pageNumber: 1, text: "abc" },
+    { pageNumber: 2, text: "" },
+    { pageNumber: 3, text: "def" },
+  ]);
+  assertEquals(result.combinedText, "abc\\n\\ndef");
+  assertEquals(result.combinedText.length, 8);
+});
+
 Deno.test("rejects malformed non-string page text from the PDF parser", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(
