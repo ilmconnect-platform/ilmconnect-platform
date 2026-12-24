@@ -104,6 +104,22 @@ Deno.test("rejects ambiguous pages with multiple JobPosting records", () => {
   }
 });
 
+Deno.test("rejects non-detail NJP routes even when they contain valid posting markup", () => {
+  for (const url of [
+    "https://www.njp.gov.pk/jobs/category/123",
+    "https://www.njp.gov.pk/jobs/search/engineer",
+    "https://www.njp.gov.pk/jobs",
+  ]) {
+    const result = parseNJPJobDetail(validHtml, url);
+    assertEquals(result.ok, false);
+    if (!result.ok) {
+      assertEquals(result.reasons.includes(
+        "The page URL is not an approved NJP job detail route.",
+      ), true);
+    }
+  }
+});
+
 Deno.test("rejects lookalike hosts and non-HTTPS detail pages", () => {
   assertEquals(
     parseNJPJobDetail(validHtml, "https://www.njp.gov.pk.attacker.example/jobs/1").ok,
