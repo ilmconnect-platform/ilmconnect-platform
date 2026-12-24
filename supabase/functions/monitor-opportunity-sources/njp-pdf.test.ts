@@ -98,6 +98,13 @@ Deno.test("rejects lookalike hosts, invalid PDF signatures, and invalid limits",
     Error,
     "at least five bytes",
   );
+  await assertRejects(
+    () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => new Response(samplePdf, {
+      headers: { "content-type": "application/pdf" },
+    }), { maxBytes: 10 * 1024 * 1024 + 1 }),
+    Error,
+    "between five bytes",
+  );
 });
 
 Deno.test("aborts and reports a timed-out PDF request", async () => {
