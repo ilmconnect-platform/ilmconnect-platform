@@ -53,6 +53,18 @@ Deno.test("enforces the extracted-text cap cumulatively across pages", async () 
   );
 });
 
+Deno.test("includes page separators in the combined-text character cap", async () => {
+  await assertRejects(
+    () => extractNJPAdvertisementText(
+      bytes,
+      async () => ({ numPages: 2, text: ["123", "456"] }),
+      { maxChars: 7 },
+    ),
+    Error,
+    "character limit",
+  );
+});
+
 Deno.test("rejects malformed non-string page text from the PDF parser", async () => {
   await assertRejects(
     () => extractNJPAdvertisementText(
