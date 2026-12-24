@@ -147,7 +147,7 @@ Deno.test("readBoundedBody cancels a body when Content-Length exceeds the limit"
     );
   } catch (error) {
     rejected = error instanceof Error &&
-      error.message.includes("exceeds the configured size limit");
+      error.message.includes("invalid or oversized Content-Length");
   }
   if (!rejected) throw new Error("Expected oversized Content-Length to be rejected.");
   if (!cancelled) throw new Error("Expected Content-Length rejection to cancel the body.");
