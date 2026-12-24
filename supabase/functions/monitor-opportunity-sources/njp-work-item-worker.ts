@@ -61,7 +61,7 @@ function validateLeasedWorkItem(value: unknown): LeasedWorkItem {
   if (
     row.validated_evidence.canonicalUrl !== listing.toString() ||
     row.validated_evidence.sourceDocumentUrl !== document.toString() ||
-    row.validated_evidence.sourceDocumentSha256?.toLowerCase() !== row.discovery_document_sha256.toLowerCase()
+    typeof row.discovery_document_sha256 !== "string" ||\n    row.validated_evidence.sourceDocumentSha256?.toLowerCase() !== row.discovery_document_sha256.toLowerCase()
   ) {
     throw new Error("NJP queued evidence does not match its persisted identity.");
   }
