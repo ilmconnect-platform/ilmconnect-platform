@@ -79,6 +79,35 @@ Deno.test("validateSourceUrl accepts exact HTTPS host without credentials or por
   if (url.hostname !== "njp.gov.pk") throw new Error("Unexpected validated hostname.");
 });
 
+Deno.test("validateSourceUrl rejects malformed official-domain allowlist values", () => {
+  const invalidDomains = [
+    "NJP.gov.pk",
+    ".njp.gov.pk",
+    "njp..gov.pk",
+    "njp.gov.pk.",
+    "njp.gov.pk:443",
+    "https://njp.gov.pk",
+    "njp.gov.pk/path",
+    "njp.gov",
+    "-njp.gov.pk",
+    "njp-.gov.pk",
+  ];
+  for (const official_domain of invalidDomains) {
+    let rejected = false;
+    try {
+      validateSourceUrl({
+        listing_url: "https://njp.gov.pk/jobs",
+        official_domain,
+      });
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) {
+      throw new Error(`Expected malformed official domain to be rejected: ${official_domain}`);
+    }
+  }
+});
+
 Deno.test("validateSourceUrl rejects HTTP, lookalike hosts, credentials, ports and malformed URLs", () => {
   const invalid = [
     "http://njp.gov.pk/jobs",
