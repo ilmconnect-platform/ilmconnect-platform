@@ -211,7 +211,7 @@ Deno.test("NJP review is blocked when original PDF is absent, hash differs, or e
   const unknownCriterion = validNJPRecord();
   unknownCriterion.eligibility.eligibilityEvidence[0].criterion = "__proto__";
   const unreferencedEligibilityValue = validNJPRecord();
-  unreferencedEligibilityValue.eligibility.domicile = "Sindh";
+  (unreferencedEligibilityValue.eligibility as Record<string, unknown>).domicile = "Sindh";
   const missingAgeEvidence = validNJPRecord();
   missingAgeEvidence.eligibility.eligibilityEvidence = [
     missingAgeEvidence.eligibility.eligibilityEvidence[0],
