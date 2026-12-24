@@ -991,7 +991,7 @@ function updateDictionaryPreview() {
         <div class="dict-row"><strong>Selected subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
         <p class="meta">${escapeHtml(message)}</p>
       `;
-      if (trust) trust.textContent = "Reviewed dictionary lookup • Subject context or a reviewed entry is required.";
+      if (trust) trust.textContent = "Curated dictionary lookup • Subject context or a matching entry is required.";
       return;
     }
 
@@ -1004,7 +1004,7 @@ function updateDictionaryPreview() {
       <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(entry.sd)}</span></div>
       <div class="dict-row" dir="rtl"><strong>سنڌي وضاحت:</strong> <span>${escapeHtml(entry.sdExplanation)}</span></div>
     `;
-    if (trust) trust.textContent = "Curated local dictionary entry • Subject-aware • AI service is not connected yet.";
+    if (trust) trust.textContent = "Curated local starter entry • Not yet expert-reviewed • AI service is not connected yet.";
   }, 180);
 }
 
