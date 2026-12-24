@@ -73,6 +73,21 @@ Deno.test("rejects oversized declared or streamed PDF responses", async () => {
   );
 });
 
+Deno.test("rejects PDF bodies whose byte count differs from Content-Length", async () => {
+  for (const declaredLength of ["5", String(samplePdf.byteLength + 1)]) {
+    await assertRejects(
+      () => fetchAndHashOfficialNJPPdf(pdfUrl, async () => new Response(samplePdf, {
+        headers: {
+          "content-type": "application/pdf",
+          "content-length": declaredLength,
+        },
+      })),
+      Error,
+      "does not match its declared Content-Length",
+    );
+  }
+});
+
 Deno.test("rejects lookalike hosts, invalid PDF signatures, and invalid limits", async () => {
   let called = false;
   await assertRejects(
