@@ -180,12 +180,9 @@ export async function readBoundedJson(
     body += decoder.decode();
   } catch (error) {
     if (!cancellationAttempted) {
-      try {
-        cancellationAttempted = true;
-        await reader.cancel(error);
-      } catch {
-        // The stream may already be closed or errored.
-      }
+      cancellationAttempted = true;
+      // Do not await cancellation: an uncooperative stream may stall cancel too.
+      void reader.cancel(error).catch(() => {});
     }
     if (error instanceof Error &&
       (error.message.includes("configured size limit") || error.name === "TimeoutError")) {
