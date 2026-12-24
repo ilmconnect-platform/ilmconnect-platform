@@ -61,10 +61,12 @@ async function readBoundedResponseBytes(
   const chunks: Uint8Array[] = [];
   let total = 0;
   let readPending = false;
+  const onAbort = () => rejectAbort();
+  let rejectAbort!: (reason: Error) => void;
   const abortPromise = new Promise<never>((_resolve, reject) => {
-    const fail = () => reject(new Error("Private document storage request timed out."));
-    if (signal.aborted) fail();
-    else signal.addEventListener("abort", fail, { once: true });
+    rejectAbort = reject;
+    if (signal.aborted) reject(new Error("Private document storage request timed out."));
+    else signal.addEventListener("abort", onAbort, { once: true });
   });
   try {
     while (true) {
@@ -85,6 +87,7 @@ async function readBoundedResponseBytes(
     void reader.cancel(error).catch(() => {});
     throw error;
   } finally {
+    signal.removeEventListener("abort", onAbort);
     // A timed-out read may still be pending if the stream ignores cancellation.
     if (!readPending) reader.releaseLock();
   }
