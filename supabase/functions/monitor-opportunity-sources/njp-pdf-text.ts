@@ -1,6 +1,7 @@
 import parsePdf from "jsr:@lino/pdf-parse@0.3.3";
 
 export const NJP_PDF_MAX_PAGES = 30;
+export const NJP_PDF_TEXT_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const NJP_PDF_MAX_EXTRACTED_CHARS = 120_000;
 
 export type ExtractedNjpPdfText = {
@@ -35,6 +36,9 @@ export async function extractNJPAdvertisementText(
   }
   if (!(bytes instanceof Uint8Array) || bytes.byteLength < 5) {
     throw new Error("NJP PDF bytes are missing or truncated.");
+  }
+  if (bytes.byteLength > NJP_PDF_TEXT_MAX_INPUT_BYTES) {
+    throw new Error("NJP PDF bytes exceed the configured input size limit.");
   }
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
     throw new Error("NJP document does not have a valid PDF signature.");
