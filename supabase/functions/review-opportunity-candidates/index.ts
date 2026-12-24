@@ -64,16 +64,20 @@ async function requireFounder(req: Request): Promise<string | null> {
   });
   if (!userResponse.ok) return null;
   const user = await readBoundedJsonResponse(userResponse, 16 * 1024);
-  if (typeof user?.id !== "string") return null;
+  if (!user || typeof user !== "object" || Array.isArray(user) ||
+      typeof (user as Record<string, unknown>).id !== "string") return null;
+  const userId = (user as Record<string, unknown>).id as string;
 
   const profileResponse = await serviceRequest(
-    `profiles?select=id,role&id=eq.${encodeURIComponent(user.id)}&limit=2`,
+    `profiles?select=id,role&id=eq.${encodeURIComponent(userId)}&limit=2`,
   );
   if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
   const profiles = await readBoundedJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
-      profiles[0].id !== user.id || profiles[0].role !== "founder") return null;
-  return user.id;
+      !profiles[0] || typeof profiles[0] !== "object" || Array.isArray(profiles[0])) return null;
+  const profile = profiles[0] as Record<string, unknown>;
+  if (profile.id !== userId || profile.role !== "founder") return null;
+  return userId;
 }
 
 Deno.serve(async (req: Request) => {
