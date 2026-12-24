@@ -276,3 +276,24 @@ Deno.test("times out a duplicate PDF body even when its stream ignores abort", a
   );
   assertEquals(calls, 2);
 });
+
+
+Deno.test("rejects storage URLs containing paths, query strings, or fragments", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  for (const supabaseUrl of [
+    "https://project.supabase.co/storage/v1",
+    "https://project.supabase.co?override=1",
+    "https://project.supabase.co#fragment",
+  ]) {
+    await assertRejects(
+      () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, supabaseUrl }, async () => {
+        calls++;
+        return new Response("unexpected");
+      }),
+      Error,
+      "trusted HTTPS",
+    );
+  }
+  assertEquals(calls, 0);
+});
