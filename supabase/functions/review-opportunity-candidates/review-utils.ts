@@ -382,3 +382,16 @@ export function buildCandidateReviewPatch(
     review_notes: request.note,
   };
 }
+
+/** Build a bounded PostgREST filter for audit events belonging to the visible queue. */
+export function candidateAuditHistoryFilter(candidateIds: readonly string[]): string {
+  if (!Array.isArray(candidateIds) || candidateIds.length > 100) {
+    throw new Error("Candidate audit history IDs are outside the allowed limit.");
+  }
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (candidateIds.some((id) => typeof id !== "string" || !uuid.test(id))) {
+    throw new Error("Candidate audit history contains an invalid candidate ID.");
+  }
+  const unique = [...new Set(candidateIds)];
+  return unique.length ? `candidate_id=in.(${unique.join(",")})` : "";
+}
