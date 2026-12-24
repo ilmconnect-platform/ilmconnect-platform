@@ -45,7 +45,7 @@ Deno.test("queues a hash-matched evidence-backed NJP candidate as verification_p
       extractor: async () => extractedPdf,
       fetcher: async (_input, init) => {
         insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-        return new Response(JSON.stringify([{ id: "candidate-1" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "candidate-1" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
     },
   );
@@ -70,7 +70,7 @@ Deno.test("quarantines the candidate when the reviewed PDF hash differs", async 
       extractor: async () => extractedPdf,
       fetcher: async (_input, init) => {
         insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-        return new Response(JSON.stringify([{ id: "candidate-2" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "candidate-2" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
     },
   );
@@ -93,7 +93,7 @@ Deno.test("quarantines when PDF text extraction fails", async () => {
       fetcher: async (_input, init) => {
         const row = JSON.parse(String(init?.body)) as Record<string, unknown>;
         assertEquals(row.status, "quarantined");
-        return new Response(JSON.stringify([{ id: "candidate-3" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "candidate-3" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
     },
   );
@@ -111,7 +111,7 @@ Deno.test("rejects missing or malformed source-registry identity before persiste
       "not-a-source-id",
       pdfBytes,
       config,
-      { fetcher: async () => { called = true; return new Response("[]", { status: 201 }); } },
+      { fetcher: async () => { called = true; return new Response("[]", { status: 201, headers: { "content-type": "application/json" } }); } },
     );
   } catch {
     // Expected: no candidate may be inserted without a valid registry UUID.
@@ -136,7 +136,7 @@ Deno.test("stores the exact original PDF privately before inserting its queue me
       },
       fetcher: async (_input, init) => {
         insertedRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-        return new Response(JSON.stringify([{ id: "candidate-stored" }]), { status: 201 });
+        return new Response(JSON.stringify([{ id: "candidate-stored" }]), { status: 201, headers: { "content-type": "application/json" } });
       },
     },
   );
@@ -160,7 +160,7 @@ Deno.test("does not insert a candidate when private PDF storage fails", async ()
         storageFetcher: async () => new Response("storage unavailable", { status: 503 }),
         fetcher: async () => {
           databaseCalled = true;
-          return new Response(JSON.stringify([{ id: "must-not-insert" }]), { status: 201 });
+          return new Response(JSON.stringify([{ id: "must-not-insert" }]), { status: 201, headers: { "content-type": "application/json" } });
         },
       },
     );
