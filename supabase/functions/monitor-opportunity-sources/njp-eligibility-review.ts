@@ -11,7 +11,8 @@ export type NjpEligibilityEvidenceCheck = {
     | "page_not_found"
     | "source_line_not_found"
     | "criterion_mismatch"
-    | "value_mismatch";
+    | "value_mismatch"
+    | "extracted_criteria_mismatch";
 };
 
 export type NjpEligibilityReviewCheck = {
@@ -53,6 +54,7 @@ function checkEvidence(
   evidence: NjpEligibilityEvidence,
   document: ExtractedNjpPdfText,
   hashMatches: boolean,
+  extractedCriteria: NjpEligibilityExtraction["criteria"],
 ): NjpEligibilityEvidenceCheck {
   const base = { criterion: evidence.criterion, pageNumber: evidence.pageNumber };
   if (!hashMatches) return { ...base, status: "document_hash_mismatch" };
@@ -84,6 +86,12 @@ function checkEvidence(
   if (sourceValue.toLowerCase() !== normalizeLine(evidence.value).toLowerCase()) {
     return { ...base, status: "value_mismatch" };
   }
+  if (
+    typeof extractedCriteria[evidence.criterion] !== "string" ||
+    normalizeLine(extractedCriteria[evidence.criterion]!) !== normalizeLine(evidence.value)
+  ) {
+    return { ...base, status: "extracted_criteria_mismatch" };
+  }
   return { ...base, status: "matched" };
 }
 
@@ -102,7 +110,7 @@ export function reviewNJPEligibilityEvidenceAgainstOriginalPdf(
   const expected = normalizedHash(expectedDocumentSha256);
   const reviewed = normalizedHash(reviewedDocumentSha256);
   const documentHashMatches = expected !== null && reviewed !== null && expected === reviewed;
-  const checks = extraction.evidence.map((item) => checkEvidence(item, originalDocument, documentHashMatches));
+  const checks = extraction.evidence.map((item) => checkEvidence(item, originalDocument, documentHashMatches, extraction.criteria));
   const evidenceIntegrityPassed =
     documentHashMatches &&
     extraction.evidence.length > 0 &&
