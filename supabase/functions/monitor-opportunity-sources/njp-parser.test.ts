@@ -299,3 +299,27 @@ Deno.test("rejects localhost and IP-literal application URLs", () => {
     if (result.ok) assertEquals(result.evidence.applicationUrl, null);
   }
 });
+
+
+Deno.test("rejects locale-dependent and non-ISO structured posting dates", () => {
+  const invalidDates = [
+    "12/01/2026",
+    "December 1, 2026",
+    "2026-12-01 12:00:00",
+    "2026-12-01T25:00:00Z",
+    "2026-12-01T12:00:00+15:00",
+  ];
+  for (const datePosted of invalidDates) {
+    const html = validHtml.replace(
+      '"datePosted": "2026-12-01"',
+      '"datePosted": ' + JSON.stringify(datePosted),
+    );
+    const result = parseNJPJobDetail(html, "https://www.njp.gov.pk/jobs/detail/123");
+    assertEquals(result.ok, false, datePosted);
+    if (!result.ok) {
+      assertEquals(result.reasons.includes(
+        "The structured publication date is missing or invalid.",
+      ), true, datePosted);
+    }
+  }
+});
