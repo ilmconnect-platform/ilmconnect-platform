@@ -69,6 +69,17 @@ Deno.test("handles common NJP markup variations without broadening accepted link
 });
 
 
+Deno.test("does not treat NJP category or search routes as job detail pages", () => {
+  const html = `
+    <a href="/jobs/category/123">Category page</a>
+    <a href="/jobs/search/engineer">Search page</a>
+    <a href="/jobs/detail/123">Actual vacancy</a>
+  `;
+  const results = parseNjpListingLinks(html, "https://www.njp.gov.pk/jobs/live");
+  assertEquals(results.length, 1);
+  assertEquals(results[0].canonicalUrl, "https://www.njp.gov.pk/jobs/detail/123");
+});
+
 Deno.test("rejects listing HTML above the parser byte limit", () => {
   assertThrows(() =>
     parseNjpListingLinks(
