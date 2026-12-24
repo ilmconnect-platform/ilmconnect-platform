@@ -239,6 +239,71 @@ begin
     when check_violation then null;
   end;
 
+  -- The source foreign key prevents orphaned work from entering the ledger.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence
+    ) values (
+      '99999999-9999-4999-8999-999999999999',
+      'https://www.njp.gov.pk/jobs/unknown-source',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('e', 64), '{"title":"unknown source"}'::jsonb
+    );
+    raise exception 'unknown source reference unexpectedly accepted';
+  exception
+    when foreign_key_violation then null;
+  end;
+
+  -- State and lease columns must remain mutually consistent even for direct SQL writes.
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence, status
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/unleased-status',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('f', 64), '{"title":"bad state"}'::jsonb, 'leased'
+    );
+    raise exception 'leased state without a lease token unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence, status,
+      completed_at
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/incomplete-completion',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('1', 64), '{"title":"bad completion"}'::jsonb,
+      'completed', null
+    );
+    raise exception 'completed state without completed_at unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
+  begin
+    insert into public.njp_discovery_work_items (
+      source_id, canonical_listing_url, original_document_url,
+      discovery_document_sha256, idempotency_key, validated_evidence, status
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'https://www.njp.gov.pk/jobs/unknown-status',
+      'https://www.njp.gov.pk/uploads/test.pdf',
+      repeat('a', 64), repeat('2', 64), '{"title":"unknown status"}'::jsonb,
+      'published'
+    );
+    raise exception 'unsupported work item status unexpectedly accepted';
+  exception
+    when check_violation then null;
+  end;
+
   -- Retry, lease reclamation, and max-attempt expiry use the real SQL RPCs.
   insert into public.njp_discovery_work_items (
     source_id, canonical_listing_url, original_document_url,
