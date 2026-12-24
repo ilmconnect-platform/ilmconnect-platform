@@ -51,6 +51,9 @@ export async function extractNJPAdvertisementText(
     throw new Error("NJP PDF text extraction failed; manual document review is required.");
   }
 
+  if (parsed === null || typeof parsed !== "object") {
+    throw new Error("NJP PDF parser returned an invalid result.");
+  }
   if (!Number.isSafeInteger(parsed.numPages) || parsed.numPages < 1) {
     throw new Error("NJP PDF page count is invalid.");
   }
