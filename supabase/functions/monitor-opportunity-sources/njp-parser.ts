@@ -217,7 +217,7 @@ export function parseNJPJobDetail(
   }
 
   const detailPath = page.pathname.replace(/\/$/, "") || "/";
-  if (!/^\/jobs\/detail\/[^/]+$/i.test(detailPath)) {
+  if (!/^\/(?:index\.php\/)?jobs\/(?:detail\/)?\d+$/i.test(detailPath)) {
     return { ok: false, reasons: ["The page URL is not an approved NJP job detail route."] };
   }
 
