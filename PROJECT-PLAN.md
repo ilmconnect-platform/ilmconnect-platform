@@ -934,8 +934,8 @@ Students can:
 - Have a qualified subject reviewer validate the scientific meaning and native-language wording before a result is marked trusted.
 
 ### Implementation status
-- The current browser dictionary has a small hard-coded English-to-Urdu/Sindhi list and uses a third-party translation fallback for missing terms.
-- That fallback is not an AI science dictionary and must not be treated as a verified scientific definition.
+- The current browser dictionary uses a small curated, subject-aware English-to-Urdu/Sindhi starter set in `dictionary-core.js`; unknown terms do not use an automatic translation fallback.
+- The starter entries are not yet expert-reviewed and must not be treated as a complete or fully verified scientific dictionary.
 - A secure AI-backed multilingual dictionary endpoint, reviewed terminology store and the acceptance tests above remain future implementation work.
 
 
@@ -950,7 +950,7 @@ Students can:
 - Remaining: build a secured server-side AI endpoint, reviewed terminology store, subject-aware definitions, report/correction workflow, and automated accuracy/UI tests. No AI provider key is placed in browser code.
 
 
-## 18. Subject-aware reviewed dictionary core
+## 18. Subject-aware curated dictionary core
 
 - Extracted the local dictionary into `dictionary-core.js` so lookup behavior can be tested independently from the browser UI.
 - Expanded the curated starter set to 20 English terms across Biology, Chemistry, Physics and general English, with Urdu and Sindhi meanings plus learner-friendly explanations. Added terms include osmosis, diffusion, respiration, ecosystem, velocity, acceleration, mass, proton, compound and evaporation.
