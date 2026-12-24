@@ -30,7 +30,7 @@ Deno.test("persists a candidate using server credentials and reports inserted ID
     },
   );
   assertEquals(result, { inserted: true, candidateId: "candidate-123" });
-  assertEquals(capturedUrl, "https://project.supabase.co/rest/v1/opportunity_candidates");
+  assertEquals(capturedUrl, "https://project.supabase.co/rest/v1/opportunity_candidates?on_conflict=dedupe_key");
   const headers = new Headers(capturedInit?.headers);
   assertEquals(headers.get("apikey"), "server-only-secret");
   assertEquals(headers.get("prefer"), "resolution=ignore-duplicates,return=representation");
