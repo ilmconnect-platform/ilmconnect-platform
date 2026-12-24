@@ -34,8 +34,8 @@ export async function fetchAndHashOfficialNJPPdf(
   });
   const timeoutMs = options.timeoutMs ?? NJP_FETCH_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? NJP_PDF_MAX_BYTES;
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
-    throw new Error("NJP PDF timeout must be a positive safe integer.");
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > NJP_FETCH_TIMEOUT_MS) {
+    throw new Error(`NJP PDF timeout must be between 1 and ${NJP_FETCH_TIMEOUT_MS} milliseconds.`);
   }
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 5 || maxBytes > NJP_PDF_MAX_BYTES) {
     throw new Error(`NJP PDF size limit must be between five bytes and ${NJP_PDF_MAX_BYTES} bytes.`);
