@@ -353,3 +353,67 @@ Deno.test("times out storage operations whose fetcher ignores AbortSignal", asyn
   );
   assertEquals(observedAbort, true);
 });
+
+
+Deno.test("cancels a private PDF upload response that arrives after its timeout", async () => {
+  const sha = await hash(bytes);
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  const pendingFetch = new Promise<Response>((resolve) => { resolveFetch = resolve; });
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 5 }, () => pendingFetch),
+    Error,
+    "timed out",
+  );
+  const lateBody = new ReadableStream<Uint8Array>({
+    cancel() { bodyCancelled = true; },
+  });
+  resolveFetch(new Response(lateBody, { status: 200 }));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
+
+Deno.test("cancels a private PDF cleanup response that arrives after its timeout", async () => {
+  const sha = await hash(bytes);
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  const pendingFetch = new Promise<Response>((resolve) => { resolveFetch = resolve; });
+  await assertRejects(
+    () => deletePrivateOpportunityPdf(
+      `${sourceId}/${sha}.pdf`, sourceId, sha, { ...config, timeoutMs: 5 }, () => pendingFetch,
+    ),
+    Error,
+    "timed out",
+  );
+  const lateBody = new ReadableStream<Uint8Array>({
+    cancel() { bodyCancelled = true; },
+  });
+  resolveFetch(new Response(lateBody, { status: 204 }));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
+
+Deno.test("cancels a duplicate-object verification response that arrives after timeout", async () => {
+  const sha = await hash(bytes);
+  let calls = 0;
+  let resolveFetch!: (response: Response) => void;
+  let bodyCancelled = false;
+  await assertRejects(
+    () => storePrivateOpportunityPdf(sourceId, sha, bytes, { ...config, timeoutMs: 5 }, () => {
+      calls++;
+      if (calls === 1) return Promise.resolve(new Response("duplicate", { status: 409 }));
+      return new Promise<Response>((resolve) => { resolveFetch = resolve; });
+    }),
+    Error,
+    "timed out",
+  );
+  const lateBody = new ReadableStream<Uint8Array>({
+    cancel() { bodyCancelled = true; },
+  });
+  resolveFetch(new Response(lateBody, { status: 200 }));
+  await Promise.resolve();
+  await Promise.resolve();
+  assertEquals(bodyCancelled, true);
+});
