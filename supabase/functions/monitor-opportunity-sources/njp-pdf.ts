@@ -41,13 +41,23 @@ export async function fetchAndHashOfficialNJPPdf(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
+  let rejectFetchTimeout!: (reason: Error) => void;
+  const fetchTimeout = new Promise<never>((_resolve, reject) => {
+    rejectFetchTimeout = reject;
+    controller.signal.addEventListener("abort", () => {
+      reject(new Error("NJP original PDF request timed out."));
+    }, { once: true });
+  });
   try {
-    response = await fetcher(url, {
-      method: "GET",
-      redirect: "manual",
-      signal: controller.signal,
-      headers: { accept: "application/pdf" },
-    });
+    response = await Promise.race([
+      fetcher(url, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: { accept: "application/pdf" },
+      }),
+      fetchTimeout,
+    ]);
   } catch {
     clearTimeout(timer);
     if (controller.signal.aborted) {
