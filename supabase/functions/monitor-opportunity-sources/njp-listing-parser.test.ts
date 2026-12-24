@@ -67,3 +67,22 @@ Deno.test("handles common NJP markup variations without broadening accepted link
     "https://www.njp.gov.pk/jobs/detail/790",
   );
 });
+
+
+Deno.test("rejects listing HTML above the parser byte limit", () => {
+  assertThrows(() =>
+    parseNjpListingLinks(
+      "x".repeat(1_572_865),
+      "https://www.njp.gov.pk/jobs/live",
+    )
+  );
+});
+
+Deno.test("rejects UTF-8 oversized listing HTML when character count is below the byte limit", () => {
+  assertThrows(() =>
+    parseNjpListingLinks(
+      "é".repeat(786_433),
+      "https://www.njp.gov.pk/jobs/live",
+    )
+  );
+});
