@@ -21,6 +21,41 @@ export type NjpWorkItemFetchLike = (
 const MAX_RESPONSE_BYTES = 32 * 1024;
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+async function readBoundedResponseText(
+  response: Response,
+  timeout: Promise<never>,
+  maxBytes: number,
+): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const result = await Promise.race([reader.read(), timeout]);
+      if (result.done) break;
+      totalBytes += result.value.byteLength;
+      if (totalBytes > maxBytes) {
+        void reader.cancel().catch(() => {});
+        throw new Error("NJP work queue response is oversized.");
+      }
+      chunks.push(result.value);
+    }
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(combined);
+  } catch (error) {
+    void reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /** Persist discovery evidence in the private durable ledger, never in the public candidate table. */
 export async function enqueueNJPDiscoveryWorkItem(
   input: Parameters<typeof buildNJPDiscoveryWorkItem>[0],
@@ -97,9 +132,13 @@ export async function enqueueNJPDiscoveryWorkItem(
       void response.body?.cancel().catch(() => {});
       throw new Error("NJP work queue response is oversized.");
     }
-    const body = await Promise.race([response.text(), timeout]);
-    if (new TextEncoder().encode(body).byteLength > MAX_RESPONSE_BYTES) {
-      throw new Error("NJP work queue response is oversized.");
+    let body: string;
+    try {
+      body = await readBoundedResponseText(response, timeout, MAX_RESPONSE_BYTES);
+    } catch (error) {
+      if (error instanceof Error && error.message === "NJP work queue response is oversized.") throw error;
+      if (controller.signal.aborted) throw new Error("NJP work queue insert timed out.");
+      throw new Error("NJP work queue returned invalid JSON.");
     }
     let rows: unknown;
     try { rows = JSON.parse(body); } catch { throw new Error("NJP work queue returned invalid JSON."); }
