@@ -7,6 +7,7 @@ import {
   buildCandidateReviewPatch,
   parseCandidateReviewRequest,
   readBoundedJsonBody,
+  readBoundedJsonResponse,
 } from "./review-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -62,14 +63,14 @@ async function requireFounder(req: Request): Promise<string | null> {
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!userResponse.ok) return null;
-  const user = await userResponse.json();
+  const user = await readBoundedJsonResponse(userResponse, 16 * 1024);
   if (typeof user?.id !== "string") return null;
 
   const profileResponse = await serviceRequest(
     `profiles?select=id,role&id=eq.${encodeURIComponent(user.id)}&limit=2`,
   );
   if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
-  const profiles = await profileResponse.json();
+  const profiles = await readBoundedJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
       profiles[0].id !== user.id || profiles[0].role !== "founder") return null;
   return user.id;
@@ -102,12 +103,12 @@ Deno.serve(async (req: Request) => {
         `opportunity_candidates?select=${CANDIDATE_FIELDS}&order=discovered_at.desc&limit=100`,
       );
       if (!response.ok) throw new Error("Private candidate queue could not be loaded.");
-      const candidates = await response.json();
+      const candidates = await readBoundedJsonResponse(response, 1024 * 1024);
       const historyResponse = await serviceRequest(
         "opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&order=created_at.desc,id.desc&limit=300",
       );
       if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
-      const auditEvents = await historyResponse.json();
+      const auditEvents = await readBoundedJsonResponse(historyResponse, 1024 * 1024);
       if (!Array.isArray(auditEvents)) throw new Error("Private review history returned an invalid response.");
       return json({
         candidates,
@@ -138,7 +139,7 @@ Deno.serve(async (req: Request) => {
       `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility,reviewed_at&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
     );
     if (!currentResponse.ok) throw new Error("Candidate review record could not be loaded.");
-    const rows = await currentResponse.json();
+    const rows = await readBoundedJsonResponse(currentResponse, 32 * 1024);
     if (!Array.isArray(rows) || rows.length !== 1) return json({ error: "Candidate not found." }, 404, origin);
     try {
       assertCandidateReviewRowIdentity(rows[0], request.candidateId);
@@ -199,7 +200,7 @@ Deno.serve(async (req: Request) => {
       },
     );
     if (!update.ok) throw new Error("Candidate review decision could not be saved.");
-    const updated = await update.json();
+    const updated = await readBoundedJsonResponse(update, 256 * 1024);
     if (!Array.isArray(updated) || updated.length !== 1 || updated[0]?.id !== request.candidateId) {
       return json({ error: "Candidate changed during review; refresh and retry." }, 409, origin);
     }
