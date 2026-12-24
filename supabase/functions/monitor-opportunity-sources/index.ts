@@ -92,19 +92,23 @@ Deno.serve(async (req: Request) => {
 
   let activeRunId: string | null = null;
   try {
+    const sourcesReadSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const sourcesResponse = await db(
       "opportunity_sources?select=id,source_name,source_type,official_domain,listing_url,check_interval_minutes,last_checked_at&is_active=eq.true&order=last_checked_at.asc.nullsfirst",
+      { signal: sourcesReadSignal },
     );
     if (!sourcesResponse.ok) throw new Error("Could not load the approved source registry.");
-    const allSourcesValue = await readBoundedJson(sourcesResponse, MAX_RESPONSE_BYTES);
+    const allSourcesValue = await readBoundedJson(sourcesResponse, MAX_RESPONSE_BYTES, sourcesReadSignal);
     const allSources = validateOpportunitySourceRows(allSourcesValue);
     const now = Date.now();
     const dueSources = allSources
       .filter((source) => isSourceDue(source.last_checked_at, source.check_interval_minutes, now))
       .slice(0, MAX_SOURCES_PER_RUN);
 
+    const runInsertSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const runInsert = await db("monitoring_runs", {
       method: "POST",
+      signal: runInsertSignal,
       headers: { prefer: "return=representation" },
       body: JSON.stringify([{
         task_name: "official-opportunity-source-health-check",
@@ -120,7 +124,7 @@ Deno.serve(async (req: Request) => {
       }]),
     });
     if (!runInsert.ok) throw new Error("Could not create the monitoring run record.");
-    const runRows = await readBoundedJson(runInsert, 64 * 1024);
+    const runRows = await readBoundedJson(runInsert, 64 * 1024, runInsertSignal);
     if (!Array.isArray(runRows)) throw new Error("Monitoring run insert returned an unexpected response.");
     const runId = runRows?.[0]?.id;
     if (!runId) throw new Error("Monitoring run record did not return an ID.");
