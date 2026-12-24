@@ -257,6 +257,21 @@ Deno.test("NJP review requires matched evidence and the canonical privately stor
   assertNJPOriginalEvidenceReady(validNJPRecord());
 });
 
+Deno.test("NJP review applies the original-PDF evidence gate to case and whitespace variants of its domain", () => {
+  for (const official_domain of ["WWW.NJP.GOV.PK", " www.njp.gov.pk "]) {
+    const malformed = {
+      ...validNJPRecord(),
+      official_domain,
+      eligibility: null,
+    };
+    let threw = false;
+    try { assertNJPOriginalEvidenceReady(malformed); } catch { threw = true; }
+    if (!threw) {
+      throw new Error(`NJP domain variant bypassed the original-PDF evidence gate: ${official_domain}`);
+    }
+  }
+});
+
 Deno.test("NJP review is blocked when original PDF is absent, hash differs, or evidence is incomplete", () => {
   const missingStorage = validNJPRecord();
   missingStorage.source_document_storage_path = null as unknown as string;
