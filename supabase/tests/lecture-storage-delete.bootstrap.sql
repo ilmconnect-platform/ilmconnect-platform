@@ -1,8 +1,8 @@
 \set ON_ERROR_STOP on
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
-end $;
+end $$;
 create schema auth;
 create schema storage;
 create table public.profiles (
@@ -63,9 +63,10 @@ insert into public.profiles (id, role, teacher_public_status) values
 insert into storage.objects (bucket_id, name, owner_id) values
   ('lecture-videos', '11111111-1111-4111-8111-111111111111/orphan.mp4', '11111111-1111-4111-8111-111111111111'),
   ('lecture-videos', '11111111-1111-4111-8111-111111111111/pending.mp4', '11111111-1111-4111-8111-111111111111'),
+  ('lecture-videos', '11111111-1111-4111-8111-111111111111/shared-pending.mp4', '11111111-1111-4111-8111-111111111111'),
   ('lecture-pdfs', '11111111-1111-4111-8111-111111111111/published.pdf', '11111111-1111-4111-8111-111111111111'),
   ('lecture-videos', '22222222-2222-4222-8222-222222222222/other.mp4', '22222222-2222-4222-8222-222222222222');
-insert into public.lectures (id, file_url, publication_status) values
+insert into public.lectures (id, file_url, publication_status, created_by) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111/pending.mp4', 'pending', '11111111-1111-4111-8111-111111111111'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111/published.pdf', 'published', '11111111-1111-4111-8111-111111111111'),
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111/shared-pending.mp4', 'pending', '22222222-2222-4222-8222-222222222222');
