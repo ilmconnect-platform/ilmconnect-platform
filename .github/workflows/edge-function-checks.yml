@@ -9,6 +9,7 @@ on:
       - ".github/workflows/edge-function-checks.yml"
       - "sw.js"
       - "sw.test.js"
+      - "pwa-metadata.test.js"
       - "script.js"
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
@@ -65,6 +66,9 @@ jobs:
 
       - name: Test multilingual dictionary subject and ambiguity rules
         run: node --test dictionary-core.test.js dictionary-report-core.test.js
+
+      - name: Test mobile PWA metadata and accessibility settings
+        run: node --test pwa-metadata.test.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
