@@ -39,6 +39,7 @@ on:
       - ".github/workflows/edge-function-checks.yml"
       - "sw.js"
       - "sw.test.js"
+      - "pwa-metadata.test.js"
       - "script.js"
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
