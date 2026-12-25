@@ -86,7 +86,7 @@ test("profile photo renderer hides missing or invalid saved data", () => {
 
 test("profile photo editor prepares a valid image and renders a square preview", () => {
   const start = source.indexOf("let profilePhotoEditorImage = null;");
-  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   let reader;
@@ -122,7 +122,7 @@ test("profile photo editor prepares a valid image and renders a square preview",
     Image: FakeImage,
     Math
   };
-  vm.runInNewContext(source.slice(start, end) + "\\ntarget = { prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto };", context);
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = { prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto };", context);
   context.target.prepareProfilePhotoEditor({ files: [{ type: "image/jpeg", size: 1000 }], value: "selected" });
   reader.result = "data:image/jpeg;base64,abc";
   reader.onload();
@@ -135,11 +135,11 @@ test("profile photo editor prepares a valid image and renders a square preview",
 
 test("profile photo editor rejects non-image and oversized files", () => {
   const start = source.indexOf("let profilePhotoEditorImage = null;");
-  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
   const status = { textContent: "" };
   const input = { files: [{ type: "text/plain", size: 12 }], value: "selected" };
   const context = { document: { getElementById(id) { return id === "profilePhotoStatus" ? status : null; } } };
-  vm.runInNewContext(source.slice(start, end) + "\\ntarget = prepareProfilePhotoEditor;", context);
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = prepareProfilePhotoEditor;", context);
   context.target(input);
   assert.match(status.textContent, /valid image/i);
   assert.equal(input.value, "");
@@ -152,7 +152,7 @@ test("profile photo editor rejects non-image and oversized files", () => {
 
 test("profile photo editor saves the edited canvas image and refreshes profile preview", () => {
   const start = source.indexOf("let profilePhotoEditorImage = null;");
-  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
   let saved = {};
   let rendered = false;
   const status = { textContent: "" };
@@ -173,7 +173,7 @@ test("profile photo editor saves the edited canvas image and refreshes profile p
     setJson(key, value) { saved = value; },
     renderProfilePhoto() { rendered = true; }
   };
-  vm.runInNewContext(source.slice(start, end) + "\\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
+  vm.runInNewContext(source.slice(start, end) + "\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
   context.target();
   assert.equal(saved.photo, "data:image/jpeg;base64,edited");
   assert.equal(rendered, true);
