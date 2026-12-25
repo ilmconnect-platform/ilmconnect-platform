@@ -1051,9 +1051,22 @@ Students can:
 - Confirmed the integration suite exercises stale and expired lease tokens, lease reclamation with a fresh token, exhausted retry budgets, retryable and terminal failure transitions, paused-source claim blocking, completion after reactivation, and both pause/claim transaction orders.
 - The PR CI run for plan commit `736233452b37b44feb9a3c574a95c5f8cbbd3246` completed successfully: Deno type check and NJP PostgreSQL integration jobs both passed (run `51719393977`).
 - During review, corrected an inaccurate SQL comment: `SKIP LOCKED` applies to the work-item lock; the source registry's `FOR SHARE` lock waits for a concurrent pause transaction, then the active-source predicate is evaluated before a lease is granted. This is a documentation-only correction to the migration; behavior is unchanged.
-- The correction is committed as `077ada6f63fa5584a39001fea959acf1788f190f`; its CI validation is pending.
+- The correction is committed as `077ada6f63fa5584a39001fea959acf1788f190f`; subsequent PR CI run `51719614875` passed both Deno type check and NJP PostgreSQL integration tests.
 - No live Supabase migration, NJP activation, scheduled monitoring, candidate ingestion, public publishing, PR merge, or site deployment was performed. PR #1 remains Draft and unmerged.
 
 ### Remaining validation
-- Re-run CI after the comment correction, then continue full feature-branch diff review and the remaining end-to-end checks for real founder/student/teacher accounts.
+- Continue full feature-branch diff review and the remaining end-to-end checks for real founder/student/teacher accounts.
 - Keep NJP inactive until a separate authorization explicitly permits live parser testing and controlled activation.
+
+
+## 28. NJP paused-source worker failure and retry recovery (25 December 2026)
+
+- Extended the disposable PostgreSQL queue integration test to cover a worker that reports a genuine failure after its exact NJP source has been paused.
+- The test confirms the valid in-flight lease can transition to `retryable_failure`, but the paused source cannot be claimed again.
+- After the source is reactivated and the retry time is eligible, the same work item is reclaimed with a fresh lease and its attempt count increments to two; completion then succeeds using the fresh token.
+- Validation for commit `9be1de5cb03452025b3291965dd937378752c0a5`: PR run `51719997020` and push run `51719991398` both passed Deno type check and NJP PostgreSQL integration tests.
+- These tests ran against disposable CI PostgreSQL only. NJP remains inactive; no live Supabase migration, Edge Function deployment, live parser run, scheduled monitoring, candidate publishing, PR merge, or site deployment was performed.
+
+### Remaining validation
+- Continue reviewing the full PR diff for authorization boundaries, original-document evidence integrity, and safe retry/idempotency behavior.
+- Keep PR #1 Draft and unmerged; do not activate NJP or deploy until explicitly authorized.
