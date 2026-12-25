@@ -106,6 +106,39 @@ function loadCameraFilterHelper() {
   return context.getCameraFilterCss;
 }
 
+
+function loadFilteredFrameHelper() {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function getCameraFilterCss(");
+  const end = source.indexOf("\\nfunction cleanupCameraRecordingPipeline(", start);
+  assert.notEqual(start, -1, "camera filter helper must exist");
+  assert.notEqual(end, -1, "filtered frame helper boundary must exist");
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.drawFrame = drawFilteredCameraFrame;", context);
+  return context.drawFrame;
+}
+
+test("selected camera filter is painted into each recorded video frame", () => {
+  const drawFrame = loadFilteredFrameHelper();
+  const calls = [];
+  const context = {
+    filter: "none",
+    drawImage(...args) { calls.push(args); }
+  };
+  const video = { videoWidth: 1280, videoHeight: 720 };
+  assert.equal(drawFrame(context, video, "village-green"), true);
+  assert.match(context.filter, /hue-rotate/);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], [video, 0, 0, 1280, 720]);
+  assert.equal(context.filter, "none");
+});
+
+test("filtered frame helper safely rejects unavailable video dimensions", () => {
+  const drawFrame = loadFilteredFrameHelper();
+  const context = { filter: "none", drawImage() { throw new Error("must not draw"); } };
+  assert.equal(drawFrame(context, { videoWidth: 0, videoHeight: 0 }, "natural"), false);
+});
+
 test("camera filter presets are allow-listed and village green is available", () => {
   const getFilter = loadCameraFilterHelper();
   assert.match(getFilter("village-green"), /hue-rotate/);
