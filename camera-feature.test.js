@@ -83,3 +83,24 @@ test("page exit stops recording, releases camera resources, and detaches preview
   assert.equal(video.style.display, "none");
   assert.equal(video.paused, true);
 });
+
+test("late camera permission result is stopped if the page is already hidden", async () => {
+  let stopped = 0;
+  const stream = { getTracks() { return [{ stop() { stopped += 1; } }]; } };
+  const openCamera = loadFunction("openLiveCamera", "getSupportedCameraRecorderMimeType", {
+    document: {
+      visibilityState: "hidden",
+      getElementById() { return null; }
+    },
+    navigator: {
+      mediaDevices: {
+        async getUserMedia() { return stream; }
+      }
+    },
+    getCameraConstraintProfiles() { return [{}]; },
+    triggerNativeCameraFallback() {},
+    cameraStream: null
+  });
+  await openCamera();
+  assert.equal(stopped, 1);
+});
