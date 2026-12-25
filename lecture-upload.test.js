@@ -95,6 +95,24 @@ function loadCameraFormatHelpers(supportedTypes = []) {
   return context;
 }
 
+function loadCameraFilterHelper() {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function getCameraFilterCss(");
+  const end = source.indexOf("\\nfunction applyCameraFilter(", start);
+  assert.notEqual(start, -1, "camera filter helper must exist");
+  assert.notEqual(end, -1, "camera filter helper boundary must exist");
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.getCameraFilterCss = getCameraFilterCss;", context);
+  return context.getCameraFilterCss;
+}
+
+test("camera filter presets are allow-listed and village green is available", () => {
+  const getFilter = loadCameraFilterHelper();
+  assert.match(getFilter("village-green"), /hue-rotate/);
+  assert.equal(getFilter("natural"), "none");
+  assert.equal(getFilter("untrusted-css"), "none");
+});
+
 test("camera recorder selects a supported MP4 format when available", () => {
   const h = loadCameraFormatHelpers(["video/mp4", "video/webm"]);
   assert.equal(h.cameraMime(), "video/mp4");
