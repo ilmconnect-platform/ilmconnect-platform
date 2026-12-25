@@ -10,6 +10,7 @@ on:
       - "sw.js"
       - "sw.test.js"
       - "pwa-metadata.test.js"
+      - "profile-photo.test.js"
       - "script.js"
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
@@ -114,6 +115,9 @@ jobs:
 
       - name: Syntax-check lecture frontend and service worker
         run: node --check script.js && node --check sw.js
+
+      - name: Test profile photo upload validation and storage handling
+        run: node --test profile-photo.test.js
 
       - name: Test camera filters and recording compatibility
         run: node --test camera-feature.test.js
