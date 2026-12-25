@@ -23,6 +23,7 @@ const NJP_PRIVATE_INTAKE_ENABLED = Deno.env.get("NJP_PRIVATE_INTAKE_ENABLED") ==
 // Separate opt-in: queue processing remains off unless explicitly enabled server-side.
 const NJP_DURABLE_WORKER_ENABLED = Deno.env.get("NJP_DURABLE_WORKER_ENABLED") === "true";
 // Optional provider-agnostic fallback; disabled unless both server-side secrets are configured.
+const AUDIT_RECOVERY_ENABLED = Deno.env.get("AUDIT_RECOVERY_ENABLED") === "true";
 const AUDIT_RECOVERY_URL = Deno.env.get("AUDIT_RECOVERY_URL");
 const AUDIT_RECOVERY_TOKEN = Deno.env.get("AUDIT_RECOVERY_TOKEN");
 
@@ -349,7 +350,10 @@ Deno.serve(async (req: Request) => {
         error_code: "MONITOR_AUDIT_WRITE_FAILED",
         // Deliberately generic: do not forward arbitrary exception text or secrets.
         diagnostic: "Primary monitoring audit write was not acknowledged.",
-      }, { endpoint: AUDIT_RECOVERY_URL, token: AUDIT_RECOVERY_TOKEN });
+      }, {
+        endpoint: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_URL : undefined,
+        token: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_TOKEN : undefined,
+      });
     const auditPersistence = failureAudit === "recorded"
       ? "recorded"
       : recoveryJournal === "recorded"
