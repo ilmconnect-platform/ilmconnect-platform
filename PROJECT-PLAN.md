@@ -1173,3 +1173,12 @@ Students can:
 - Commits: migration `ef1ca91130b020ef87993d55adbae56ea0b334b4`; fixture `9718641ed52ae8f711beef8af8450409e7460415`; integration test `7eca510414889f7068ae1a6925013eae7a21a1ad`; CI workflow `d9854f6b0167146db1d9b7c8ddb04bc7c92572ff`.
 - GitHub Actions run `51806355017` (#1657) started for the CI workflow change. At the time of this note it was still in progress; no passing result is claimed yet.
 - This change is on the feature branch only. No live Supabase migration, PR merge, deployment, or NJP activation was performed.
+
+
+## 31. Main-branch divergence audit (25 December 2026)
+
+- Reviewed the three commits on `main` after the shared base: `07646731` introduced the lease-safe NJP worker, `d802d184` deliberately removed that worker from `main` as unreviewed, and `936deae5` added approved-teacher restrictions for private test results and review history.
+- The feature branch's current NJP worker is not a simple copy of the removed implementation. It additionally bounds streamed RPC response bodies, validates JSON content types and UTF-8, enforces RPC timeouts, requires an explicit persisted candidate ID or confirmed duplicate before completing a lease, and continues processing the batch if a failure-transition RPC is unavailable. Its tests cover these paths and retry/terminal/stale outcomes.
+- The feature branch's test-result migration contains the approved-student/teacher/Founder read rules from the latest `main` migration and also includes a separate approved-teacher grading UPDATE policy. Preserve that additional grading safeguard when reconciling; do not replace the feature migration with the shorter `main` version.
+- Reconciliation remains a controlled manual task: retain the reviewed feature worker, preserve the latest main result-read restrictions, compare the full migration and SQL integration fixtures, then rerun both CI jobs. Do not blindly rebase, force-push, merge, or activate the worker.
+- Current compare: feature branch is 1,207 commits ahead and 3 behind `main`; PR #1 remains Draft, open and unmerged. No live deployment, NJP activation, or production migration was performed.
