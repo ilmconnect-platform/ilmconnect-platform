@@ -1,4 +1,4 @@
-import { readPreviewRequest, validateCandidatePreviewRecord, validateSignedPreviewUrl } from "./preview-utils.ts";
+import { readPreviewRequest, readBoundedPreviewJsonResponse, validateCandidatePreviewRecord, validateSignedPreviewUrl } from "./preview-utils.ts";
 
 const base = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -8,6 +8,25 @@ const base = {
   source_document_storage_size: 2048,
   source_document_stored_at: "2026-12-23T08:00:00.000Z",
 };
+
+Deno.test("bounded preview upstream JSON enforces media type and byte limits", async () => {
+  const valid = new Response(JSON.stringify({ id: base.id }), {
+    headers: { "content-type": "application/json" },
+  });
+  const parsed = await readBoundedPreviewJsonResponse(valid, 128) as { id?: string };
+  assertEquals(parsed.id, base.id);
+
+  const wrongType = new Response("{}", { headers: { "content-type": "text/plain" } });
+  await assertRejects(() => readBoundedPreviewJsonResponse(wrongType), SyntaxError);
+
+  const oversized = new Response(JSON.stringify({ data: "x".repeat(256) }), {
+    headers: { "content-type": "application/json" },
+  });
+  await assertRejects(() => readBoundedPreviewJsonResponse(oversized, 64), RangeError);
+
+  const malformed = new Response("{", { headers: { "content-type": "application/json" } });
+  await assertRejects(() => readBoundedPreviewJsonResponse(malformed), SyntaxError);
+});
 
 Deno.test("validates a candidate PDF against source ID and content hash", () => {
   const result = validateCandidatePreviewRecord(base);
