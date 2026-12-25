@@ -45,7 +45,8 @@ begin
          (w.status = 'leased' and w.lease_expires_at <= now())
        )
      order by w.created_at, w.id
-     for update of w, s skip locked
+     for update of w skip locked
+     for share of s
      limit p_batch_size
   )
   update public.njp_discovery_work_items w
