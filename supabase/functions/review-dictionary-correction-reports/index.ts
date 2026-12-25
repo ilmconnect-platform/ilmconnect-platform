@@ -23,20 +23,41 @@ function json(data: unknown, status = 200, origin: string | null = null): Respon
 }
 
 async function readJson(req: Request): Promise<unknown> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) throw new SyntaxError("invalid_content_length");
+    if (length > MAX_BODY_BYTES) throw new RangeError("body_too_large");
+  }
   const reader = req.body?.getReader();
   if (!reader) throw new Error("invalid_body");
   const chunks: Uint8Array[] = [];
   let size = 0;
+  let pendingRead = false;
+  let rejectTimeout!: (reason: Error) => void;
+  const timeout = setTimeout(
+    () => rejectTimeout(new DOMException("Request body timed out.", "TimeoutError")),
+    TIMEOUT_MS,
+  );
+  const timeoutPromise = new Promise<never>((_resolve, reject) => { rejectTimeout = reject; });
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
+      pendingRead = true;
+      const part = await Promise.race([reader.read(), timeoutPromise]);
+      pendingRead = false;
+      if (part.done) break;
+      size += part.value.byteLength;
       if (size > MAX_BODY_BYTES) throw new RangeError("body_too_large");
-      chunks.push(value);
+      chunks.push(part.value);
     }
+  } catch (error) {
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Best-effort cleanup; never await an untrusted stream. */ }
+    throw error;
   } finally {
-    reader.releaseLock();
+    clearTimeout(timeout);
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* Stream may already be closed. */ }
+    }
   }
   const bytes = new Uint8Array(size);
   let offset = 0;
