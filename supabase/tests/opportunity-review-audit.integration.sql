@@ -2,8 +2,14 @@
 -- This test runs only in CI and rolls back all fixture rows.
 begin;
 
-insert into public.opportunity_sources (id)
-values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+insert into public.opportunity_sources (
+  id, source_name, source_type, jurisdiction, official_domain, listing_url,
+  original_document_required, is_active
+) values (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'National Jobs Portal', 'government_jobs', 'Pakistan',
+  'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true
+);
 
 insert into public.opportunity_candidates (id, source_id)
 values (
