@@ -11,7 +11,7 @@ grant usage on schema auth,public to authenticated;
 
 create table public.profiles(id uuid primary key, role text not null, teacher_public_status text not null);
 create table public.tests(id uuid primary key, teacher_id uuid not null);
-create table public.test_attempts(id uuid primary key,test_id uuid not null,student_id uuid not null);
+create table public.test_attempts(id uuid primary key,test_id uuid not null,student_id uuid not null,result_status text not null default 'submitted');
 create table public.test_answers(id uuid primary key,attempt_id uuid not null,awarded_marks numeric,teacher_feedback text,reviewed_at timestamptz,reviewed_by uuid);
 create table public.test_answer_review_audit(id uuid primary key,attempt_id uuid not null);
 
