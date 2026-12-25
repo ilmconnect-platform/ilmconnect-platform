@@ -146,6 +146,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224130000_guard_njp_work_claims_to_active_registry.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224110000_guard_njp_candidate_source_on_completion.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_guard_njp_work_completion_to_active_registry.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_serialize_njp_completion_with_source_pause.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223063824_add_private_opportunity_review_events.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224160000_harden_opportunity_review_event_writes.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224180000_create_private_dictionary_correction_reports.sql
