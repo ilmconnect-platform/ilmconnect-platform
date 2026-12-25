@@ -120,7 +120,7 @@ Deno.test("normal finalization and fallback audit both fail explicitly unconfirm
 
 Deno.test("fallback failure audit is recorded when normal finalization fails", async () => {
   let calls = 0;
-  let fallbackBody: Record<string, unknown> | null = null;
+  const captured: { fallbackBody?: Record<string, unknown> } = {};
   const result = await finalizeMonitoringRunWithFailureAudit(
     "run-3",
     { status: "succeeded", finished_at: fixedTime },
@@ -128,12 +128,12 @@ Deno.test("fallback failure audit is recorded when normal finalization fails", a
     async (_path, init) => {
       calls++;
       if (calls === 1) return new Response(null, { status: 503 });
-      fallbackBody = JSON.parse(String(init.body));
+      captured.fallbackBody = JSON.parse(String(init.body));
       return new Response(null, { status: 204 });
     },
     fixedTime,
   );
   assertEquals(result, { outcome: "failed_recorded", failureAudit: "recorded" });
   assertEquals(calls, 2);
-  assertEquals(fallbackBody?.status, "failed");
+  assertEquals(captured.fallbackBody?.status, "failed");
 });
