@@ -712,7 +712,7 @@ async function refreshLectureLibrary() {
   const status = document.getElementById("lectureLibraryStatus");
   if (button) { button.disabled = true; button.textContent = "Refreshing…"; }
   try {
-    const result = await syncLecturesFromSupabase();
+    const result = await syncLecturesFromSupabase({ force: true });
     if (status) {
       if (result?.ok) {
         status.textContent = result.count + " approved resource(s) available in the library.";
@@ -905,7 +905,31 @@ async function refreshLectureMedia(element, lectureId) {
     element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
   } finally { delete element.dataset.refreshing; }
 }
-async function syncLecturesFromSupabase() {
+function createLectureSyncCoordinator(runSync, now = () => Date.now(), cooldownMs = 15000) {
+  let inFlight = null;
+  let lastSuccessAt = 0;
+
+  return function requestLectureSync({ force = false } = {}) {
+    if (inFlight) return inFlight;
+    if (!force && lastSuccessAt && now() - lastSuccessAt < cooldownMs) {
+      return Promise.resolve({ ok: true, skipped: true, reason: "cooldown", count: 0 });
+    }
+
+    const task = Promise.resolve()
+      .then(() => runSync())
+      .then((result) => {
+        if (result?.ok) lastSuccessAt = now();
+        return result;
+      })
+      .finally(() => {
+        if (inFlight === task) inFlight = null;
+      });
+    inFlight = task;
+    return task;
+  };
+}
+
+async function performLectureSyncFromSupabase() {
   if (!isOnlineDataAvailable()) return { ok: false, reason: "offline", count: 0 };
   try {
     const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
@@ -955,6 +979,11 @@ async function syncLecturesFromSupabase() {
   } catch (e) {
     return { ok: false, reason: "sync_failed", count: 0 };
   }
+}
+
+const requestLectureSync = createLectureSyncCoordinator(performLectureSyncFromSupabase);
+function syncLecturesFromSupabase(options) {
+  return requestLectureSync(options);
 }
 
 async function submitDictionaryCorrection(event) {
