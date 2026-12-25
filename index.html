@@ -508,7 +508,7 @@
           <div class="form-group">
             <label for="profilePhotoFile">Profile Picture</label>
             <input type="file" id="profilePhotoFile" accept="image/*" capture="user" onchange="prepareProfilePhotoEditor(this)" />
-            <div id="profilePhotoEditor" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #31506d;border-radius:12px;">
+            <div id="profilePhotoEditor" style="display:none;margin-top:12px;padding:12px;border:1px solid #31506d;border-radius:12px;">
               <p class="meta">Preview your picture. Adjust zoom or rotate before saving.</p>
               <canvas id="profilePhotoCanvas" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:10px auto;border-radius:12px;background:#10243a;touch-action:pan-y;"></canvas>
               <label for="profilePhotoZoom">Zoom</label>
