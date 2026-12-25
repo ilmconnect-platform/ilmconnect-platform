@@ -66,9 +66,53 @@ async function readJson(req: Request): Promise<unknown> {
 }
 
 async function boundedJson(response: Response, maxBytes: number): Promise<unknown> {
-  const raw = await response.text();
-  if (raw.length > maxBytes) throw new Error("upstream_response_too_large");
-  return JSON.parse(raw);
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new Error("invalid_response_limit");
+  const mediaType = (response.headers.get("content-type") ?? "")
+    .split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(mediaType)) {
+    try { void response.body?.cancel().catch(() => {}); } catch { /* Best-effort cleanup. */ }
+    throw new SyntaxError("upstream_response_not_json");
+  }
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null &&
+      (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+    try { void response.body?.cancel().catch(() => {}); } catch { /* Best-effort cleanup. */ }
+    throw new RangeError("upstream_response_too_large");
+  }
+  if (!response.body) throw new SyntaxError("upstream_response_body_missing");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let pendingRead = false;
+  let rejectTimeout!: (reason: Error) => void;
+  const timeout = setTimeout(
+    () => rejectTimeout(new DOMException("Upstream response timed out.", "TimeoutError")),
+    TIMEOUT_MS,
+  );
+  const timeoutPromise = new Promise<never>((_resolve, reject) => { rejectTimeout = reject; });
+  try {
+    while (true) {
+      pendingRead = true;
+      const part = await Promise.race([reader.read(), timeoutPromise]);
+      pendingRead = false;
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) throw new RangeError("upstream_response_too_large");
+      chunks.push(part.value);
+    }
+  } catch (error) {
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Never await untrusted stream cancellation. */ }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* Stream may already be closed. */ }
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
 }
 
 async function serviceRequest(path: string, init: RequestInit = {}): Promise<Response> {
