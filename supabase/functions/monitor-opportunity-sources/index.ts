@@ -320,8 +320,6 @@ Deno.serve(async (req: Request) => {
     const failureAudit = await recordMonitoringRunFailure(activeRunId, message, db);
     if (failureAudit === "failed") {
       console.error("could not persist failed monitoring run");
-    } else if (failureAudit === "not_attempted" && activeRunId === null) {
-      // No confirmed run ID exists, so there is no safe row to update.
     }
     console.error("opportunity source monitor failed", message);
     return json({ error: message }, 500);
