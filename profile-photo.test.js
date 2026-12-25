@@ -73,7 +73,7 @@ test("profile photo reports browser storage quota failures", () => {
 test("profile photo renderer hides missing or invalid saved data", () => {
   const h = makeHarness({ type: "image/jpeg", size: 1200 });
   h.context.getJson = () => ({ photo: "not-an-image" });
-  vm.runInNewContext(source.slice(source.indexOf("function renderProfilePhoto()"), source.indexOf("\\nfunction renderProfileStats(")) + "\\ntarget = renderProfilePhoto;", h.context);
+  vm.runInNewContext(source.slice(source.indexOf("function renderProfilePhoto()"), source.indexOf("\nfunction renderProfileStats(")) + "\ntarget = renderProfilePhoto;", h.context);
   h.context.target();
   assert.equal(h.preview.hidden, true);
   assert.equal(h.preview.src, "");
