@@ -61,3 +61,9 @@ test("a refreshed media error blocks an automatic retry loop", async () => {
   assert.equal(element.dataset.refreshFailed, "1");
   assert.equal(element.dataset.refreshed, undefined);
 });
+
+test("feed download action requests a fresh signed URL instead of reusing a cached expiring URL", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  assert.match(source, /class="download-cta" href="#" onclick="return openLectureMedia\(event, '\$\{escapeHtml\(p\.id\)\}'\)"/);
+  assert.doesNotMatch(source, /class="download-cta" href="\$\{escapeHtml\(p\.mediaUrl\)\}"/);
+});
