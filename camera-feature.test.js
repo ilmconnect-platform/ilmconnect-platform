@@ -163,3 +163,65 @@ test("filtered camera frame rejects missing dimensions without drawing", () => {
   assert.equal(draw(context, { videoWidth: 0, videoHeight: 480 }, "natural"), false);
   assert.equal(called, false);
 });
+
+
+test("camera recording stop creates a supported lecture file for the upload flow", () => {
+  class FakeBlob {
+    constructor(chunks) {
+      this.size = chunks.reduce((total, chunk) => total + (chunk?.size || 0), 0);
+      this.type = "";
+    }
+  }
+  class FakeFile {
+    constructor(chunks, name, options) {
+      this.name = name;
+      this.type = options.type;
+      this.size = chunks.reduce((total, chunk) => total + (chunk?.size || 0), 0);
+    }
+  }
+  class FakeMediaRecorder {
+    constructor(stream, options) {
+      this.stream = stream;
+      this.mimeType = options?.mimeType || "video/webm";
+      this.state = "inactive";
+    }
+    start() { this.state = "recording"; }
+  }
+
+  const status = { textContent: "" };
+  let cleanupCount = 0;
+  let releaseCount = 0;
+  const context = {
+    cameraStream: { getTracks() { return []; } },
+    recordedChunks: [],
+    recordedVideoFile: null,
+    mediaRecorder: null,
+    MediaRecorder: FakeMediaRecorder,
+    Blob: FakeBlob,
+    File: FakeFile,
+    document: {
+      getElementById(id) {
+        if (id === "cameraStatus") return status;
+        return null;
+      }
+    },
+    getSupportedCameraRecorderMimeType() { return "video/webm"; },
+    getRecordedVideoFileDetails() { return { type: "video/webm", extension: "webm" }; },
+    createFilteredCameraRecordingStream() { return null; },
+    cleanupCameraRecordingPipeline() { cleanupCount += 1; },
+    releaseLiveCameraTracks() { releaseCount += 1; },
+    triggerNativeCameraFallback() { throw new Error("fallback should not be used"); }
+  };
+  const capture = loadFunction("captureCameraVideo", "releaseLiveCameraTracks", context);
+  capture();
+  assert.equal(context.mediaRecorder.state, "recording");
+  context.mediaRecorder.ondataavailable({ data: { size: 128 } });
+  context.mediaRecorder.state = "inactive";
+  context.mediaRecorder.onstop();
+  assert.equal(context.recordedVideoFile.name.endsWith(".webm"), true);
+  assert.equal(context.recordedVideoFile.type, "video/webm");
+  assert.equal(context.recordedVideoFile.size, 128);
+  assert.match(status.textContent, /Recording ready to post/);
+  assert.equal(cleanupCount, 1);
+  assert.equal(releaseCount, 1);
+});
