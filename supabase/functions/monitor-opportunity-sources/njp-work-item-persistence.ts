@@ -30,13 +30,18 @@ async function readBoundedResponseText(
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
+  let pendingRead = false;
   try {
     while (true) {
-      const result = await Promise.race([reader.read(), timeout]);
+      const read = reader.read();
+      pendingRead = true;
+      const result = await Promise.race([read, timeout]);
+      pendingRead = false;
       if (result.done) break;
       totalBytes += result.value.byteLength;
       if (totalBytes > maxBytes) {
-        void reader.cancel().catch(() => {});
+        // Cancellation is best-effort and must never delay the size-limit error.
+        try { void reader.cancel().catch(() => {}); } catch { /* Ignore cleanup failures. */ }
         throw new Error("NJP work queue response is oversized.");
       }
       chunks.push(result.value);
@@ -49,10 +54,14 @@ async function readBoundedResponseText(
     }
     return new TextDecoder("utf-8", { fatal: true }).decode(combined);
   } catch (error) {
-    await reader.cancel().catch(() => {});
+    // Do not await an untrusted stream's cancellation; it may never settle.
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore cleanup failures. */ }
     throw error;
   } finally {
-    reader.releaseLock();
+    // A timed-out read can remain pending and keep the reader locked.
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* The stream may already be closed. */ }
+    }
   }
 }
 
