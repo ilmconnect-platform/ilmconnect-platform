@@ -1070,3 +1070,18 @@ Students can:
 ### Remaining validation
 - Continue reviewing the full PR diff for authorization boundaries, original-document evidence integrity, and safe retry/idempotency behavior.
 - Keep PR #1 Draft and unmerged; do not activate NJP or deploy until explicitly authorized.
+
+## 29. Camera filter recording safeguards (25 December 2026)
+
+- Added six allow-listed camera filter presets: Natural, Bright, Warm, Cool, Village Green, and Monochrome.
+- Live camera preview applies the selected preset. Where Canvas frame filtering and capture are supported, the recording pipeline applies the selected filter to recorded video frames and carries over the camera audio track.
+- The recording pipeline reports a preview-only fallback when filtered recording is unavailable; it does not claim that the recorded file contains the filter in that fallback case.
+- Added regression coverage that verifies every preset is active during frame drawing, the Canvas filter is reset after drawing, invalid presets fall back to Natural, and invalid video dimensions are rejected.
+- Added a failure-path safeguard so the Canvas filter is reset in a `finally` block even if frame drawing throws; added a regression test for that exception path.
+- GitHub Actions push run `51734512214` and pull-request run `51734514763` both passed after commit `e88bba33a5d8e9cd669c88594a44b884f9d0248c`; both Deno type-check and NJP PostgreSQL integration jobs completed successfully.
+- These are automated code-level checks only. Actual camera behavior, filter quality, audio/video synchronization, recording compatibility, and performance still require physical Android/iPhone browser testing. No merge or live deployment was performed.
+
+### Remaining camera validation
+- Test camera permission, front/rear camera selection, filter switching during recording, audio capture, stop/restart, and upload on supported Android and iPhone browsers.
+- Verify unsupported-browser fallback messaging and confirm no camera/microphone tracks remain active after stop or failure.
+
