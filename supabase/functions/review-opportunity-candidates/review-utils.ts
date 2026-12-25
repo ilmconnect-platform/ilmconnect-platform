@@ -1,3 +1,8 @@
+/** Best-effort cleanup for rejected upstream responses; never await stream cancellation. */
+export function cancelReviewResponseBody(response: Response): void {
+  cancelReviewResponseBody(response);
+}
+
 export type CandidateReviewAction = "mark_reviewed" | "reject";
 
 export type CandidateReviewRequest = {
@@ -157,18 +162,18 @@ export async function readBoundedJsonResponse(
   const mediaType = contentType.split(";")[0].trim().toLowerCase();
   if (mediaType !== "application/json" &&
       !(mediaType.startsWith("application/") && mediaType.endsWith("+json"))) {
-    try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
+    cancelReviewResponseBody(response);
     throw new SyntaxError("Upstream response must be JSON.");
   }
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
     if (!Number.isSafeInteger(length) || length < 0) {
-      try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
+      cancelReviewResponseBody(response);
       throw new SyntaxError("Invalid upstream content length.");
     }
     if (length > maxBytes) {
-      try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore upstream cancellation failures. */ }
+      cancelReviewResponseBody(response);
       throw new RangeError("Upstream response is too large.");
     }
   }
