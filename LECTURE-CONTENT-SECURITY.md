@@ -27,9 +27,9 @@ Status: implementation is in place; release verification remains open until real
 - GitHub Actions on commit `be3671639d02f7f64a7655c91627d604f3d7d8b1` passed both NJP PostgreSQL integration tests and Deno type checks. These jobs include lecture signed-URL refresh safeguards, upload timeout/cancellation safeguards, and private-media service-worker cache rules.
 
 ## Cleanup hardening added on feature branch — 25 December 2026
-- Added migration `20261225200000_allow_owner_cleanup_of_unreferenced_lecture_objects.sql` to permit an authenticated uploader to delete only an unreferenced object in their own UUID folder within the two lecture buckets.
-- The policy refuses deletion when any `public.lectures.file_url` references the object path, regardless of publication status. It does not grant cross-user or broad Founder deletion.
-- Added isolated PostgreSQL fixture and integration assertions for own-orphan deletion, pending/published object protection, and cross-user deletion denial. The workflow now runs these tests on the feature branch.
+- Added migration `20261225200000_allow_owner_cleanup_of_unreferenced_lecture_objects.sql` with a narrowly scoped `SECURITY DEFINER` predicate in the non-Data-API `storage` schema. It uses a fixed empty search path, checks the caller's authenticated UID and own UUID folder, and is executable only by `authenticated`.
+- The reference check runs with the function owner's privileges so RLS cannot hide another teacher's pending lecture row. Deletion is refused whenever any `public.lectures.file_url` references the object path, regardless of publication status. It does not grant cross-user or broad Founder deletion.
+- Added isolated PostgreSQL fixture and integration assertions for own-orphan deletion, own pending/published protection, a pending row hidden by lecture RLS, cross-user deletion denial, and helper execute grants. The workflow now runs these tests on the feature branch.
 - This migration has been committed to the feature branch only; it has **not** been applied to the live Supabase project. CI result is pending until GitHub Actions completes.
 
 ## Remaining verification before release
