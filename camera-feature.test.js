@@ -20,6 +20,7 @@ function loadFunction(name, nextName, extra = {}) {
 
   const context = { ...extra };
   vm.runInNewContext(source.slice(start, end) + `\ntarget = ${name};`, context);
+  context.target.testContext = context;
   return context.target;
 }
 
@@ -214,13 +215,14 @@ test("camera recording stop creates a supported lecture file for the upload flow
   };
   const capture = loadFunction("captureCameraVideo", "releaseLiveCameraTracks", context);
   capture();
-  assert.equal(context.mediaRecorder.state, "recording");
-  context.mediaRecorder.ondataavailable({ data: { size: 128 } });
-  context.mediaRecorder.state = "inactive";
-  context.mediaRecorder.onstop();
-  assert.equal(context.recordedVideoFile.name.endsWith(".webm"), true);
-  assert.equal(context.recordedVideoFile.type, "video/webm");
-  assert.equal(context.recordedVideoFile.size, 128);
+  const runtime = capture.testContext;
+  assert.equal(runtime.mediaRecorder.state, "recording");
+  runtime.mediaRecorder.ondataavailable({ data: { size: 128 } });
+  runtime.mediaRecorder.state = "inactive";
+  runtime.mediaRecorder.onstop();
+  assert.equal(runtime.recordedVideoFile.name.endsWith(".webm"), true);
+  assert.equal(runtime.recordedVideoFile.type, "video/webm");
+  assert.equal(runtime.recordedVideoFile.size, 128);
   assert.match(status.textContent, /Recording ready to post/);
   assert.equal(cleanupCount, 1);
   assert.equal(releaseCount, 1);
