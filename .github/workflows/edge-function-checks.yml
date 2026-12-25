@@ -195,6 +195,15 @@ jobs:
       - name: Verify private dictionary report constraints, access and rate limit
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/dictionary-report.integration.sql
 
+      - name: Create isolated lecture storage cleanup test database
+        run: createdb ilmconnect_lecture_storage_test
+      - name: Build lecture storage cleanup fixture
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.bootstrap.sql
+      - name: Apply owner-only orphan cleanup policy
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225200000_allow_owner_cleanup_of_unreferenced_lecture_objects.sql
+      - name: Verify lecture storage cleanup isolation
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.integration.sql
+
       - name: Create isolated answer-key policy test database
         run: createdb ilmconnect_key_policy_test
       - name: Build answer-key RLS fixture
