@@ -135,6 +135,16 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
   return filePath;
 }
 
+async function cleanupFailedLectureUpload(bucket, filePath) {
+  if (!filePath) return { cleaned: false, error: null };
+  try {
+    const { error } = await supabase.storage.from(bucket).remove([filePath]);
+    return error ? { cleaned: false, error } : { cleaned: true, error: null };
+  } catch (error) {
+    return { cleaned: false, error };
+  }
+}
+
 async function fetchProfileRole(userId, fallbackRole) {
   try {
     if (!userId) return fallbackRole;
@@ -681,6 +691,7 @@ async function publishTeacherLectureEnhanced() {
   const teacherName = profile.display_name || authUser.user_metadata?.display_name ||
     (profile.role === "founder" ? "IlmConnect Founder" : "Approved Teacher");
   let filePath = "";
+  let lectureRowSaved = false;
 
   try {
     filePath = await uploadMediaToSupabaseWithProgress(
@@ -711,9 +722,9 @@ async function publishTeacherLectureEnhanced() {
       .single();
 
     if (insertError || !inserted) {
-      await supabase.storage.from(bucket).remove([filePath]);
       throw new Error(insertError?.message || "Lecture record could not be saved.");
     }
+    lectureRowSaved = true;
 
     recordedVideoFile = null;
     stopLiveCamera();
@@ -725,6 +736,12 @@ async function publishTeacherLectureEnhanced() {
   } catch (e) {
     if (status) status.textContent = `Upload not completed: ${e.message || "Please try again."}`;
   } finally {
+    if (filePath && !lectureRowSaved) {
+      const cleanup = await cleanupFailedLectureUpload(bucket, filePath);
+      if (!cleanup.cleaned && status) {
+        status.textContent += " The uploaded file could not be automatically removed; it remains private and needs Founder cleanup.";
+      }
+    }
     setUploadLoader(false, "", 0);
   }
 }
