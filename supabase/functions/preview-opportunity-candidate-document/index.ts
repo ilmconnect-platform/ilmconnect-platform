@@ -38,10 +38,12 @@ async function requireFounder(req: Request): Promise<string | null> {
   });
   if (!userResponse.ok) return null;
   const user = await readBoundedPreviewJsonResponse(userResponse, 16 * 1024);
-  if (typeof user?.id !== "string") return null;
+  if (!user || typeof user !== "object" || Array.isArray(user) ||
+      typeof (user as Record<string, unknown>).id !== "string") return null;
+  const userId = (user as Record<string, unknown>).id as string;
 
   const profileUrl = new URL("/rest/v1/profiles", SUPABASE_URL);
-  profileUrl.search = new URLSearchParams({ select: "id,role", id: `eq.${user.id}`, limit: "2" }).toString();
+  profileUrl.search = new URLSearchParams({ select: "id,role", id: `eq.${userId}`, limit: "2" }).toString();
   const profileResponse = await fetch(profileUrl, {
     headers: { apikey: SERVICE_ROLE_KEY, authorization: `Bearer ${SERVICE_ROLE_KEY}` },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
@@ -49,8 +51,8 @@ async function requireFounder(req: Request): Promise<string | null> {
   if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
   const profiles = await readBoundedPreviewJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
-      profiles[0].id !== user.id || profiles[0].role !== "founder") return null;
-  return user.id;
+      profiles[0].id !== userId || profiles[0].role !== "founder") return null;
+  return userId;
 }
 
 Deno.serve(async (req: Request) => {
@@ -117,8 +119,11 @@ Deno.serve(async (req: Request) => {
     });
     if (!signResponse.ok) throw new Error("Private original PDF is not available for preview.");
     const signed = await readBoundedPreviewJsonResponse(signResponse, 16 * 1024);
+    const signedRecord = signed && typeof signed === "object" && !Array.isArray(signed)
+      ? signed as Record<string, unknown>
+      : null;
     const previewUrl = new URL(validateSignedPreviewUrl(
-      signed?.signedURL,
+      signedRecord?.signedURL,
       SUPABASE_URL!,
       BUCKET,
       validated.objectPath,
