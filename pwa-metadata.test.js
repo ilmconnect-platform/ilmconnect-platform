@@ -11,7 +11,8 @@ const pages = [
   "teacher-results.html",
   "teacher-test-create.html",
   "founder-dashboard.html",
-  "founder-opportunity-review.html"
+  "founder-opportunity-review.html",
+  "founder-test-review.html"
 ];
 
 for (const page of pages) {
@@ -25,6 +26,8 @@ for (const page of pages) {
     assert.match(head, /<link[^>]*rel=["']manifest["'][^>]*href=["'][^"']*manifest\.json["']/i);
     assert.match(head, /<meta[^>]*name=["']theme-color["'][^>]*>/i);
     assert.match(head, /<link[^>]*rel=["']icon["'][^>]*href=/i);
+    assert.match(head, /<meta[^>]*name=["']apple-mobile-web-app-capable["'][^>]*content=["']yes["']/i);
+    assert.match(head, /<meta[^>]*name=["']apple-mobile-web-app-status-bar-style["']/i);
   });
 }
 
