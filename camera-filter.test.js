@@ -132,3 +132,66 @@ test("page cleanup waits for MediaRecorder stop before releasing recording track
   assert.equal(preview.srcObject, null);
   assert.equal(preview.style.display, "none");
 });
+
+
+test("filtered camera recordings retain the original microphone track without AudioContext", () => {
+  const start = source.indexOf("function createFilteredCameraRecordingStream(");
+  const end = source.indexOf("\nfunction captureCameraVideo(", start);
+  assert.notEqual(start, -1, "filtered recording stream helper must exist");
+  assert.notEqual(end, -1, "filtered recording helper must end before captureCameraVideo");
+
+  const microphoneTrack = { kind: "audio", id: "microphone" };
+  const canvasVideoTrack = { kind: "video", id: "filtered-video" };
+  let capturedFrame = false;
+  const canvasContext = {
+    filter: "none",
+    drawImage() { capturedFrame = true; }
+  };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext() { return canvasContext; },
+    captureStream(fps) {
+      assert.equal(fps, 30);
+      return { getVideoTracks() { return [canvasVideoTrack]; } };
+    }
+  };
+  class FakeMediaStream {
+    constructor(tracks) { this.tracks = tracks; }
+  }
+  const video = { videoWidth: 640, videoHeight: 480 };
+  const context = {
+    document: {
+      createElement(tag) { assert.equal(tag, "canvas"); return canvas; },
+      getElementById(id) { return id === "cameraFilterSelect" ? { value: "warm" } : null; }
+    },
+    MediaStream: FakeMediaStream,
+    requestAnimationFrame() { return 1; },
+    cameraStream: null
+  };
+  const harness = `
+    let cameraRecordingCanvas = null;
+    let cameraRecordingStream = null;
+    let cameraRecordingAnimationFrame = null;
+    let cameraRecordingAudioContext = null;
+    let cameraStream = { getAudioTracks() { return [microphoneTrack]; } };
+    function getCameraFilterCss(preset) { return preset === "warm" ? "sepia(0.1)" : "none"; }
+    function drawFilteredCameraFrame(ctx, sourceVideo, preset) {
+      ctx.filter = getCameraFilterCss(preset);
+      ctx.drawImage(sourceVideo, 0, 0, sourceVideo.videoWidth, sourceVideo.videoHeight);
+      ctx.filter = "none";
+      return true;
+    }
+    ` + source.slice(start, end) + "\ntarget = createFilteredCameraRecordingStream;";
+  context.microphoneTrack = microphoneTrack;
+  vm.runInNewContext(harness, context);
+  const result = context.target(video, "natural");
+
+  assert.equal(result.tracks.includes(canvasVideoTrack), true);
+  assert.equal(result.tracks.includes(microphoneTrack), true);
+  assert.equal(result.tracks.length, 2);
+  assert.equal(capturedFrame, true);
+  assert.equal(canvas.width, 640);
+  assert.equal(canvas.height, 480);
+  assert.equal(context.cameraRecordingAudioContext, undefined);
+});
