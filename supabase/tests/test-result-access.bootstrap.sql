@@ -3,6 +3,9 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname='authenticated') then
     create role authenticated nologin;
   end if;
+  if not exists (select 1 from pg_roles where rolname='anon') then
+    create role anon nologin;
+  end if;
 end $$;
 create schema auth;
 create function auth.uid() returns uuid language sql stable
@@ -14,6 +17,12 @@ create table public.tests(id uuid primary key, teacher_id uuid not null);
 create table public.test_attempts(id uuid primary key,test_id uuid not null,student_id uuid not null,result_status text not null default 'submitted');
 create table public.test_answers(id uuid primary key,attempt_id uuid not null,awarded_marks numeric,teacher_feedback text,reviewed_at timestamptz,reviewed_by uuid);
 create table public.test_answer_review_audit(id uuid primary key,attempt_id uuid not null);
+
+-- Minimal stand-in for the production grading RPC so its EXECUTE ACL is testable.
+create function public.grade_written_test_answer(uuid,numeric,text default null)
+returns jsonb language sql security definer set search_path to ''
+as $$ select '{}'::jsonb $$;
+grant execute on function public.grade_written_test_answer(uuid,numeric,text) to public;
 
 alter table public.test_attempts enable row level security;
 alter table public.test_answers enable row level security;
