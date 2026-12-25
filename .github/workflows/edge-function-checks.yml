@@ -164,6 +164,8 @@ jobs:
         run: bash supabase/tests/njp-work-queue-source-pause-race.sh
       - name: Verify concurrent NJP source pause blocks new claims
         run: bash supabase/tests/njp-work-queue-claim-source-pause-race.sh
+      - name: Verify source pause waits for an in-flight NJP claim
+        run: bash supabase/tests/njp-work-queue-claim-before-pause-race.sh
 
       - name: Verify private dictionary report constraints, access and rate limit
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/dictionary-report.integration.sql
