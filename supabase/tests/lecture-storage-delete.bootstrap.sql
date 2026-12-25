@@ -13,7 +13,8 @@ create table public.profiles (
 create table public.lectures (
   id uuid primary key,
   file_url text not null,
-  publication_status text not null
+  publication_status text not null,
+  created_by uuid not null
 );
 create table storage.objects (
   id bigint generated always as identity primary key,
@@ -38,6 +39,8 @@ $$;
 alter table storage.objects enable row level security;
 grant usage on schema public, auth, storage to anon, authenticated;
 grant select on public.lectures to anon, authenticated;
+alter table public.lectures enable row level security;
+create policy lecture_owner_or_published_read on public.lectures for select to anon, authenticated using (created_by = (select auth.uid()) or publication_status in ('approved', 'published'));
 grant select, delete on storage.objects to authenticated;
 create policy lecture_media_owner_or_published_read
 on storage.objects
@@ -63,5 +66,6 @@ insert into storage.objects (bucket_id, name, owner_id) values
   ('lecture-pdfs', '11111111-1111-4111-8111-111111111111/published.pdf', '11111111-1111-4111-8111-111111111111'),
   ('lecture-videos', '22222222-2222-4222-8222-222222222222/other.mp4', '22222222-2222-4222-8222-222222222222');
 insert into public.lectures (id, file_url, publication_status) values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111/pending.mp4', 'pending'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111/published.pdf', 'published');
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111/pending.mp4', 'pending', '11111111-1111-4111-8111-111111111111'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111/published.pdf', 'published', '11111111-1111-4111-8111-111111111111'),
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111/shared-pending.mp4', 'pending', '22222222-2222-4222-8222-222222222222');
