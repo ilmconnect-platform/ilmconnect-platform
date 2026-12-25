@@ -29,7 +29,7 @@ function makeHarness(file) {
     getJson() { return saved || {}; },
     setJson(key, value) { saved = value; },
   };
-  vm.runInNewContext(source.slice(start, end) + "\ntarget = saveProfilePhoto;", context);
+  vm.runInNewContext(source.slice(start, end) + "\n" + source.slice(renderStart, renderEnd) + "\ntarget = saveProfilePhoto;", context);
   context.target({ files: file ? [file] : [], value: "selected" });
   return { status, preview, reader, getSaved: () => saved, context };
 }
