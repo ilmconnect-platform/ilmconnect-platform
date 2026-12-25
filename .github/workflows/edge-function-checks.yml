@@ -14,6 +14,7 @@ on:
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
+      - "camera-feature.test.js"
       - "login.html"
       - "profile.html"
       - "student-tests.html"
@@ -112,6 +113,9 @@ jobs:
 
       - name: Syntax-check lecture frontend and service worker
         run: node --check script.js && node --check sw.js
+
+      - name: Test camera filters and recording compatibility
+        run: node --test camera-feature.test.js
 
       - name: Test lecture signed URL refresh safeguards
         run: node --test lecture-media.test.js
