@@ -65,24 +65,27 @@ export function matchScholarshipToApplicant(
     fail("This opportunity is not listed for the applicant category.");
   }
 
-  if (eligibility.countries?.length) {
+  const eligibleCountries = normalizedCriteriaList(eligibility.countries);
+  if (eligibleCountries.length) {
     if (!applicant.country) missing("Country of residence");
-    else if (!eligibility.countries.some((v) => v.trim().toLocaleLowerCase() === applicant.country!.trim().toLocaleLowerCase())) {
+    else if (!eligibleCountries.includes(applicant.country.trim().toLocaleLowerCase())) {
       fail("Applicant country is not in the stated eligible-country list.");
     }
   }
 
-  if (eligibility.nationalities?.length) {
+  const eligibleNationalities = normalizedCriteriaList(eligibility.nationalities);
+  if (eligibleNationalities.length) {
     if (!applicant.nationality) missing("Nationality");
-    else if (!eligibility.nationalities.some((v) => v.trim().toLocaleLowerCase() === applicant.nationality!.trim().toLocaleLowerCase())) {
+    else if (!eligibleNationalities.includes(applicant.nationality.trim().toLocaleLowerCase())) {
       fail("Applicant nationality is not in the stated eligible-nationality list.");
     }
   }
 
-  if (eligibility.boards?.length) {
+  const eligibleBoards = normalizedCriteriaList(eligibility.boards);
+  if (eligibleBoards.length) {
     if (applicant.audience !== "student") fail("Board criteria apply to students, not this teacher profile.");
     else if (!applicant.board?.trim()) missing("Educational board");
-    else if (!eligibility.boards.some((v) => v.trim().toLocaleLowerCase() === applicant.board!.trim().toLocaleLowerCase())) {
+    else if (!eligibleBoards.includes(applicant.board.trim().toLocaleLowerCase())) {
       fail("Applicant educational board is not in the stated eligible-board list.");
     }
   }
@@ -96,19 +99,21 @@ export function matchScholarshipToApplicant(
     }
   }
 
-  if (eligibility.educationLevels?.length) {
+  const eligibleEducationLevels = normalizedCriteriaList(eligibility.educationLevels);
+  if (eligibleEducationLevels.length) {
     if (!applicant.educationLevel) missing("Current education level");
-    else if (!eligibility.educationLevels.some((v) => v.trim().toLocaleLowerCase() === applicant.educationLevel!.trim().toLocaleLowerCase())) {
+    else if (!eligibleEducationLevels.includes(applicant.educationLevel.trim().toLocaleLowerCase())) {
       fail("Applicant education level does not match the stated requirement.");
     }
   }
 
-  if (eligibility.subjects?.length) {
+  const eligibleSubjects = normalizedCriteriaList(eligibility.subjects);
+  if (eligibleSubjects.length) {
     const applicantSubjects = [applicant.subject, ...(applicant.subjects ?? [])]
       .filter((value): value is string => Boolean(value?.trim()))
       .map((value) => value.trim().toLocaleLowerCase());
     if (!applicantSubjects.length) missing("Subject or teaching discipline");
-    else if (!eligibility.subjects.some((value) => applicantSubjects.includes(value.trim().toLocaleLowerCase()))) {
+    else if (!eligibleSubjects.some((value) => applicantSubjects.includes(value))) {
       fail("Applicant subject is not in the stated eligible subjects.");
     }
   }
@@ -127,9 +132,10 @@ export function matchScholarshipToApplicant(
     }
   }
 
-  if (eligibility.languages?.length) {
+  const eligibleLanguages = normalizedCriteriaList(eligibility.languages);
+  if (eligibleLanguages.length) {
     if (!applicant.languages?.length) missing("Language ability");
-    else if (!eligibility.languages.some((v) => applicant.languages!.some((a) => a.trim().toLocaleLowerCase() === v.trim().toLocaleLowerCase()))) {
+    else if (!eligibleLanguages.some((v) => normalizedCriteriaList(applicant.languages).includes(v))) {
       fail("Applicant language profile does not match the stated language requirement.");
     }
   }
@@ -161,6 +167,14 @@ export type ScholarshipProfileInput = {
   qualification?: unknown;
   teaching_subject?: unknown;
 };
+
+function normalizedCriteriaList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim().toLocaleLowerCase())
+    .filter(Boolean);
+}
 
 function profileText(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
