@@ -540,7 +540,7 @@ function renderHomeFeedPosts(subject = "all") {
           <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
           <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
         </div>
-        <a class="download-cta" href="${escapeHtml(p.mediaUrl)}" download target="_blank" rel="noopener">
+        <a class="download-cta" href="#" onclick="return openLectureMedia(event, '${escapeHtml(p.id)}')" target="_blank" rel="noopener">
           ⬇ Download ${p.mediaType === "pdf" ? "Notes PDF" : "Video"}
         </a>
       </article>
