@@ -336,22 +336,75 @@ async function openLiveCamera() {
   }
 }
 
+function getSupportedCameraRecorderMimeType(Recorder = globalThis.MediaRecorder) {
+  if (!Recorder) return "";
+  if (typeof Recorder.isTypeSupported !== "function") return "";
+  const candidates = [
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+  return candidates.find((type) => {
+    try { return Recorder.isTypeSupported(type); } catch (e) { return false; }
+  }) || null;
+}
+
+function getRecordedVideoFileDetails(blobType, recorderType) {
+  const rawType = String(blobType || recorderType || "").split(";")[0].trim().toLowerCase();
+  const formats = {
+    "video/mp4": { type: "video/mp4", extension: "mp4" },
+    "video/webm": { type: "video/webm", extension: "webm" },
+    "video/quicktime": { type: "video/quicktime", extension: "mov" }
+  };
+  return formats[rawType] || null;
+}
+
 function captureCameraVideo() {
   const status = document.getElementById("cameraStatus");
   if (!cameraStream || typeof MediaRecorder === "undefined") {
     triggerNativeCameraFallback(status);
     return;
   }
+
   recordedChunks = [];
-  mediaRecorder = new MediaRecorder(cameraStream);
-  mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-  mediaRecorder.onstop = () => {
-    const blob = new Blob(recordedChunks, { type: "video/webm" });
-    recordedVideoFile = new File([blob], `lecture-${Date.now()}.webm`, { type: "video/webm" });
-    if (status) status.textContent = "Recorded video ready to post.";
-  };
-  mediaRecorder.start();
-  if (status) status.textContent = "Recording... tap Stop when done.";
+  try {
+    const supportedType = getSupportedCameraRecorderMimeType(MediaRecorder);
+    if (supportedType === null) {
+      if (status) status.textContent = "This browser cannot record a compatible video here. Opening your phone camera...";
+      triggerNativeCameraFallback(status);
+      return;
+    }
+
+    mediaRecorder = supportedType
+      ? new MediaRecorder(cameraStream, { mimeType: supportedType })
+      : new MediaRecorder(cameraStream);
+
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data?.size > 0) recordedChunks.push(event.data);
+    };
+    mediaRecorder.onerror = () => {
+      recordedChunks = [];
+      if (status) status.textContent = "Recording failed. Please try the phone camera option again.";
+    };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks);
+      const details = getRecordedVideoFileDetails(blob.type, mediaRecorder?.mimeType || supportedType);
+      if (!blob.size || !details) {
+        recordedVideoFile = null;
+        if (status) status.textContent = "The recorded video format is not supported. Please record with your phone camera and select the video.";
+        return;
+      }
+      recordedVideoFile = new File([blob], `lecture-${Date.now()}.${details.extension}`, { type: details.type });
+      if (status) status.textContent = "Recorded video ready to post.";
+    };
+    mediaRecorder.start();
+    if (status) status.textContent = "Recording... tap Stop when done.";
+  } catch (error) {
+    recordedChunks = [];
+    if (status) status.textContent = "Could not start recording. Opening your phone camera...";
+    triggerNativeCameraFallback(status);
+  }
 }
 
 function stopLiveCamera() {
