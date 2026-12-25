@@ -3,18 +3,25 @@
 begin;
 
 insert into public.opportunity_sources (
-  id, source_name, official_domain, listing_url, original_document_required, is_active
+  id, source_name, source_type, jurisdiction, official_domain, listing_url,
+  original_document_required, is_active
 ) values
-  ('11111111-1111-4111-8111-111111111111', 'National Jobs Portal', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true),
-  ('22222222-2222-4222-8222-222222222222', 'National Jobs Portal', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true);
+  ('11111111-1111-4111-8111-111111111111', 'National Jobs Portal', 'government_jobs', 'Pakistan', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true),
+  ('22222222-2222-4222-8222-222222222222', 'National Jobs Portal', 'government_jobs', 'Pakistan', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true);
 
 insert into public.opportunity_candidates (id, source_id) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222');
 
 -- This source has pending ledger work but is inactive; claim RPCs must ignore it.
-insert into public.opportunity_sources (id, is_active) values
-  ('33333333-3333-4333-8333-333333333333', false);
+insert into public.opportunity_sources (
+  id, source_name, source_type, jurisdiction, official_domain, listing_url,
+  original_document_required, is_active
+) values (
+  '33333333-3333-4333-8333-333333333333',
+  'National Jobs Portal', 'government_jobs', 'Pakistan',
+  'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, false
+);
 
 set role service_role;
 
