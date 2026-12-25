@@ -11,12 +11,25 @@ do $$ begin
   raise exception 'approved assigned teacher must read only their own result and audit';
  end if;
 end $$;
--- Approved owner-teacher can grade their own submitted answer.
-do $$ declare changed integer; begin
- update public.test_answers set awarded_marks=1,teacher_feedback='Reviewed'
+
+-- Direct table writes must be denied; grading must go through the guarded RPC.
+do $$ begin
+ if has_table_privilege('authenticated','public.test_answers','UPDATE')
+    or has_column_privilege('authenticated','public.test_answers','awarded_marks','UPDATE')
+    or has_column_privilege('authenticated','public.test_answers','teacher_feedback','UPDATE')
+    or has_column_privilege('authenticated','public.test_answers','reviewed_at','UPDATE')
+    or has_column_privilege('authenticated','public.test_answers','reviewed_by','UPDATE') then
+  raise exception 'authenticated must not have direct test answer UPDATE privileges';
+ end if;
+ if not has_function_privilege('authenticated','public.grade_written_test_answer(uuid,numeric,text)','EXECUTE') then
+  raise exception 'authenticated must be able to execute the guarded grading RPC';
+ end if;
+end $$;
+do $$ begin
+ update public.test_answers set awarded_marks=2
  where id='40000000-0000-0000-0000-000000000001';
- get diagnostics changed = row_count;
- if changed<>1 then raise exception 'approved owner-teacher must grade own answer'; end if;
+ raise exception 'direct answer UPDATE unexpectedly succeeded';
+ exception when insufficient_privilege then null;
 end $$;
 
 -- Suspended teacher must not read their former students' result data or audit.
@@ -27,12 +40,6 @@ do $$ begin
     (select count(*) from public.test_answer_review_audit)<>0 then
   raise exception 'suspended teacher must not read student results or audit';
  end if;
-end $$;
-do $$ declare changed integer; begin
- update public.test_answers set awarded_marks=2
- where id='40000000-0000-0000-0000-000000000002';
- get diagnostics changed = row_count;
- if changed<>0 then raise exception 'suspended teacher must not grade answers'; end if;
 end $$;
 
 -- A different approved teacher cannot read another teacher's results.
