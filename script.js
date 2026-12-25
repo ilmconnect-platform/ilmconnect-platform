@@ -493,7 +493,7 @@ async function openLiveCamera() {
       video.srcObject = cameraStream;
       applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
       video.style.display = "block";
-      await video.play().catch(() => {});
+      await video.play();
     }
     if (status) status.textContent = "Camera is already live. Tap Record / Capture.";
     return;
@@ -535,11 +535,12 @@ async function openLiveCamera() {
       video.srcObject = cameraStream;
       applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
       video.style.display = "block";
-      await video.play().catch(() => {});
+      await video.play();
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
   } catch (e) {
-    if (status) status.textContent = "Camera blocked — opening phone camera...";
+    releaseLiveCameraTracks();
+    if (status) status.textContent = "Camera preview could not start — opening phone camera...";
     triggerNativeCameraFallback(status);
   }
 }
