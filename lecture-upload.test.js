@@ -102,6 +102,32 @@ test("upload helper reports a clear timeout failure", async () => {
   const h = loadUploadHelper("timeout");
   await assert.rejects(h.upload(file, "lecture-videos", "user-1", () => {}), /Upload timed out/);
 });
+test("upload timeout preserves its generated object path for orphan cleanup", async () => {
+  const h = loadUploadHelper("timeout");
+  await assert.rejects(
+    h.upload(file, "lecture-videos", "user-1", () => {}),
+    (error) => {
+      assert.match(error.message, /Upload timed out/);
+      assert.match(error.uploadPath, /^user-1\\/\\d+-lesson_video\\.mp4$/);
+      assert.equal(error.uploadBucket, "lecture-videos");
+      return true;
+    }
+  );
+});
+
+test("upload policy failures preserve their generated object path for cleanup", async () => {
+  const h = loadUploadHelper("http-error");
+  await assert.rejects(
+    h.upload(file, "lecture-videos", "user-1", () => {}),
+    (error) => {
+      assert.match(error.message, /new row violates storage policy/);
+      assert.match(error.uploadPath, /^user-1\\/\\d+-lesson_video\\.mp4$/);
+      assert.equal(error.uploadBucket, "lecture-videos");
+      return true;
+    }
+  );
+});
+
 
 test("upload helper reports cancellation", async () => {
   const h = loadUploadHelper("abort");
