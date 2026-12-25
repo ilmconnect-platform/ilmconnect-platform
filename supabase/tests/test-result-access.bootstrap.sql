@@ -20,16 +20,16 @@ alter table public.test_answers enable row level security;
 alter table public.test_answer_review_audit enable row level security;
 
 grant select on public.profiles,public.tests,public.test_attempts,public.test_answers,public.test_answer_review_audit to authenticated;
-create policy attempts_old_read on public.test_attempts for select to authenticated using (
+create policy test_attempts_student_read on public.test_attempts for select to authenticated using (
  student_id=(select auth.uid()) or exists(select 1 from public.tests t where t.id=test_attempts.test_id and t.teacher_id=(select auth.uid()))
  or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='founder')
 );
-create policy answers_old_read on public.test_answers for select to authenticated using (
+create policy test_answers_read_authorized on public.test_answers for select to authenticated using (
  exists(select 1 from public.test_attempts a where a.id=test_answers.attempt_id and
  (a.student_id=(select auth.uid()) or exists(select 1 from public.tests t where t.id=a.test_id and t.teacher_id=(select auth.uid()))
  or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='founder')))
 );
-create policy audit_old_read on public.test_answer_review_audit for select to authenticated using (
+create policy test_answer_review_audit_read on public.test_answer_review_audit for select to authenticated using (
  exists(select 1 from public.test_attempts a join public.tests t on t.id=a.test_id where a.id=test_answer_review_audit.attempt_id and t.teacher_id=(select auth.uid()))
  or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='founder')
 );
