@@ -148,3 +148,30 @@ Deno.test("ignores non-string profile values rather than throwing or coercing th
   assertEquals(applicant?.classLevel, 11);
   assertEquals(applicant?.subject, undefined);
 });
+
+Deno.test("ignores malformed extracted eligibility lists without throwing", () => {
+  const criteria = {
+    audience: "student",
+    countries: [null, 7, " Pakistan ", ""],
+    boards: "BISE Sukkur",
+    subjects: [false, "Biology"],
+    languages: [undefined, "Urdu"],
+  } as unknown as ScholarshipEligibility;
+  const result = matchScholarshipToApplicant(criteria, {
+    audience: "student", country: "Pakistan", subject: "Biology", languages: ["Urdu"],
+  });
+  assertEquals(result.status, "likely_match");
+});
+
+Deno.test("does not treat malformed or empty eligibility lists as restrictions", () => {
+  const criteria = {
+    audience: "student",
+    countries: [],
+    boards: [null, 42],
+    subjects: [""],
+    languages: null,
+  } as unknown as ScholarshipEligibility;
+  const result = matchScholarshipToApplicant(criteria, { audience: "student" });
+  assertEquals(result.status, "likely_match");
+  assertEquals(result.missingInformation, []);
+});
