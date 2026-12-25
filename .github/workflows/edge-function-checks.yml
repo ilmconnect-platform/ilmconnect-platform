@@ -202,6 +202,15 @@ jobs:
         run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225133000_enforce_permanent_single_founder.sql
       - name: Verify Founder cannot be duplicated, demoted or deleted
         run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/founder-singleton.integration.sql
+      - name: Create isolated student question access test database
+        run: createdb ilmconnect_question_access_test
+      - name: Build student question access fixture
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-access.bootstrap.sql
+      - name: Apply active-attempt question visibility migration
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225170000_restrict_published_question_reads_to_active_attempt.sql
+      - name: Verify student question confidentiality and role isolation
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-access.integration.sql
+
       - name: Create isolated teacher application review test database
         run: createdb ilmconnect_teacher_review_test
       - name: Build teacher application review fixture
