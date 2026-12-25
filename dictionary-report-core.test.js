@@ -68,3 +68,18 @@ test("allows a short spelling report with no suggested replacement", () => {
   assert.equal(result.status, "valid");
   assert.equal(result.report.correction, "");
 });
+
+test("rejects URLs, social handles, and requests to move contact off-platform", () => {
+  for (const details of [
+    "See https://example.com for details",
+    "My profile is @learner_123",
+    "Message me on WhatsApp",
+    "Contact me on Telegram",
+  ]) {
+    assert.equal(buildDictionaryCorrectionReport({ ...valid, details }).reason, "contact_details_not_allowed");
+  }
+});
+
+test("rejects contact details included in the reported term", () => {
+  assert.equal(buildDictionaryCorrectionReport({ ...valid, term: "learner@example.com" }).reason, "contact_details_not_allowed");
+});
