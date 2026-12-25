@@ -225,6 +225,7 @@ test("camera recording stop creates a supported lecture file for the upload flow
   assert.equal(runtime.recordedVideoFile.name.endsWith(".webm"), true);
   assert.equal(runtime.recordedVideoFile.type, "video/webm");
   assert.equal(runtime.recordedVideoFile.size, 128);
+  assert.equal(runtime.recordedChunks.length, 0, "finalized recording chunks should be released from memory");
   assert.match(status.textContent, /Recording ready to post/);
   assert.equal(cleanupCount, 1);
   assert.equal(releaseCount, 1);
