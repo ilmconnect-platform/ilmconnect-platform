@@ -134,8 +134,8 @@ test("profile photo editor prepares a valid image and renders a square preview",
   zoom.value = "2";
   context.target.updateProfilePhotoPreview();
   const draws = calls.filter((call) => call[0] === "draw");
-  assert.equal(draws.length, 2);
-  assert.equal(draws[1][4], firstDraw[4] * 2);
+  assert.equal(draws.length, 3);
+  assert.equal(draws[2][4], firstDraw[4] * 2);
   assert.match(status.textContent, /Preview ready/i);
 });
 
