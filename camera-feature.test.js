@@ -104,3 +104,62 @@ test("late camera permission result is stopped if the page is already hidden", a
   await openCamera();
   assert.equal(stopped, 1);
 });
+
+test("selecting a camera preset applies only the approved filter to the live preview", () => {
+  const video = { style: { filter: "" } };
+  const apply = loadFunction("applyCameraFilter", "openLiveCamera", {
+    document: { getElementById(id) { return id === "cameraPreview" ? video : null; } },
+    getCameraFilterCss(preset) {
+      return preset === "warm" ? "sepia(0.16) saturate(1.12) contrast(1.03)" : "none";
+    }
+  });
+  apply("warm");
+  assert.equal(video.style.filter, "sepia(0.16) saturate(1.12) contrast(1.03)");
+  apply("unknown");
+  assert.equal(video.style.filter, "none");
+});
+
+test("camera filter selection safely does nothing when preview is not mounted", () => {
+  const apply = loadFunction("applyCameraFilter", "openLiveCamera", {
+    document: { getElementById() { return null; } },
+    getCameraFilterCss() { throw new Error("must not be called without a preview"); }
+  });
+  assert.doesNotThrow(() => apply("warm"));
+});
+
+test("filtered camera frame restores canvas filter after drawing", () => {
+  const drawCalls = [];
+  const context = {
+    filter: "none",
+    drawImage(...args) { drawCalls.push(args); }
+  };
+  const video = { videoWidth: 1280, videoHeight: 720 };
+  const draw = loadFunction("drawFilteredCameraFrame", "cleanupCameraRecordingPipeline", {
+    getCameraFilterCss(preset) { return preset === "mono" ? "grayscale(1) contrast(1.08)" : "none"; }
+  });
+  assert.equal(draw(context, video, "mono"), true);
+  assert.equal(context.filter, "none");
+  assert.deepEqual(drawCalls, [[video, 0, 0, 1280, 720]]);
+});
+
+test("filtered camera frame restores canvas filter when drawing fails", () => {
+  const context = {
+    filter: "none",
+    drawImage() { throw new Error("canvas unavailable"); }
+  };
+  const draw = loadFunction("drawFilteredCameraFrame", "cleanupCameraRecordingPipeline", {
+    getCameraFilterCss() { return "grayscale(1)"; }
+  });
+  assert.throws(() => draw(context, { videoWidth: 640, videoHeight: 480 }, "mono"), /canvas unavailable/);
+  assert.equal(context.filter, "none");
+});
+
+test("filtered camera frame rejects missing dimensions without drawing", () => {
+  let called = false;
+  const context = { filter: "none", drawImage() { called = true; } };
+  const draw = loadFunction("drawFilteredCameraFrame", "cleanupCameraRecordingPipeline", {
+    getCameraFilterCss() { return "none"; }
+  });
+  assert.equal(draw(context, { videoWidth: 0, videoHeight: 480 }, "natural"), false);
+  assert.equal(called, false);
+});
