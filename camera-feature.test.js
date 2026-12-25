@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync("script.js", "utf8");
 
 function loadFunction(name, nextName, extra = {}) {
-  const start = source.indexOf(`function ${name}(`);
+  const start = source.indexOf(`function ${name}(`) >= 0 ? source.indexOf(`function ${name}(`) : source.indexOf(`async function ${name}(`);
   assert.notEqual(start, -1, `${name} must exist`);
   const end = source.indexOf(`\nfunction ${nextName}(`, start);
   assert.notEqual(end, -1, `${name} must end before ${nextName}`);
