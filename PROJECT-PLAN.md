@@ -1099,3 +1099,14 @@ Students can:
 - Review and reconcile the 2 commits by which the feature branch trails `main`; do not blindly merge or rebase a large branch.
 - Complete the remaining file-by-file security/behavior review and real-device plus distinct-role end-to-end acceptance tests before considering release.
 
+
+## Teacher scholarships and international professional opportunities (25 December 2026)
+- Scholarships must support teachers as well as students; teacher opportunities are a first-class audience, not an afterthought.
+- Include Pakistan-based and international opportunities relevant to teachers, such as postgraduate study scholarships, research fellowships, teacher-training awards, professional-development programmes, exchange programmes and education conferences where funding is offered.
+- Match opportunities against a teacher's declared profile and verified eligibility: country of residence/citizenship where relevant, subject or teaching discipline, highest qualification, teaching experience, career stage, language ability and programme-specific requirements.
+- Clearly distinguish fully funded, partially funded, tuition-only, stipend, travel-supported and self-funded opportunities. Never describe a partial award as fully funded.
+- Show the host country, eligible applicant countries, teacher/applicant category, covered costs, language requirements, travel and visa conditions where stated, official deadline, current status, original announcement/document and official application link.
+- International opportunities must not be shown as eligible merely because they are labelled "international"; verify the official call's eligible nationalities and applicant categories.
+- Keep student and teacher opportunity categories distinct while allowing an opportunity to target both where the official rules permit.
+- Preserve the official-source allowlist, original-document evidence, private candidate review queue, founder approval and audit trail. Uncertain eligibility or unverifiable sources must remain quarantined for founder review.
+- Future implementation work: extend the opportunity data model with applicant audience and eligibility dimensions; add teacher-specific profile matching; curate verified international source domains; add tests for country, nationality, qualification, experience and funding-coverage matching; then validate with founder review before enabling any source.
