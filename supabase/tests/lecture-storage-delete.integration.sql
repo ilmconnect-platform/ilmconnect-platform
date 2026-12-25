@@ -41,7 +41,8 @@ select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222
 delete from storage.objects
 where bucket_id = 'lecture-videos'
   and name = '11111111-1111-4111-8111-111111111111/pending.mp4';
-do $$
+reset role;
+do $
 begin
   if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/pending.mp4') then
     raise exception 'Another user deleted the uploader object';
