@@ -11,7 +11,13 @@ cleanup() {
 trap cleanup EXIT
 
 psql -X -v ON_ERROR_STOP=1 -q <<SQL
-insert into public.opportunity_sources (id) values ('$source_id');
+insert into public.opportunity_sources (
+  id, source_name, source_type, official_domain, listing_url,
+  original_document_required, is_active
+) values (
+  '$source_id', 'National Jobs Portal', 'government_jobs',
+  'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true
+);
 insert into public.njp_discovery_work_items (
   id, source_id, canonical_listing_url, original_document_url,
   discovery_document_sha256, idempotency_key, validated_evidence,
