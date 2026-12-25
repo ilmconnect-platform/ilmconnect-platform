@@ -1009,3 +1009,15 @@ Students can:
 - Review the complete feature-branch diff against main before considering any merge; the PR remains draft and unmerged.
 - Keep the end-to-end NJP ingestion and original-document verification workflow private and disabled until a separate review authorizes activation.
 - Continue validating worker recovery and audit behavior without changing live services.
+
+
+## 24. NJP claim/source-pause concurrency safeguard (25 December 2026)
+- Added `20261225110000_serialize_njp_claims_with_source_pause.sql` so queue claiming locks both eligible work items and the exact active NJP source-registry rows; `SKIP LOCKED` prevents a claim from proceeding while a pause transaction owns the source row.
+- Added `njp-work-queue-claim-source-pause-race.sh` to exercise a concurrent pause/claim attempt against the disposable PostgreSQL fixture and assert that no item is leased.
+- Added the migration and race test to the Edge Function checks workflow.
+- Verified Deno type-check and PostgreSQL integration jobs succeeded in push run 51718262107, pull-request run 51718267562, and push run 51718273479. The latter includes the latest claim/pause race test.
+- All database checks ran only against disposable CI PostgreSQL. No live Supabase migration, NJP activation, Edge Function deployment, scheduled monitoring, or automatic publishing was performed.
+
+### Next validation
+- Review queue transition invariants and the interaction between lease expiry, source pause, retries, and terminal failure.
+- Keep the PR draft and unmerged pending a complete feature-branch diff review.
