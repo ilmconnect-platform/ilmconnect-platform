@@ -6,6 +6,15 @@ const vm = require("node:vm");
 function loadFetchHandler({ fetchImpl, cacheImpl = async () => "cached-response" }) {
   let fetchHandler;
   const cacheCalls = [];
+  const putCalls = [];
+  const cache = {
+    addAll: async () => {},
+    match: async (request) => {
+      cacheCalls.push(request.url);
+      return cacheImpl(request);
+    },
+    put: async (request) => { putCalls.push(request.url); }
+  };
   const context = {
     URL,
     Promise,
@@ -15,7 +24,7 @@ function loadFetchHandler({ fetchImpl, cacheImpl = async () => "cached-response"
         cacheCalls.push(request.url);
         return cacheImpl(request);
       },
-      open: async () => ({ addAll: async () => {} }),
+      open: async () => cache,
       keys: async () => [],
       delete: async () => true
     },
@@ -33,14 +42,19 @@ function loadFetchHandler({ fetchImpl, cacheImpl = async () => "cached-response"
   assert.equal(typeof fetchHandler, "function");
   return {
     cacheCalls,
+    putCalls,
     async dispatch(request) {
       let responsePromise;
+      const background = [];
       fetchHandler({
         request,
-        respondWith(promise) { responsePromise = promise; }
+        respondWith(promise) { responsePromise = promise; },
+        waitUntil(promise) { background.push(promise); }
       });
       assert.ok(responsePromise, "GET request should be handled");
-      return responsePromise;
+      const response = await responsePromise;
+      await Promise.all(background);
+      return response;
     }
   };
 }
@@ -51,6 +65,10 @@ function request(url, { authorization = false } = {}) {
     url,
     headers: { has: (name) => name.toLowerCase() === "authorization" && authorization }
   };
+}
+
+function response(value) {
+  return { value, ok: true, type: "basic", clone() { return this; } };
 }
 
 test("signed Storage media bypasses cache even when network fails", async () => {
@@ -72,10 +90,30 @@ test("tokenized and Authorization requests bypass cache", async () => {
   }
 });
 
-test("same-origin public GET may use offline cache fallback", async () => {
+test("same-origin static assets are served from cache before network", async () => {
+  let networkCalls = 0;
+  const harness = loadFetchHandler({
+    fetchImpl: async () => { networkCalls += 1; return response("fresh"); }
+  });
+  assert.equal(await harness.dispatch(request("https://ilmconnect.example/style.css")), "cached-response");
+  assert.equal(networkCalls, 1, "cache hit should still refresh in the background");
+  assert.deepEqual(harness.cacheCalls, ["https://ilmconnect.example/style.css"]);
+});
+
+test("same-origin static assets fall back to cache when offline", async () => {
   const harness = loadFetchHandler({ fetchImpl: async () => { throw new Error("offline"); } });
   assert.equal(await harness.dispatch(request("https://ilmconnect.example/style.css")), "cached-response");
   assert.deepEqual(harness.cacheCalls, ["https://ilmconnect.example/style.css"]);
+});
+
+test("uncached same-origin static assets use network and are cached", async () => {
+  const fresh = response("fresh-public-asset");
+  const harness = loadFetchHandler({
+    cacheImpl: async () => null,
+    fetchImpl: async () => fresh
+  });
+  assert.equal(await harness.dispatch(request("https://ilmconnect.example/script.js")), fresh);
+  assert.deepEqual(harness.putCalls, ["https://ilmconnect.example/script.js"]);
 });
 
 test("cross-origin public GET never falls back to local cache", async () => {
@@ -98,6 +136,7 @@ test("signed media is fetched directly and never written through cache APIs", as
   );
   assert.equal(networkCalls, 1);
   assert.deepEqual(harness.cacheCalls, []);
+  assert.deepEqual(harness.putCalls, []);
 });
 
 test("non-GET requests are left to the browser network stack", () => {
@@ -123,34 +162,12 @@ test("non-GET requests are left to the browser network stack", () => {
   assert.equal(responded, false);
 });
 
-test("same-origin successful network response is returned without cache lookup", async () => {
-  let networkCalls = 0;
+test("HTML navigation remains network-first", async () => {
+  const fresh = response("fresh-html");
   const harness = loadFetchHandler({
-    fetchImpl: async () => {
-      networkCalls += 1;
-      return "fresh-public-asset";
-    }
+    cacheImpl: async () => "cached-html",
+    fetchImpl: async () => fresh
   });
-  assert.equal(
-    await harness.dispatch(request("https://ilmconnect.example/style.css")),
-    "fresh-public-asset"
-  );
-  assert.equal(networkCalls, 1);
-  assert.deepEqual(harness.cacheCalls, []);
-});
-
-test("cross-origin successful network response is allowed without local cache lookup", async () => {
-  let networkCalls = 0;
-  const harness = loadFetchHandler({
-    fetchImpl: async () => {
-      networkCalls += 1;
-      return "fresh-cross-origin-asset";
-    }
-  });
-  assert.equal(
-    await harness.dispatch(request("https://cdn.example/style.css")),
-    "fresh-cross-origin-asset"
-  );
-  assert.equal(networkCalls, 1);
+  assert.equal(await harness.dispatch(request("https://ilmconnect.example/index.html")), fresh);
   assert.deepEqual(harness.cacheCalls, []);
 });
