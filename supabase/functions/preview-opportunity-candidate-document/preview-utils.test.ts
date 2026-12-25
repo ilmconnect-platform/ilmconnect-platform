@@ -1,4 +1,4 @@
-import { readPreviewRequest, readBoundedPreviewJsonResponse, validateCandidatePreviewRecord, validateSignedPreviewUrl } from "./preview-utils.ts";
+import { readPreviewRequest, readBoundedPreviewJsonResponse, cancelPreviewResponseBody, validateCandidatePreviewRecord, validateSignedPreviewUrl } from "./preview-utils.ts";
 
 const base = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -177,4 +177,16 @@ Deno.test("rejects insecure project origins and signed URLs with embedded creden
     `http://project.supabase.co${signedPath}`,
     "https://project.supabase.co", "opportunity-original-documents", path,
   ));
+});
+
+Deno.test("rejected preview upstream response cleanup does not await cancellation", () => {
+  let cancelCalled = false;
+  const response = new Response(new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelCalled = true;
+      return new Promise(() => {});
+    },
+  }));
+  cancelPreviewResponseBody(response);
+  assertEquals(cancelCalled, true);
 });
