@@ -582,6 +582,22 @@ function stopLiveCamera() {
   if (video) video.style.display = "none";
 }
 
+function cleanupCameraOnPageExit() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    try { mediaRecorder.stop(); } catch (error) {}
+  }
+  cleanupCameraRecordingPipeline();
+  releaseLiveCameraTracks();
+  const video = document.getElementById("cameraPreview");
+  if (video) {
+    video.pause?.();
+    video.srcObject = null;
+    video.style.display = "none";
+  }
+}
+
+window.addEventListener("pagehide", cleanupCameraOnPageExit);
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
   const mode = window.currentLectureMediaMode === "pdf" ? "pdf" : "video";
