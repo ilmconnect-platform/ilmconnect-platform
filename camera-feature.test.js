@@ -37,9 +37,7 @@ test("camera constraints provide progressively lighter fallback profiles", () =>
 });
 
 test("recorder MIME selection safely chooses a supported browser format", () => {
-  const getMime = loadFunction("getSupportedCameraRecorderMimeType", "getRecordedVideoFileDetails", {
-    globalThis: {}
-  });
+  const getMime = loadFunction("getSupportedCameraRecorderMimeType", "getRecordedVideoFileDetails");
   class Recorder {}
   Recorder.isTypeSupported = (type) => type === "video/webm;codecs=vp8,opus";
   assert.equal(getMime(Recorder), "video/webm;codecs=vp8,opus");
