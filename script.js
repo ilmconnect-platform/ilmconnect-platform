@@ -781,6 +781,10 @@ async function publishTeacherLectureEnhanced() {
     ? /\.pdf$/i.test(file.name)
     : /\.(mp4|webm|mov)$/i.test(file.name);
   const sizeLimit = isPdf ? 25 * 1024 * 1024 : 50 * 1024 * 1024;
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    if (status) status.textContent = "The selected file is empty or has an invalid size. Please choose another file.";
+    return;
+  }
   if (!extensionOk || (file.type && !allowedTypes.includes(file.type))) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
