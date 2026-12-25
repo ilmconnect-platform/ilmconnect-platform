@@ -44,7 +44,7 @@ export async function writeAuditRecoveryEvent(
   } = {},
 ): Promise<AuditRecoveryResult> {
   const endpoint = config.endpoint?.trim();
-  const token = config.token;
+  const token = config.token?.trim();
   if (!endpoint || !token) return "disabled";
 
   let url: URL;
