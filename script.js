@@ -111,10 +111,10 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
     const inferredContentType = file.type || (
-      /\\.pdf$/i.test(file.name) ? "application/pdf" :
-      /\\.mp4$/i.test(file.name) ? "video/mp4" :
-      /\\.webm$/i.test(file.name) ? "video/webm" :
-      /\\.mov$/i.test(file.name) ? "video/quicktime" : "application/octet-stream"
+      /\.pdf$/i.test(file.name) ? "application/pdf" :
+      /\.mp4$/i.test(file.name) ? "video/mp4" :
+      /\.webm$/i.test(file.name) ? "video/webm" :
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "application/octet-stream"
     );
     xhr.setRequestHeader("Content-Type", inferredContentType);
     xhr.upload.onprogress = (evt) => {
