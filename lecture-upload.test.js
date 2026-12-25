@@ -353,3 +353,44 @@ test("upload helper keeps untrusted filenames inside the account folder", async 
   assert.equal(segments[0], "user-1");
   assert.match(segments[1], /^\d+-\.\._\.\._private_lesson\.mp4$/);
 });
+
+
+test("lecture upload blocks duplicate submissions while another upload is active", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  assert.notEqual(start, -1, "lecture upload function must exist");
+  assert.notEqual(end, -1, "lecture upload function boundary must exist");
+  const uploadFunction = source.slice(start, end);
+
+  assert.match(source, /let lectureUploadInProgress = false;/);
+  assert.match(
+    uploadFunction,
+    /if \(lectureUploadInProgress\)[\s\S]{0,240}A lecture upload is already in progress/
+  );
+  assert.ok(
+    uploadFunction.indexOf("if (lectureUploadInProgress)") <
+    uploadFunction.indexOf("await supabase.auth.getUser()"),
+    "duplicate guard must run before asynchronous account verification"
+  );
+});
+
+test("lecture upload releases its in-flight guard after account verification fails", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const uploadFunction = source.slice(start, end);
+  const catchIndex = uploadFunction.indexOf("Account verification failed.");
+  assert.notEqual(catchIndex, -1);
+  assert.match(uploadFunction.slice(Math.max(0, catchIndex - 500), catchIndex), /lectureUploadInProgress = false;/);
+});
+
+test("lecture upload releases its in-flight guard in the upload finalizer", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const uploadFunction = source.slice(start, end);
+  const finalizerIndex = uploadFunction.lastIndexOf("finally {");
+  assert.notEqual(finalizerIndex, -1);
+  assert.match(uploadFunction.slice(finalizerIndex), /setUploadLoader\(false, "", 0\);[\s\S]*lectureUploadInProgress = false;/);
+});
