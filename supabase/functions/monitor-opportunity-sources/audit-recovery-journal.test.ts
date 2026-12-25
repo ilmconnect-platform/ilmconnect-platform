@@ -120,3 +120,20 @@ Deno.test("recovery journal rejects oversized serialized events before network a
   assertEquals(result, "failed");
   assertEquals(called, false);
 });
+
+
+Deno.test("recovery journal treats blank or whitespace-only tokens as disabled", async () => {
+  let called = false;
+  for (const token of ["", "   ", "\\t\\n"]) {
+    const result = await writeAuditRecoveryEvent(event, {
+      endpoint: "https://journal.example/events",
+      token,
+      fetcher: async () => {
+        called = true;
+        return new Response(null, { status: 202 });
+      },
+    });
+    assertEquals(result, "disabled");
+  }
+  assertEquals(called, false);
+});
