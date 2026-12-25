@@ -45,6 +45,7 @@ on:
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
+      - "camera-feature.test.js"
       - "style.css"
       - "index.html"
       - "founder-dashboard.html"
