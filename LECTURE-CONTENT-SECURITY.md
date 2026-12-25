@@ -1,6 +1,6 @@
 # IlmConnect Lecture and PDF Content Workflow
 
-Status: design and implementation checklist; not yet production-ready.
+Status: implementation is in place; release verification remains open until real-device and role-based Storage HTTP tests pass.
 
 ## Goals
 - Teachers may submit educational videos and PDF notes.
@@ -11,26 +11,31 @@ Status: design and implementation checklist; not yet production-ready.
 - Organize content by board, class, subject, chapter, and language.
 - Keep the student experience mobile-friendly and low-bandwidth aware.
 
-## Current verified backend state
+## Current verified backend state — checked 25 December 2026
 - The `lectures` table contains title, file_url, media_type, category, subject, teacher_name, class_level, created_by, publication_status, approved_by, and approved_at.
-- Lecture insert policy restricts new rows to the signed-in creator and pending status, and requires an approved teacher or founder.
-- Founder can review all lecture rows; creators can read their own rows; public lecture-row reads are limited to approved/published status.
-- Storage uploads to `lecture-pdfs` and `lecture-videos` are restricted to a folder named with the uploader's auth user ID and an approved teacher/founder.
-- The old broad authenticated upload policy was removed.
-- Both lecture buckets are still configured public. The former broad public `read_media` policy has been removed and replaced by scoped object SELECT policies, but public-bucket downloads still bypass those policies. Do not treat lecture storage as private or fully secured until both buckets are switched to private.
+- The lecture insert policy restricts new rows to the signed-in creator and pending status, and requires an approved teacher or founder.
+- Storage upload policy `ilmconnect_verified_teacher_uploads` permits authenticated approved teachers and the founder to INSERT only into a first-level folder matching their own auth user ID.
+- Storage SELECT policies currently present:
+  - `lecture_media_owner_or_published_read`: owner access, or access when the object path is attached to a lecture row in approved/published status.
+  - `lecture_media_founder_read_all`: founder access to both lecture buckets.
+- A live read-only query of `storage.buckets` confirmed both buckets are private (`public = false`):
+  - `lecture-pdfs`: 25 MiB limit; MIME allowlist is PDF only.
+  - `lecture-videos`: 50 MiB limit; MIME allowlist is MP4, WebM, and QuickTime.
+- The frontend stores the uploaded object path in `lectures.file_url` and creates 30-minute signed URLs after loading the lecture row. Refresh logic requests a fresh signed URL instead of reusing an expired feed URL.
+- The broad legacy `read_media` policy is not present in the lecture-specific policy set inspected.
+- GitHub Actions on commit `be3671639d02f7f64a7655c91627d604f3d7d8b1` passed both NJP PostgreSQL integration tests and Deno type checks. These jobs include lecture signed-URL refresh safeguards, upload timeout/cancellation safeguards, and private-media service-worker cache rules.
 
-## Required storage hardening before real uploads
-1. Change both lecture buckets to private.
-2. Keep the broad `read_media` policy removed; the scoped policies are now in place.
-3. Add narrowly scoped object-read authorization tied to the corresponding lecture row:
-   - founder can access all objects;
-   - creator can access their own pending/rejected submissions;
-   - students and anonymous visitors can access only objects attached to approved/published lecture rows, if public discovery is intended.
-4. Store object paths (bucket + object key) in `lectures.file_url`, not permanent public URLs.
-5. Update the web app to request short-lived signed URLs only after the lecture row is authorized. Never expose the service-role key in browser code.
-6. Verify rejected, pending, deleted, and withdrawn content cannot be opened through an old URL.
-7. Apply file size and MIME allowlists; reject executable files and unexpected formats.
-8. Add cleanup for orphaned storage objects when a submission is rejected or deleted, with a review period and audit log.
+## Remaining verification before release
+1. Run real Storage HTTP/download tests with separate anonymous, student, approved-teacher, and founder accounts:
+   - anonymous/student must not retrieve pending, rejected, or withdrawn files;
+   - creator must access their own pending submission;
+   - founder must access all lecture files;
+   - approved/published content must be retrievable only through the authorized flow;
+   - expired signed URLs must stop working.
+2. Verify failed lecture-row insertion does not leave an inaccessible orphan object; confirm the cleanup path and required Storage DELETE authorization.
+3. Confirm rejected/deleted object cleanup and audit/review behavior. Do not delete legacy objects until their ownership and purpose are confirmed.
+4. Complete real Android/iPhone browser testing for camera capture, file selection, upload, and playback. Automated tests do not replace device testing.
+5. Recheck role-based access with separate accounts before describing the workflow as production-ready.
 
 ## Suggested metadata improvements
 - `board`: BISE Sukkur, BISE Hyderabad, FBISE, etc.
@@ -72,16 +77,4 @@ Use migrations with safe defaults and constraints. Preserve existing records and
 - No service-role key or privileged secret appears in frontend code.
 
 ## Release gate
-Do not describe the lecture/PDF workflow as complete until storage is private, frontend signed-URL handling is implemented, and the acceptance tests pass with separate teacher, student, and founder accounts.
-
-
-## Storage policy implementation update — 22 December 2026
-
-- Applied database migration `scope_lecture_storage_object_reads`, then refined it with `split_lecture_storage_founder_read_policy` after a role test exposed that an anon-facing policy must not query the protected `profiles` table.
-- Removed the broad `read_media` policy.
-- Added `lecture_media_owner_or_published_read` for anon/authenticated roles: an object's owner can read their own object, and any visitor can read an object only when its path is attached to a lecture row whose status is approved/published.
-- Added `lecture_media_founder_read_all` for authenticated founder accounts.
-- Verified policy rows exist. Simulated database-role checks returned 0 lecture objects visible to anon and 2 objects visible to the current object owner. These are SQL/RLS checks, not full Storage HTTP/download tests.
-- Live data inspection found two existing lecture-bucket objects, both with legacy paths that do not begin with a user UUID; neither is currently referenced by a row in `public.lectures`. The owner_id rule preserves owner access; these orphan objects are not discoverable as published lectures. Do not delete them without confirming whether they are disposable test uploads.
-- **Still a critical limitation:** both buckets remain `public = true`. Public URL downloads bypass object SELECT policies, so the policy changes alone do not prevent someone with an old public URL from fetching an object. Switch both buckets to private before claiming storage security is complete.
-- Bucket MIME allowlists and file-size limits also remain unset. The existing frontend checks are not a substitute for server-side bucket limits.
+Do not describe the lecture/PDF workflow as fully production-verified until role-based Storage HTTP tests pass and the camera/upload/playback workflow has been checked on real Android and iPhone devices. Keep deployment behind explicit Founder authorization.
