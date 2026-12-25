@@ -277,10 +277,10 @@ test("opening camera again releases a stale stream before requesting a new one",
 
 test("upload helper keeps untrusted filenames inside the account folder", async () => {
   const h = loadUploadHelper();
-  const untrustedFile = { name: "../../private\\\\lesson.mp4", type: "video/mp4", size: 64 };
+  const untrustedFile = { name: "../../private\\lesson.mp4", type: "video/mp4", size: 64 };
   const path = await h.upload(untrustedFile, "lecture-videos", "user-1", () => {});
   const segments = path.split("/");
   assert.equal(segments.length, 2);
   assert.equal(segments[0], "user-1");
-  assert.match(segments[1], /^\\d+-\\.\\._\\.\\._private_lesson\\.mp4$/);
+  assert.match(segments[1], /^\d+-\.\._\.\._private_lesson\.mp4$/);
 });
