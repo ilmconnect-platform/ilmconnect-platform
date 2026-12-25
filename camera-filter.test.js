@@ -195,3 +195,42 @@ test("filtered camera recordings retain the original microphone track without Au
   assert.equal(canvas.height, 480);
   assert.equal(context.cameraRecordingAudioContext, undefined);
 });
+
+
+test("camera recorder MIME negotiation accepts only browser-supported video formats", () => {
+  const start = source.indexOf("function getSupportedCameraRecorderMimeType(");
+  const end = source.indexOf("\nfunction getRecordedVideoFileDetails(", start);
+  assert.notEqual(start, -1, "recorder MIME helper must exist");
+  assert.notEqual(end, -1, "recorder MIME helper must end before file details helper");
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = getSupportedCameraRecorderMimeType;", context);
+
+  const supported = context.target({
+    isTypeSupported(type) { return type === "video/webm;codecs=vp8,opus"; }
+  });
+  assert.equal(supported, "video/webm;codecs=vp8,opus");
+  assert.equal(context.target({ isTypeSupported() { return false; } }), null);
+  assert.equal(context.target({}), null);
+  assert.equal(context.target(null), null);
+});
+
+test("recorded video file details normalize MP4, WebM and QuickTime types", () => {
+  const start = source.indexOf("function getRecordedVideoFileDetails(");
+  const end = source.indexOf("\nfunction drawFilteredCameraFrame(", start);
+  assert.notEqual(start, -1, "recorded video details helper must exist");
+  assert.notEqual(end, -1, "recorded video details helper must end before frame drawing helper");
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = getRecordedVideoFileDetails;", context);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(context.target("video/mp4;codecs=avc1"))), {
+    type: "video/mp4", extension: "mp4"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(context.target("video/webm;codecs=vp9"))), {
+    type: "video/webm", extension: "webm"
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(context.target("video/quicktime"))), {
+    type: "video/quicktime", extension: "mov"
+  });
+  assert.equal(context.target("application/octet-stream"), null);
+  assert.equal(context.target("", "video/unknown"), null);
+});
