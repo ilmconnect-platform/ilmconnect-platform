@@ -88,3 +88,35 @@ Deno.test("primary write outcome distinguishes no attempt, rejected write and am
   // insert may have committed, so the recovery event must not call it failed.
   assertEquals(classifyPrimaryWriteOutcome(true, true), "unknown");
 });
+
+
+Deno.test("recovery journal rejects URL fragments before making a request", async () => {
+  let called = false;
+  const result = await writeAuditRecoveryEvent(event, {
+    endpoint: "https://journal.example/events#private-fragment",
+    token: "server-secret",
+    fetcher: async () => {
+      called = true;
+      return new Response(null, { status: 202 });
+    },
+  });
+  assertEquals(result, "failed");
+  assertEquals(called, false);
+});
+
+Deno.test("recovery journal rejects oversized serialized events before network access", async () => {
+  let called = false;
+  const result = await writeAuditRecoveryEvent({
+    ...event,
+    event_id: "x".repeat(5000),
+  }, {
+    endpoint: "https://journal.example/events",
+    token: "server-secret",
+    fetcher: async () => {
+      called = true;
+      return new Response(null, { status: 202 });
+    },
+  });
+  assertEquals(result, "failed");
+  assertEquals(called, false);
+});
