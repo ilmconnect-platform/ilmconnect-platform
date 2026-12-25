@@ -25,6 +25,10 @@ let cameraStream = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
+let cameraRecordingCanvas = null;
+let cameraRecordingStream = null;
+let cameraRecordingAnimationFrame = null;
+let cameraRecordingAudioContext = null;
 let activeSubjectFilter = "all";
 
 function isOnlineDataAvailable() {
@@ -400,8 +404,74 @@ function getRecordedVideoFileDetails(blobType, recorderType) {
   return formats[rawType] || null;
 }
 
+function drawFilteredCameraFrame(context, video, preset) {
+  if (!context || !video || !video.videoWidth || !video.videoHeight) return false;
+  context.filter = getCameraFilterCss(preset);
+  context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+  context.filter = "none";
+  return true;
+}
+
+function cleanupCameraRecordingPipeline() {
+  if (cameraRecordingAnimationFrame !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(cameraRecordingAnimationFrame);
+  }
+  cameraRecordingAnimationFrame = null;
+  if (cameraRecordingStream) {
+    cameraRecordingStream.getTracks().forEach((track) => track.stop());
+    cameraRecordingStream = null;
+  }
+  if (cameraRecordingAudioContext) {
+    cameraRecordingAudioContext.close().catch(() => {});
+    cameraRecordingAudioContext = null;
+  }
+  cameraRecordingCanvas = null;
+}
+
+function createFilteredCameraRecordingStream(video, preset) {
+  if (!video || typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  if (!width || !height || typeof canvas.captureStream !== "function") return null;
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context || typeof context.drawImage !== "function") return null;
+
+  cameraRecordingCanvas = canvas;
+  const paintFrame = () => {
+    if (!cameraRecordingCanvas || !cameraRecordingStream) return;
+    drawFilteredCameraFrame(context, video, preset);
+    cameraRecordingAnimationFrame = requestAnimationFrame(paintFrame);
+  };
+  const videoStream = canvas.captureStream(30);
+  cameraRecordingStream = videoStream;
+  paintFrame();
+
+  const tracks = [...videoStream.getVideoTracks()];
+  const sourceAudioTracks = cameraStream?.getAudioTracks?.() || [];
+  if (sourceAudioTracks.length) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass && typeof MediaStream !== "undefined") {
+      cameraRecordingAudioContext = new AudioContextClass();
+      const audioDestination = cameraRecordingAudioContext.createMediaStreamDestination();
+      const audioSource = cameraRecordingAudioContext.createMediaStreamSource(
+        new MediaStream(sourceAudioTracks)
+      );
+      audioSource.connect(audioDestination);
+      tracks.push(...audioDestination.stream.getAudioTracks());
+      cameraRecordingAudioContext.resume().catch(() => {});
+    } else {
+      tracks.push(...sourceAudioTracks);
+    }
+  }
+  return new MediaStream(tracks);
+}
+
 function captureCameraVideo() {
   const status = document.getElementById("cameraStatus");
+  const video = document.getElementById("cameraPreview");
   if (!cameraStream || typeof MediaRecorder === "undefined") {
     triggerNativeCameraFallback(status);
     return;
@@ -416,32 +486,52 @@ function captureCameraVideo() {
       return;
     }
 
+    const selectedFilter = document.getElementById("cameraFilterSelect")?.value || "natural";
+    let recordingStream = cameraStream;
+    let filterAppliedToRecording = false;
+    try {
+      const filteredStream = createFilteredCameraRecordingStream(video, selectedFilter);
+      if (filteredStream) {
+        recordingStream = filteredStream;
+        filterAppliedToRecording = true;
+      }
+    } catch (filterError) {
+      cleanupCameraRecordingPipeline();
+    }
+
     mediaRecorder = supportedType
-      ? new MediaRecorder(cameraStream, { mimeType: supportedType })
-      : new MediaRecorder(cameraStream);
+      ? new MediaRecorder(recordingStream, { mimeType: supportedType })
+      : new MediaRecorder(recordingStream);
 
     mediaRecorder.ondataavailable = (event) => {
       if (event.data?.size > 0) recordedChunks.push(event.data);
     };
     mediaRecorder.onerror = () => {
       recordedChunks = [];
+      cleanupCameraRecordingPipeline();
       if (status) status.textContent = "Recording failed. Please try the phone camera option again.";
     };
     mediaRecorder.onstop = () => {
       const blob = new Blob(recordedChunks);
       const details = getRecordedVideoFileDetails(blob.type, mediaRecorder?.mimeType || supportedType);
+      cleanupCameraRecordingPipeline();
       if (!blob.size || !details) {
         recordedVideoFile = null;
         if (status) status.textContent = "The recorded video format is not supported. Please record with your phone camera and select the video.";
         return;
       }
       recordedVideoFile = new File([blob], `lecture-${Date.now()}.${details.extension}`, { type: details.type });
-      if (status) status.textContent = "Recorded video ready to post.";
+      if (status) status.textContent = filterAppliedToRecording
+        ? "Filtered recording ready to post."
+        : "Recording ready to post. This browser saved the original camera image; the selected filter was preview-only.";
     };
     mediaRecorder.start();
-    if (status) status.textContent = "Recording... tap Stop when done.";
+    if (status) status.textContent = filterAppliedToRecording
+      ? "Recording with selected filter... tap Stop when done."
+      : "Recording... tap Stop when done.";
   } catch (error) {
     recordedChunks = [];
+    cleanupCameraRecordingPipeline();
     if (status) status.textContent = "Could not start recording. Opening your phone camera...";
     triggerNativeCameraFallback(status);
   }
@@ -449,6 +539,7 @@ function captureCameraVideo() {
 
 function stopLiveCamera() {
   if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  cleanupCameraRecordingPipeline();
   if (cameraStream) {
     cameraStream.getTracks().forEach((t) => t.stop());
     cameraStream = null;
