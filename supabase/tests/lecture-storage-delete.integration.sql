@@ -28,13 +28,13 @@ $$;
 delete from storage.objects
 where bucket_id = 'lecture-videos'
   and name = '11111111-1111-4111-8111-111111111111/shared-pending.mp4';
-do $ 
+do $$
 begin
   if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/shared-pending.mp4') then
     raise exception 'Uploader deleted an object referenced by another teacher pending lecture';
   end if;
 end;
-$;
+$$;
 -- Published lecture objects are protected from owner cleanup too.
 delete from storage.objects
 where bucket_id = 'lecture-pdfs'
@@ -47,6 +47,16 @@ begin
 end;
 $$;
 reset role;
+do $$
+begin
+  if has_function_privilege('anon', 'storage.can_delete_unreferenced_lecture_object(text,text)', 'EXECUTE') then
+    raise exception 'Anonymous users can execute the privileged cleanup predicate';
+  end if;
+  if not has_function_privilege('authenticated', 'storage.can_delete_unreferenced_lecture_object(text,text)', 'EXECUTE') then
+    raise exception 'Authenticated uploaders cannot execute the cleanup predicate';
+  end if;
+end;
+$$;
 -- A different authenticated user cannot delete the first uploader's object.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
