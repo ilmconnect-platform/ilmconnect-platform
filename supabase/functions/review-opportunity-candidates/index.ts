@@ -8,6 +8,7 @@ import {
   parseCandidateReviewRequest,
   readBoundedJsonBody,
   readBoundedJsonResponse,
+  cancelReviewResponseBody,
   isRecordArrayWithStringIds,
   candidateAuditHistoryFilter,
 } from "./review-utils.ts";
@@ -64,7 +65,7 @@ async function requireFounder(req: Request): Promise<string | null> {
     headers: { apikey: ANON_KEY!, authorization },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
-  if (!userResponse.ok) return null;
+  if (!userResponse.ok) { cancelReviewResponseBody(userResponse); return null; }
   const user = await readBoundedJsonResponse(userResponse, 16 * 1024);
   if (!user || typeof user !== "object" || Array.isArray(user) ||
       typeof (user as Record<string, unknown>).id !== "string") return null;
@@ -73,7 +74,7 @@ async function requireFounder(req: Request): Promise<string | null> {
   const profileResponse = await serviceRequest(
     `profiles?select=id,role&id=eq.${encodeURIComponent(userId)}&limit=2`,
   );
-  if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
+  if (!profileResponse.ok) { cancelReviewResponseBody(profileResponse); throw new Error("Founder role could not be checked."); }
   const profiles = await readBoundedJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
       !profiles[0] || typeof profiles[0] !== "object" || Array.isArray(profiles[0])) return null;
@@ -108,7 +109,7 @@ Deno.serve(async (req: Request) => {
       const response = await serviceRequest(
         `opportunity_candidates?select=${CANDIDATE_FIELDS}&order=discovered_at.desc&limit=100`,
       );
-      if (!response.ok) throw new Error("Private candidate queue could not be loaded.");
+      if (!response.ok) { cancelReviewResponseBody(response); throw new Error("Private candidate queue could not be loaded."); }
       const candidates = await readBoundedJsonResponse(response, 1024 * 1024);
       if (!isRecordArrayWithStringIds(candidates)) {
         throw new Error("Private candidate queue returned an invalid response.");
@@ -120,7 +121,7 @@ Deno.serve(async (req: Request) => {
         const historyResponse = await serviceRequest(
           `opportunity_candidate_review_events?select=id,candidate_id,reviewer_id,action,previous_status,resulting_status,review_note,created_at&${auditFilter}&order=created_at.desc,id.desc&limit=1000`,
         );
-        if (!historyResponse.ok) throw new Error("Private review history could not be loaded.");
+        if (!historyResponse.ok) { cancelReviewResponseBody(historyResponse); throw new Error("Private review history could not be loaded."); }
         auditEvents = await readBoundedJsonResponse(historyResponse, 1024 * 1024);
       }
       if (!isRecordArrayWithStringIds(auditEvents)) {
@@ -154,7 +155,7 @@ Deno.serve(async (req: Request) => {
     const currentResponse = await serviceRequest(
       `opportunity_candidates?select=id,status,source_id,official_domain,source_document_sha256,source_document_storage_path,source_document_storage_size,source_document_stored_at,eligibility,reviewed_at&id=eq.${encodeURIComponent(request.candidateId)}&limit=2`,
     );
-    if (!currentResponse.ok) throw new Error("Candidate review record could not be loaded.");
+    if (!currentResponse.ok) { cancelReviewResponseBody(currentResponse); throw new Error("Candidate review record could not be loaded."); }
     const rows = await readBoundedJsonResponse(currentResponse, 32 * 1024);
     if (!Array.isArray(rows) || rows.length !== 1) return json({ error: "Candidate not found." }, 404, origin);
     try {
@@ -215,7 +216,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify(patch),
       },
     );
-    if (!update.ok) throw new Error("Candidate review decision could not be saved.");
+    if (!update.ok) { cancelReviewResponseBody(update); throw new Error("Candidate review decision could not be saved."); }
     const updated = await readBoundedJsonResponse(update, 256 * 1024);
     if (!Array.isArray(updated) || updated.length !== 1 || updated[0]?.id !== request.candidateId) {
       return json({ error: "Candidate changed during review; refresh and retry." }, 409, origin);
