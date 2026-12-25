@@ -6,10 +6,18 @@ const vm = require("node:vm");
 const source = fs.readFileSync("script.js", "utf8");
 
 function loadFunction(name, nextName, extra = {}) {
-  const start = source.indexOf(`function ${name}(`) >= 0 ? source.indexOf(`function ${name}(`) : source.indexOf(`async function ${name}(`);
+  const syncStart = source.indexOf(`function ${name}(`);
+  const asyncStart = source.indexOf(`async function ${name}(`);
+  const starts = [syncStart, asyncStart].filter((index) => index >= 0);
+  const start = starts.length ? Math.min(...starts) : -1;
   assert.notEqual(start, -1, `${name} must exist`);
-  const end = source.indexOf(`\nfunction ${nextName}(`, start);
+
+  const syncEnd = source.indexOf(`\nfunction ${nextName}(`, start);
+  const asyncEnd = source.indexOf(`\nasync function ${nextName}(`, start);
+  const ends = [syncEnd, asyncEnd].filter((index) => index >= 0);
+  const end = ends.length ? Math.min(...ends) : -1;
   assert.notEqual(end, -1, `${name} must end before ${nextName}`);
+
   const context = { ...extra };
   vm.runInNewContext(source.slice(start, end) + `\ntarget = ${name};`, context);
   return context.target;
