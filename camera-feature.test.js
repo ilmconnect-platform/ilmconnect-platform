@@ -229,3 +229,82 @@ test("camera recording stop creates a supported lecture file for the upload flow
   assert.equal(cleanupCount, 1);
   assert.equal(releaseCount, 1);
 });
+
+
+test("filtered recording stream captures 30fps canvas frames and preserves microphone audio", () => {
+  const drawn = [];
+  const stopped = [];
+  const cancelled = [];
+  const audioTrack = { kind: "audio", id: "microphone" };
+  const videoTrack = { kind: "video", id: "filtered-video", stop() { stopped.push(this.id); } };
+  const videoStream = {
+    getVideoTracks() { return [videoTrack]; },
+    getTracks() { return [videoTrack]; }
+  };
+  const canvasContext = {
+    filter: "none",
+    drawImage(...args) { drawn.push(args); }
+  };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext() { return canvasContext; },
+    captureStream(fps) {
+      assert.equal(fps, 30);
+      return videoStream;
+    }
+  };
+  let combinedTracks = [];
+  class FakeMediaStream {
+    constructor(tracks) { combinedTracks = tracks; }
+  }
+  const create = loadFunction("createFilteredCameraRecordingStream", "captureCameraVideo", {
+    document: {
+      createElement(tag) { assert.equal(tag, "canvas"); return canvas; },
+      getElementById() { return { value: "warm" }; }
+    },
+    cameraStream: { getAudioTracks() { return [audioTrack]; } },
+    MediaStream: FakeMediaStream,
+    requestAnimationFrame(callback) { callbackForNextFrame = callback; return 77; },
+    getCameraFilterCss(preset) { return preset === "warm" ? "sepia(0.16)" : "none"; },
+    drawFilteredCameraFrame(context, source, preset) {
+      context.filter = preset === "warm" ? "sepia(0.16)" : "none";
+      drawn.push([source, preset]);
+      return true;
+    }
+  });
+  let callbackForNextFrame = null;
+  const sourceVideo = { videoWidth: 1280, videoHeight: 720 };
+  const stream = create(sourceVideo, "natural");
+  assert.equal(canvas.width, 1280);
+  assert.equal(canvas.height, 720);
+  assert.deepEqual(combinedTracks.map((track) => track.id), ["filtered-video", "microphone"]);
+  assert.equal(stream instanceof FakeMediaStream, true);
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0][1], "warm");
+  assert.equal(typeof callbackForNextFrame, "function");
+  assert.equal(stopped.length, 0);
+  assert.deepEqual(cancelled, []);
+});
+
+test("filtered recording pipeline cancels its animation and stops its generated video track", () => {
+  let stopped = 0;
+  let cancelled = 0;
+  const cleanup = loadFunction("cleanupCameraRecordingPipeline", "createFilteredCameraRecordingStream", {
+    cameraRecordingAnimationFrame: 12,
+    cameraRecordingStream: {
+      getTracks() { return [{ stop() { stopped += 1; } }]; }
+    },
+    cameraRecordingCanvas: {}
+  });
+  cleanup.testContext.cancelAnimationFrame = (id) => {
+    assert.equal(id, 12);
+    cancelled += 1;
+  };
+  cleanup();
+  assert.equal(cancelled, 1);
+  assert.equal(stopped, 1);
+  assert.equal(cleanup.testContext.cameraRecordingAnimationFrame, null);
+  assert.equal(cleanup.testContext.cameraRecordingStream, null);
+  assert.equal(cleanup.testContext.cameraRecordingCanvas, null);
+});
