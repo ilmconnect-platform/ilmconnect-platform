@@ -619,22 +619,11 @@ function createFilteredCameraRecordingStream(video, preset) {
   paintFrame();
 
   const tracks = [...videoStream.getVideoTracks()];
+  // Keep the original microphone tracks in the combined stream directly.
+  // Routing them through AudioContext can silently drop audio when a mobile
+  // browser suspends or rejects context.resume() during recording startup.
   const sourceAudioTracks = cameraStream?.getAudioTracks?.() || [];
-  if (sourceAudioTracks.length) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass && typeof MediaStream !== "undefined") {
-      cameraRecordingAudioContext = new AudioContextClass();
-      const audioDestination = cameraRecordingAudioContext.createMediaStreamDestination();
-      const audioSource = cameraRecordingAudioContext.createMediaStreamSource(
-        new MediaStream(sourceAudioTracks)
-      );
-      audioSource.connect(audioDestination);
-      tracks.push(...audioDestination.stream.getAudioTracks());
-      cameraRecordingAudioContext.resume().catch(() => {});
-    } else {
-      tracks.push(...sourceAudioTracks);
-    }
-  }
+  tracks.push(...sourceAudioTracks);
   return new MediaStream(tracks);
 }
 
