@@ -82,3 +82,101 @@ test("profile photo renderer hides missing or invalid saved data", () => {
   assert.equal(h.preview.hidden, true);
   assert.equal(h.preview.src, "");
 });
+
+
+test("profile photo editor prepares a valid image and renders a square preview", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  let reader;
+  let image;
+  const calls = [];
+  const canvasContext = {
+    clearRect(...args) { calls.push(["clear", ...args]); },
+    save() { calls.push(["save"]); },
+    translate(...args) { calls.push(["translate", ...args]); },
+    rotate(value) { calls.push(["rotate", value]); },
+    drawImage(...args) { calls.push(["draw", ...args]); },
+    restore() { calls.push(["restore"]); }
+  };
+  const canvas = { width: 320, height: 320, getContext() { return canvasContext; } };
+  const editor = { classList: { remove(value) { this.removed = value; }, add() {} } };
+  const zoom = { value: "1" };
+  const status = { textContent: "" };
+  class FakeReader {
+    constructor() { reader = this; }
+    readAsDataURL() {}
+  }
+  class FakeImage {
+    constructor() { image = this; this.naturalWidth = 800; this.naturalHeight = 600; }
+    set src(value) { this._src = value; this.onload(); }
+    get src() { return this._src; }
+  }
+  const context = {
+    document: { getElementById(id) {
+      return ({ profilePhotoStatus: status, profilePhotoEditor: editor,
+        profilePhotoCanvas: canvas, profilePhotoZoom: zoom })[id] || null;
+    } },
+    FileReader: FakeReader,
+    Image: FakeImage,
+    Math
+  };
+  vm.runInNewContext(source.slice(start, end) + "\\ntarget = { prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto };", context);
+  context.target.prepareProfilePhotoEditor({ files: [{ type: "image/jpeg", size: 1000 }], value: "selected" });
+  reader.result = "data:image/jpeg;base64,abc";
+  reader.onload();
+  assert.equal(editor.classList.removed, "hidden");
+  assert.equal(calls.some((call) => call[0] === "draw"), true);
+  context.target.rotateProfilePhoto(90);
+  assert.equal(calls.some((call) => call[0] === "rotate" && Math.abs(call[1] - Math.PI / 2) < 0.00001), true);
+  assert.match(status.textContent, /Preview ready/i);
+});
+
+test("profile photo editor rejects non-image and oversized files", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  const status = { textContent: "" };
+  const input = { files: [{ type: "text/plain", size: 12 }], value: "selected" };
+  const context = { document: { getElementById(id) { return id === "profilePhotoStatus" ? status : null; } } };
+  vm.runInNewContext(source.slice(start, end) + "\\ntarget = prepareProfilePhotoEditor;", context);
+  context.target(input);
+  assert.match(status.textContent, /valid image/i);
+  assert.equal(input.value, "");
+  input.files = [{ type: "image/png", size: 2 * 1024 * 1024 + 1 }];
+  input.value = "selected";
+  context.target(input);
+  assert.match(status.textContent, /2 MB/i);
+  assert.equal(input.value, "");
+});
+
+test("profile photo editor saves the edited canvas image and refreshes profile preview", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\\nfunction saveProfilePhoto(", start);
+  let saved = {};
+  let rendered = false;
+  const status = { textContent: "" };
+  const editor = { classList: { add(value) { this.added = value; } } };
+  const input = { value: "selected" };
+  const canvas = { toDataURL(type, quality) {
+    assert.equal(type, "image/jpeg");
+    assert.equal(quality, 0.88);
+    return "data:image/jpeg;base64,edited";
+  } };
+  const context = {
+    document: { getElementById(id) {
+      return ({ profilePhotoCanvas: canvas, profilePhotoStatus: status,
+        profilePhotoEditor: editor, profilePhotoFile: input })[id] || null;
+    } },
+    IC_STORAGE: { profileMeta: "profileMeta" },
+    getJson() { return saved; },
+    setJson(key, value) { saved = value; },
+    renderProfilePhoto() { rendered = true; }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
+  context.target();
+  assert.equal(saved.photo, "data:image/jpeg;base64,edited");
+  assert.equal(rendered, true);
+  assert.equal(input.value, "");
+  assert.match(status.textContent, /edited and saved/i);
+});
