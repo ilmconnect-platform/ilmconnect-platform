@@ -3,7 +3,7 @@ import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-monitor-feature-gate.ts";
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
-import { recordMonitoringRunFailure } from "./monitor-run-audit.ts";
+import { finalizeMonitoringRunWithFailureAudit, recordMonitoringRunFailure, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
 
 type OpportunitySource = {
   id: string;
@@ -98,6 +98,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let activeRunId: string | null = null;
+  let priorAuditResult: MonitoringRunFailureAuditResult | null = null;
   try {
     const sourcesReadSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const sourcesResponse = await db(
@@ -278,9 +279,9 @@ Deno.serve(async (req: Request) => {
     const finishedAt = new Date().toISOString();
     const candidatesDiscovered = Number(njpIntake.candidates_discovered ?? 0);
     const queued = Number(njpIntake.queued ?? 0);
-    const runUpdate = await db(`monitoring_runs?id=eq.${encodeURIComponent(runId)}`, {
-      method: "PATCH",
-      body: JSON.stringify({
+    const finalization = await finalizeMonitoringRunWithFailureAudit(
+      runId,
+      {
         status,
         finished_at: finishedAt,
         items_discovered: candidatesDiscovered,
@@ -297,10 +298,16 @@ Deno.serve(async (req: Request) => {
           njp_durable_worker_enabled: NJP_DURABLE_WORKER_ENABLED,
           note: "NJP candidates, when enabled and registry-approved, enter only the private review queue. No opportunity is verified or published by this function.",
         },
-      }),
-    });
-    if (!runUpdate.ok) throw new Error("Could not finalize the monitoring run record.");
+      },
+      "Could not finalize the monitoring run record.",
+      db,
+      finishedAt,
+    );
     activeRunId = null;
+    if (finalization.outcome !== "finalized") {
+      priorAuditResult = finalization.failureAudit;
+      throw new Error("Could not finalize the monitoring run record.");
+    }
 
     return json({
       ok: status === "succeeded" || status === "paused",
@@ -317,11 +324,12 @@ Deno.serve(async (req: Request) => {
     }, njpFailure ? 207 : 200);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
-    const failureAudit = await recordMonitoringRunFailure(activeRunId, message, db);
-    if (failureAudit === "failed") {
-      console.error("could not persist failed monitoring run");
+    const failureAudit = priorAuditResult ?? await recordMonitoringRunFailure(activeRunId, message, db);
+    const auditPersistence = failureAudit === "recorded" ? "recorded" : "unconfirmed";
+    if (auditPersistence === "unconfirmed") {
+      console.error("monitoring run audit persistence unconfirmed", { failureAudit });
     }
     console.error("opportunity source monitor failed", message);
-    return json({ error: message }, 500);
+    return json({ error: message, audit_persistence: auditPersistence }, 500);
   }
 });
