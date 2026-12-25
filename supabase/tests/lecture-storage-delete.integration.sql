@@ -23,6 +23,18 @@ begin
   end if;
 end;
 $$;
+-- An object referenced by another teacher's pending row must remain protected,
+-- even though that row is hidden from this uploader by lectures RLS.
+delete from storage.objects
+where bucket_id = 'lecture-videos'
+  and name = '11111111-1111-4111-8111-111111111111/shared-pending.mp4';
+do $ 
+begin
+  if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/shared-pending.mp4') then
+    raise exception 'Uploader deleted an object referenced by another teacher pending lecture';
+  end if;
+end;
+$;
 -- Published lecture objects are protected from owner cleanup too.
 delete from storage.objects
 where bucket_id = 'lecture-pdfs'
@@ -42,7 +54,7 @@ delete from storage.objects
 where bucket_id = 'lecture-videos'
   and name = '11111111-1111-4111-8111-111111111111/pending.mp4';
 reset role;
-do $
+do $$
 begin
   if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/pending.mp4') then
     raise exception 'Another user deleted the uploader object';
