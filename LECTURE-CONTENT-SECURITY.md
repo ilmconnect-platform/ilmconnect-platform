@@ -26,6 +26,12 @@ Status: implementation is in place; release verification remains open until real
 - **Cleanup gap found during the 25 December audit:** the live `storage.objects` policy list contains no DELETE policy for either lecture bucket. The frontend attempts `storage.remove([filePath])` if lecture-row insertion fails, but that removal is not authorized by the currently inspected RLS policies. Treat this as an orphan-object cleanup risk; do not assume the attempted cleanup succeeded. No production policy was changed during this audit.
 - GitHub Actions on commit `be3671639d02f7f64a7655c91627d604f3d7d8b1` passed both NJP PostgreSQL integration tests and Deno type checks. These jobs include lecture signed-URL refresh safeguards, upload timeout/cancellation safeguards, and private-media service-worker cache rules.
 
+## Cleanup hardening added on feature branch — 25 December 2026
+- Added migration `20261225200000_allow_owner_cleanup_of_unreferenced_lecture_objects.sql` to permit an authenticated uploader to delete only an unreferenced object in their own UUID folder within the two lecture buckets.
+- The policy refuses deletion when any `public.lectures.file_url` references the object path, regardless of publication status. It does not grant cross-user or broad Founder deletion.
+- Added isolated PostgreSQL fixture and integration assertions for own-orphan deletion, pending/published object protection, and cross-user deletion denial. The workflow now runs these tests on the feature branch.
+- This migration has been committed to the feature branch only; it has **not** been applied to the live Supabase project. CI result is pending until GitHub Actions completes.
+
 ## Remaining verification before release
 1. Run real Storage HTTP/download tests with separate anonymous, student, approved-teacher, and founder accounts:
    - anonymous/student must not retrieve pending, rejected, or withdrawn files;
@@ -33,7 +39,7 @@ Status: implementation is in place; release verification remains open until real
    - founder must access all lecture files;
    - approved/published content must be retrievable only through the authorized flow;
    - expired signed URLs must stop working.
-2. Resolve the confirmed cleanup gap: design a narrowly scoped DELETE policy or trusted server-side cleanup path that permits only the uploader to remove their own unreferenced object (and Founder moderation where explicitly needed). Ensure it cannot delete another user's object or an object attached to an approved/published lecture. Add regression tests, then verify with real Storage HTTP requests. Do not grant broad DELETE access.
+2. Verify the new owner-only orphan cleanup migration with the added isolated PostgreSQL integration test and real Storage HTTP requests. Do not grant broad DELETE access.
 3. Confirm rejected/deleted object cleanup and audit/review behavior. Do not delete legacy objects until their ownership and purpose are confirmed.
 4. Complete real Android/iPhone browser testing for camera capture, file selection, upload, and playback. Automated tests do not replace device testing.
 5. Recheck role-based access with separate accounts before describing the workflow as production-ready.
