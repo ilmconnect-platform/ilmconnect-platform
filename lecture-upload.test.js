@@ -98,11 +98,11 @@ function loadCameraFormatHelpers(supportedTypes = []) {
 function loadCameraFilterHelper() {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function getCameraFilterCss(");
-  const end = source.indexOf("\\nfunction applyCameraFilter(", start);
+  const end = source.indexOf("\nfunction applyCameraFilter(", start);
   assert.notEqual(start, -1, "camera filter helper must exist");
   assert.notEqual(end, -1, "camera filter helper boundary must exist");
   const context = {};
-  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.getCameraFilterCss = getCameraFilterCss;", context);
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.getCameraFilterCss = getCameraFilterCss;", context);
   return context.getCameraFilterCss;
 }
 
