@@ -681,6 +681,8 @@ function captureCameraVideo() {
     };
     mediaRecorder.onstop = () => {
       const blob = new Blob(recordedChunks);
+      // Release chunk references immediately; the Blob/File retains the data needed for upload.
+      recordedChunks = [];
       const details = getRecordedVideoFileDetails(blob.type, mediaRecorder?.mimeType || supportedType);
       cleanupCameraRecordingPipeline();
       if (!blob.size || !details) {
