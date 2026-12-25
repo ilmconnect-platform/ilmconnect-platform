@@ -1034,3 +1034,12 @@ Students can:
 ### Next validation
 - Review all queue transition functions and their lock ordering for deadlock risks across claim, complete, fail, retry, and source-pause paths.
 - Check the complete feature-branch diff against `main` before changing the PR from Draft.
+
+## 26. NJP CI source-registry fixture parity (25 December 2026)
+
+- Reviewed the disposable PostgreSQL bootstrap against the committed opportunity source registry schema and found that the fixture omitted required registry columns and did not enforce the production unique key.
+- Updated the CI-only `opportunity_sources` fixture to include the registry's required source type, jurisdiction, activity, timing, and audit fields, plus the unique `(official_domain, listing_url)` constraint.
+- Updated all NJP concurrency, pause-race, queue integration, and opportunity review audit fixtures to insert complete source records. The queue integration fixture now uses distinct official source keys where it requires multiple source rows, and a separate inactive test-domain row for the paused-source case.
+- The first CI attempts exposed the expected fixture mismatches (missing `source_type`, then duplicate official source key); both were corrected before the final validation.
+- Final validation for commit `145a467695e67917003c63917fd45d4edec23556`: Push run `51719247605` passed, and PR run `51719254221` passed. Both included the NJP PostgreSQL integration job and Deno type-check job.
+- This work changes only repository test fixtures. It does not apply migrations to live Supabase, activate NJP, start monitoring, publish opportunities, merge the Draft PR, or deploy the site.
