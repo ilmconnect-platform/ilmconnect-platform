@@ -1128,3 +1128,15 @@ Students can:
 - Complete real-account Founder, student, approved-teacher and suspended/unapproved-teacher acceptance tests.
 - Complete physical Vivo Android browser testing for camera permissions, live preview, filter switching, recording, audio, stop/restart, saved file and private lecture upload.
 - Keep PR #1 Draft and unmerged; do not deploy or activate NJP until separately authorized.
+
+
+## 32. Main-branch divergence audit before reconciliation (25 December 2026)
+
+- Inspected the three commits on `main` after the PR merge base `5bc4d8be57e6163cda5ac1b88527b6a55e14ff6e`; they are not safe to absorb blindly:
+  - `07646731f2d3b74858c3c167b009ff2db2e5ef5d` added `supabase/functions/monitor-opportunity-sources/njp-work-item-worker.ts`.
+  - `d802d184bbf4bfbc3d89ed14ceec98cdccd92d74` removed that same worker from `main` with the explicit rationale that it was unreviewed.
+  - `936deae58f332a3cf614087746c90d8979b565c1` added the approved-teacher test-result read-policy migration.
+- The Draft PR branch still contains the NJP worker and its associated tests, while current `main` intentionally does not. This is a deliberate release-review boundary, not a routine sync conflict. Keep the worker inactive and un-deployed; complete a dedicated security/retry/lease review before considering whether it should be retained in the PR.
+- Both `main` and the feature branch contain `20261225180000_restrict_test_result_reads_to_approved_teachers.sql`, but the contents differ. The branch version additionally defines an RLS update policy for approved assigned teachers to grade answers; the current main version contains the read policies only. The separate branch migration for the grading RPC checks approval, and the PostgreSQL result-access integration test explicitly verifies that approved teachers can grade while suspended/unassigned teachers cannot. Reconcile the migration deliberately so the grading permission is not accidentally dropped or duplicated.
+- The branch is 1161 commits ahead and 3 behind according to GitHub's PR comparison, with a dirty merge state. The PR head remains open, Draft and unmerged. No merge, rebase, main-branch write, NJP activation, live migration, or deployment was attempted.
+- Next safe step: review the NJP worker against its lease, source-pause, retry, idempotency and private-document evidence tests; then prepare a controlled reconciliation plan for the two divergent areas and rerun the complete CI suite before any release decision.
