@@ -99,7 +99,8 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     throw new Error("Your login session expired. Please sign in again.");
   }
 
-  await new Promise((resolve, reject) => {
+  try {
+    await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", uploadUrl, true);
     // Avoid an upload spinner hanging forever on an unstable mobile connection.
@@ -131,7 +132,13 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     };
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(file);
-  });
+    });
+  } catch (error) {
+    const uploadError = new Error(error?.message || "Upload failed.");
+    uploadError.uploadPath = filePath;
+    uploadError.uploadBucket = bucket;
+    throw uploadError;
+  }
   return filePath;
 }
 
@@ -734,6 +741,7 @@ async function publishTeacherLectureEnhanced() {
     });
     if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
   } catch (e) {
+    if (!filePath && e?.uploadPath && e.uploadBucket === bucket) filePath = e.uploadPath;
     if (status) status.textContent = `Upload not completed: ${e.message || "Please try again."}`;
   } finally {
     if (filePath && !lectureRowSaved) {
