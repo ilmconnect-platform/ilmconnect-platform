@@ -24,22 +24,31 @@ export async function readPreviewRequest(req: Request, timeoutMs = PREVIEW_REQUE
     if (timeoutSignal.aborted) fail();
     else timeoutSignal.addEventListener("abort", fail, { once: true });
   });
+  let pendingRead = false;
   try {
     while (true) {
-      const { done, value } = await Promise.race([reader.read(), timeoutPromise]);
-      if (done) break;
-      total += value.byteLength;
+      pendingRead = true;
+      const result = await Promise.race([reader.read(), timeoutPromise]);
+      pendingRead = false;
+      if (result.done) break;
+      total += result.value.byteLength;
       if (total > MAX_PREVIEW_REQUEST_BYTES) {
-        await reader.cancel();
+        // Do not wait for an untrusted stream's cancel algorithm; it may never settle.
+        void reader.cancel().catch(() => {});
         throw new RangeError("Request body is too large.");
       }
-      chunks.push(value);
+      chunks.push(result.value);
     }
   } catch (error) {
-    try { await reader.cancel(error); } catch { /* The request stream may already be closed. */ }
+    // Best-effort cancellation must not turn a bounded read timeout into an
+    // unbounded wait when the request stream is non-cooperative.
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore cancellation failures. */ }
     throw error;
   } finally {
-    reader.releaseLock();
+    // A timed-out read may still be pending if the stream ignores cancellation.
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* The stream may already be closed. */ }
+    }
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
