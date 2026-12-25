@@ -3,8 +3,8 @@ import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-monitor-feature-gate.ts";
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
-import { finalizeMonitoringRunWithFailureAudit, recordMonitoringRunFailure, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
-import { classifyPrimaryWriteOutcome, writeAuditRecoveryEvent } from "./audit-recovery-journal.ts";
+import { finalizeMonitoringRunWithFailureAudit, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
+import { createMonitorAuditRecoveryDependencies, resolveMonitorAuditFailure } from "./monitor-audit-recovery.ts";
 
 type OpportunitySource = {
   id: string;
@@ -340,31 +340,20 @@ Deno.serve(async (req: Request) => {
     }, njpFailure ? 207 : 200);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
-    const failureAudit = priorAuditResult ?? await recordMonitoringRunFailure(activeRunId, message, db);
-    const recoveryJournal = failureAudit === "recorded"
-      ? "not_needed"
-      : await writeAuditRecoveryEvent({
-        schema_version: 1,
-        event_id: invocationId,
-        invocation_id: invocationId,
-        occurred_at: new Date().toISOString(),
-        stage: auditFailureStage,
-        primary_run_id: confirmedRunId,
-        primary_write_outcome: auditFailureStage === "run_insert"
-          ? classifyPrimaryWriteOutcome(runInsertAttempted, runInsertAcknowledged)
-          : confirmedRunId ? "failed" : "not_attempted",
-        error_code: "MONITOR_AUDIT_WRITE_FAILED",
-        // Deliberately generic: do not forward arbitrary exception text or secrets.
-        diagnostic: "Primary monitoring audit write was not acknowledged.",
-      }, {
-        endpoint: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_URL : undefined,
-        token: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_TOKEN : undefined,
-      });
-    const auditPersistence = failureAudit === "recorded"
-      ? "recorded"
-      : recoveryJournal === "recorded"
-      ? "recovery_journal_acknowledged"
-      : "unconfirmed";
+    const auditRecovery = await resolveMonitorAuditFailure({
+      invocationId,
+      occurredAt: new Date().toISOString(),
+      stage: auditFailureStage,
+      runId: confirmedRunId,
+      insertAttempted: runInsertAttempted,
+      insertAcknowledged: runInsertAcknowledged,
+      priorAuditResult,
+      message,
+    }, createMonitorAuditRecoveryDependencies(db, {
+      endpoint: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_URL : undefined,
+      token: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_TOKEN : undefined,
+    }));
+    const { failureAudit, recoveryJournal, persistence: auditPersistence } = auditRecovery;
     if (auditPersistence === "unconfirmed") {
       console.error("monitoring run audit persistence unconfirmed", { failureAudit, recoveryJournal });
     }
