@@ -137,3 +137,21 @@ Deno.test("recovery journal treats blank or whitespace-only tokens as disabled",
   }
   assertEquals(called, false);
 });
+
+
+Deno.test("recovery journal cancels the unused response body after receiving status", async () => {
+  let cancelled = false;
+  const responseBody = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const result = await writeAuditRecoveryEvent(event, {
+    endpoint: "https://journal.example/events",
+    token: "server-secret",
+    fetcher: async () => new Response(responseBody, { status: 202 }),
+  });
+
+  assertEquals(result, "recorded");
+  assertEquals(cancelled, true);
+});
