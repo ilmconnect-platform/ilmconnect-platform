@@ -5,6 +5,7 @@ import {
   readPreviewRequest,
   validateSignedPreviewUrl,
   readBoundedPreviewJsonResponse,
+  cancelPreviewResponseBody,
 } from "./preview-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -36,7 +37,10 @@ async function requireFounder(req: Request): Promise<string | null> {
     headers: { apikey: ANON_KEY, authorization },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
-  if (!userResponse.ok) return null;
+  if (!userResponse.ok) {
+    cancelPreviewResponseBody(userResponse);
+    return null;
+  }
   const user = await readBoundedPreviewJsonResponse(userResponse, 16 * 1024);
   if (!user || typeof user !== "object" || Array.isArray(user) ||
       typeof (user as Record<string, unknown>).id !== "string") return null;
@@ -48,7 +52,10 @@ async function requireFounder(req: Request): Promise<string | null> {
     headers: { apikey: SERVICE_ROLE_KEY, authorization: `Bearer ${SERVICE_ROLE_KEY}` },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
-  if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
+  if (!profileResponse.ok) {
+    cancelPreviewResponseBody(profileResponse);
+    throw new Error("Founder role could not be checked.");
+  }
   const profiles = await readBoundedPreviewJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
       profiles[0].id !== userId || profiles[0].role !== "founder") return null;
@@ -98,7 +105,10 @@ Deno.serve(async (req: Request) => {
       headers: { apikey: SERVICE_ROLE_KEY!, authorization: `Bearer ${SERVICE_ROLE_KEY!}` },
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    if (!candidateResponse.ok) throw new Error("Candidate document record could not be loaded.");
+    if (!candidateResponse.ok) {
+      cancelPreviewResponseBody(candidateResponse);
+      throw new Error("Candidate document record could not be loaded.");
+    }
     const rows = await readBoundedPreviewJsonResponse(candidateResponse, 32 * 1024);
     if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.id !== candidateId) {
       return json({ error: "Candidate not found." }, 404, origin);
@@ -117,7 +127,10 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ expiresIn: PREVIEW_SIGNED_URL_TTL_SECONDS }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    if (!signResponse.ok) throw new Error("Private original PDF is not available for preview.");
+    if (!signResponse.ok) {
+      cancelPreviewResponseBody(signResponse);
+      throw new Error("Private original PDF is not available for preview.");
+    }
     const signed = await readBoundedPreviewJsonResponse(signResponse, 16 * 1024);
     const signedRecord = signed && typeof signed === "object" && !Array.isArray(signed)
       ? signed as Record<string, unknown>
