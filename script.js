@@ -751,6 +751,25 @@ function cleanupCameraOnPageExit() {
 
 window.addEventListener("pagehide", cleanupCameraOnPageExit);
 
+function isLectureUploadFileTypeAllowed(file, isPdf) {
+  if (!file || typeof file.name !== "string") return false;
+  const allowedTypes = isPdf
+    ? ["application/pdf"]
+    : ["video/mp4", "video/webm", "video/quicktime"];
+  const extensionOk = isPdf
+    ? /\.pdf$/i.test(file.name)
+    : /\.(mp4|webm|mov)$/i.test(file.name);
+  if (!extensionOk) return false;
+  const declaredFileType = String(file.type || "").split(";")[0].trim().toLowerCase();
+  if (!declaredFileType || declaredFileType === "application/octet-stream") return true;
+  const expectedFileType = isPdf
+    ? "application/pdf"
+    : (/\.mp4$/i.test(file.name) ? "video/mp4" :
+      /\.webm$/i.test(file.name) ? "video/webm" :
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "");
+  return allowedTypes.includes(declaredFileType) && declaredFileType === expectedFileType;
+}
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
   if (lectureUploadInProgress) {
@@ -783,27 +802,7 @@ async function publishTeacherLectureEnhanced() {
 
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
-  const allowedTypes = isPdf
-    ? ["application/pdf"]
-    : ["video/mp4", "video/webm", "video/quicktime"];
-  const extensionOk = isPdf
-    ? /\.pdf$/i.test(file.name)
-    : /\.(mp4|webm|mov)$/i.test(file.name);
-  const sizeLimit = isPdf ? 25 * 1024 * 1024 : 50 * 1024 * 1024;
-  if (!Number.isFinite(file.size) || file.size <= 0) {
-    if (status) status.textContent = "The selected file is empty or has an invalid size. Please choose another file.";
-    return;
-  }
-  const declaredFileType = String(file.type || "").split(";")[0].trim().toLowerCase();
-  const expectedFileType = isPdf
-    ? "application/pdf"
-    : (/\.mp4$/i.test(file.name) ? "video/mp4" :
-      /\.webm$/i.test(file.name) ? "video/webm" :
-      /\.mov$/i.test(file.name) ? "video/quicktime" : "");
-  const declaredTypeAllowed = !declaredFileType ||
-    declaredFileType === "application/octet-stream" ||
-    (allowedTypes.includes(declaredFileType) && declaredFileType === expectedFileType);
-  if (!extensionOk || !declaredTypeAllowed) {
+  if (!isLectureUploadFileTypeAllowed(file, isPdf)) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
       : "Only MP4, WebM, or MOV video files are accepted.";
