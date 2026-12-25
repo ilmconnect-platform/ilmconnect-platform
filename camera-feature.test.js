@@ -64,7 +64,8 @@ test("page exit stops recording, releases camera resources, and detaches preview
     mediaRecorder: { state: "recording", stop() { stopped = true; } },
     cleanupCameraRecordingPipeline() { pipelineCleaned = true; },
     releaseLiveCameraTracks() { tracksReleased = true; },
-    document: { getElementById() { return video; } }
+    document: { getElementById() { return video; } },
+    window: { addEventListener() {} }
   });
   cleanup();
   assert.equal(stopped, true);
