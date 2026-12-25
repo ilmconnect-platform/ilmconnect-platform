@@ -74,7 +74,7 @@ test("failed lecture submission cleanup removes only the supplied uploaded objec
   const h = loadUploadHelper();
   const result = await h.cleanup("lecture-videos", "user-1/123-lesson.mp4");
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { cleaned: true, error: null });
-  assert.deepEqual(h.storageCalls, [{ bucket: "lecture-videos", paths: ["user-1/123-lesson.mp4"] }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.storageCalls)), [{ bucket: "lecture-videos", paths: ["user-1/123-lesson.mp4"] }]);
 });
 
 test("failed lecture submission cleanup reports Storage policy errors", async () => {
