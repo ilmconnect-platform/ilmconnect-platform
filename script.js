@@ -29,7 +29,6 @@ let lectureUploadInProgress = false;
 let cameraRecordingCanvas = null;
 let cameraRecordingStream = null;
 let cameraRecordingAnimationFrame = null;
-let cameraRecordingAudioContext = null;
 let activeSubjectFilter = "all";
 
 function isOnlineDataAvailable() {
@@ -589,10 +588,6 @@ function cleanupCameraRecordingPipeline() {
   if (cameraRecordingStream) {
     cameraRecordingStream.getTracks().forEach((track) => track.stop());
     cameraRecordingStream = null;
-  }
-  if (cameraRecordingAudioContext) {
-    cameraRecordingAudioContext.close().catch(() => {});
-    cameraRecordingAudioContext = null;
   }
   cameraRecordingCanvas = null;
 }
