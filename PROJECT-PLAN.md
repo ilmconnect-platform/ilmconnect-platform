@@ -1085,3 +1085,17 @@ Students can:
 - Test camera permission, front/rear camera selection, filter switching during recording, audio capture, stop/restart, and upload on supported Android and iPhone browsers.
 - Verify unsupported-browser fallback messaging and confirm no camera/microphone tracks remain active after stop or failure.
 
+## 30. Camera safeguards CI and release-diff review (25 December 2026)
+
+- Re-ran the complete PR workflow after the camera-filter exception-cleanup and plan-documentation changes. PR workflow run `51734649872` completed successfully: NJP PostgreSQL integration tests and Deno type-check jobs both passed.
+- Confirmed the PR remains open, Draft, and unmerged at head `79f48260ff31ea7f474ce5e7c74eee8434e15188`.
+- Compared `main` with `feature/lecture-upload-size-hardening`: the feature branch is 985 commits ahead and 2 commits behind; GitHub reports 141 changed files in the PR comparison. This is a substantial release diff and must not be treated as a routine small change.
+- Reviewed representative PR patches for camera recording, sign-in role resolution, PWA caching, and profile lecture-status rendering. The login flow no longer creates a local fallback session when server role verification fails; social sign-in buttons explicitly report that provider sign-in is not configured. Service-worker changes avoid caching signed/private media and keep navigation network-first.
+- This is a scoped code review, not a complete manual review of all 141 files. The two commits behind `main` must be reconciled and the complete diff reviewed before any merge decision.
+- CI used disposable PostgreSQL and automated checks. It did not exercise live Supabase account permissions, real device camera/audio behavior, or production deployment.
+
+### Release gate
+- Keep PR #1 Draft and unmerged.
+- Review and reconcile the 2 commits by which the feature branch trails `main`; do not blindly merge or rebase a large branch.
+- Complete the remaining file-by-file security/behavior review and real-device plus distinct-role end-to-end acceptance tests before considering release.
+
