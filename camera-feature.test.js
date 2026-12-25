@@ -64,7 +64,7 @@ test("recorded video filenames use only recognized media formats", () => {
   assert.equal(getDetails("application/octet-stream", ""), null);
 });
 
-test("page exit stops recording, releases camera resources, and detaches preview", () => {
+test("page exit requests recorder stop and defers track cleanup until finalization", () => {
   let stopped = false;
   let pipelineCleaned = false;
   let tracksReleased = false;
@@ -78,9 +78,9 @@ test("page exit stops recording, releases camera resources, and detaches preview
   });
   cleanup();
   assert.equal(stopped, true);
-  assert.equal(pipelineCleaned, true);
-  assert.equal(tracksReleased, true);
-  assert.equal(video.srcObject, null);
+  assert.equal(pipelineCleaned, false);
+  assert.equal(tracksReleased, false);
+  assert.equal(video.srcObject.active, true);
   assert.equal(video.style.display, "none");
   assert.equal(video.paused, true);
 });
