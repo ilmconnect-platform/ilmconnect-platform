@@ -101,7 +101,7 @@ test("profile photo editor prepares a valid image and renders a square preview",
     restore() { calls.push(["restore"]); }
   };
   const canvas = { width: 320, height: 320, getContext() { return canvasContext; } };
-  const editor = { classList: { remove(value) { this.removed = value; }, add() {} } };
+  const editor = { style: { display: "none" } };
   const zoom = { value: "1" };
   const status = { textContent: "" };
   class FakeReader {
@@ -126,7 +126,7 @@ test("profile photo editor prepares a valid image and renders a square preview",
   context.target.prepareProfilePhotoEditor({ files: [{ type: "image/jpeg", size: 1000 }], value: "selected" });
   reader.result = "data:image/jpeg;base64,abc";
   reader.onload();
-  assert.equal(editor.classList.removed, "hidden");
+  assert.equal(editor.style.display, "block");
   assert.equal(calls.some((call) => call[0] === "draw"), true);
   context.target.rotateProfilePhoto(90);
   assert.equal(calls.some((call) => call[0] === "rotate" && Math.abs(call[1] - Math.PI / 2) < 0.00001), true);
