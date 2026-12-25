@@ -472,3 +472,29 @@ test("lecture upload file type validation permits blank or generic mobile MIME m
   assert.equal(context.validate({ name: "camera.3gp", type: "" }, false), false);
 });
 
+
+
+test("lecture upload applies separate 25 MB PDF and 50 MB video limits", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const helperStart = source.indexOf("function getLectureUploadSizeLimit(");
+  const helperEnd = source.indexOf("\\nasync function publishTeacherLectureEnhanced(", helperStart);
+  assert.notEqual(helperStart, -1, "upload size helper must exist");
+  assert.notEqual(helperEnd, -1, "upload size helper boundary must exist");
+  const context = {};
+  vm.runInNewContext(
+    source.slice(helperStart, helperEnd) + "\\nglobalThis.getLimit = getLectureUploadSizeLimit;",
+    context
+  );
+  assert.equal(context.getLimit(true), 25 * 1024 * 1024);
+  assert.equal(context.getLimit(false), 50 * 1024 * 1024);
+
+  const uploadStart = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const uploadEnd = source.indexOf("\\nfunction renderHomeFeedPosts(", uploadStart);
+  const uploadFunction = source.slice(uploadStart, uploadEnd);
+  assert.match(uploadFunction, /const sizeLimit = getLectureUploadSizeLimit\\(isPdf\\);/);
+  assert.ok(
+    uploadFunction.indexOf("const sizeLimit = getLectureUploadSizeLimit(isPdf);") <
+      uploadFunction.indexOf("file.size > sizeLimit"),
+    "mode-specific limit must be set before it is checked"
+  );
+});
