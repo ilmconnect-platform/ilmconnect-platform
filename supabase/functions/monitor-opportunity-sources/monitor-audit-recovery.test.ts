@@ -136,3 +136,53 @@ Deno.test("previous finalization result is not repeated as a primary write", asy
   assertEquals(primaryCalls, 0);
   assertEquals(journalCalls, 1);
 });
+
+Deno.test("disabled recovery journal is not reported as durable persistence", async () => {
+  const result = await resolveMonitorAuditFailure(base, {
+    recordFailure: async () => "failed",
+    writeJournal: async () => "disabled",
+  });
+
+  assertEquals(result, {
+    persistence: "unconfirmed",
+    failureAudit: "failed",
+    recoveryJournal: "disabled",
+  });
+});
+
+Deno.test("recovery event excludes the raw failure message", async () => {
+  let serialized = "";
+  await resolveMonitorAuditFailure({
+    ...base,
+    message: "sensitive-url=https://private.example/token?secret=do-not-store",
+  }, {
+    recordFailure: async () => "failed",
+    writeJournal: async (event) => {
+      serialized = JSON.stringify(event);
+      return "recorded";
+    },
+  });
+
+  assertEquals(serialized.includes("private.example"), false);
+  assertEquals(serialized.includes("do-not-store"), false);
+  assertEquals(serialized.includes("sensitive-url"), false);
+});
+
+Deno.test("run finalization failure identifies the known run without claiming insert uncertainty", async () => {
+  let captured: Record<string, unknown> | undefined;
+  await resolveMonitorAuditFailure({
+    ...base,
+    stage: "run_finalize",
+    runId: "confirmed-run-2",
+  }, {
+    recordFailure: async () => "failed",
+    writeJournal: async (event) => {
+      captured = event as unknown as Record<string, unknown>;
+      return "recorded";
+    },
+  });
+
+  assertEquals(captured?.primary_run_id, "confirmed-run-2");
+  assertEquals(captured?.primary_write_outcome, "failed");
+  assertEquals(captured?.stage, "run_finalize");
+});
