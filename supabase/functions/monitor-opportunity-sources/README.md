@@ -257,3 +257,10 @@ Historical architecture gate (written before the 24 December 2026 implementation
 - **Operational boundary:** this is feature-branch code and disposable-CI verification only. NJP remains inactive; the Edge Function is not deployed; no scheduler or automatic publishing is enabled; no live database operation was performed for this checkpoint.
 - **Merge boundary:** the current `main` history explicitly removes the unreviewed worker. Do not restore it to `main` or merge the feature branch until the owner has reviewed the complete branch diff, the worker's runtime and audit behavior, and the production deployment controls. The passing CI result is not deployment approval.
 - Remaining review gates include an end-to-end failure/audit-finalization test, confirmation that paused sources cannot have work silently discarded, and a reviewed operational recovery procedure for terminal failures and expired leases.
+
+
+## Scholarship profile-matching foundation
+- Added a conservative, pure profile matcher for student and teacher scholarship opportunities. Student criteria can target class ranges including Classes 6–12; teacher criteria can use discipline, qualification, experience and language requirements.
+- Country and nationality are checked separately so international calls are not incorrectly assumed to accept every applicant. Missing required profile details return `needs_more_information`; explicit conflicts return `not_a_match`.
+- Funding coverage is surfaced as a distinct value and defaults to `unknown`; the matcher never upgrades an unspecified or partial award to fully funded.
+- A `likely_match` is only a discovery hint, not verified eligibility. Official call documents and founder review remain mandatory. This helper is not yet connected to database storage, user profiles, the app UI, automatic discovery, or publication.
