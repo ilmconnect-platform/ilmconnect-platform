@@ -11,6 +11,7 @@ assert.notEqual(end, -1, "saveProfilePhoto must end before saveAdminScope");
 
 function makeHarness(file) {
   const status = { textContent: "" };
+  const preview = { src: "", hidden: true, removeAttribute(name) { if (name === "src") this.src = ""; } };
   let saved = null;
   let reader;
   class FakeFileReader {
@@ -18,7 +19,7 @@ function makeHarness(file) {
     readAsDataURL(input) { this.input = input; }
   }
   const context = {
-    document: { getElementById(id) { return id === "profilePhotoStatus" ? status : null; } },
+    document: { getElementById(id) { return id === "profilePhotoStatus" ? status : id === "profilePhotoPreview" ? preview : null; } },
     FileReader: FakeFileReader,
     IC_STORAGE: { profileMeta: "profileMeta" },
     getJson() { return saved || {}; },
@@ -26,7 +27,7 @@ function makeHarness(file) {
   };
   vm.runInNewContext(source.slice(start, end) + "\ntarget = saveProfilePhoto;", context);
   context.target({ files: file ? [file] : [], value: "selected" });
-  return { status, reader, getSaved: () => saved, context };
+  return { status, preview, reader, getSaved: () => saved, context };
 }
 
 test("profile photo rejects non-image files without reading them", () => {
@@ -49,6 +50,8 @@ test("profile photo saves a valid image data URL and announces success", () => {
   h.reader.onload();
   assert.equal(h.getSaved().photo, h.reader.result);
   assert.equal(h.status.textContent, "Profile picture saved.");
+  assert.equal(h.preview.src, h.reader.result);
+  assert.equal(h.preview.hidden, false);
 });
 
 test("profile photo reports read failures without changing saved metadata", () => {
@@ -64,4 +67,14 @@ test("profile photo reports browser storage quota failures", () => {
   h.reader.result = "data:image/png;base64,ZmFrZQ==";
   h.reader.onload();
   assert.match(h.status.textContent, /storage may be full/i);
+});
+
+
+test("profile photo renderer hides missing or invalid saved data", () => {
+  const h = makeHarness({ type: "image/jpeg", size: 1200 });
+  h.context.getJson = () => ({ photo: "not-an-image" });
+  vm.runInNewContext(source.slice(source.indexOf("function renderProfilePhoto()"), source.indexOf("\\nfunction renderProfileStats(")) + "\\ntarget = renderProfilePhoto;", h.context);
+  h.context.target();
+  assert.equal(h.preview.hidden, true);
+  assert.equal(h.preview.src, "");
 });
