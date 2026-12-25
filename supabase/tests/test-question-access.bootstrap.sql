@@ -69,6 +69,7 @@ with check (
       and t.teacher_id = (select auth.uid())
       and p.role = 'teacher'
       and p.teacher_public_status = 'approved'
+      and t.status = 'draft'
   )
 );
 
