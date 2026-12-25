@@ -293,6 +293,31 @@ function triggerNativeCameraFallback(status) {
   picker.click();
 }
 
+function getCameraConstraintProfiles() {
+  return [
+    {
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 30 }
+      },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    },
+    {
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 24, max: 30 }
+      },
+      audio: true
+    },
+    { video: { facingMode: { ideal: "environment" } }, audio: true },
+    { video: true, audio: false }
+  ];
+}
+
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
@@ -303,11 +328,7 @@ async function openLiveCamera() {
       return;
     }
 
-    const constraintsList = [
-      { video: { facingMode: { ideal: "environment" } }, audio: true },
-      { video: true, audio: true },
-      { video: true, audio: false }
-    ];
+    const constraintsList = getCameraConstraintProfiles();
 
     let stream = null;
     for (const constraints of constraintsList) {
