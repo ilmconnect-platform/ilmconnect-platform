@@ -5,13 +5,13 @@ const fixedTime = "2026-12-25T12:00:00.000Z";
 
 Deno.test("failure audit records a terminal failed status with bounded details", async () => {
   let capturedPath = "";
-  let capturedBody: Record<string, unknown> | null = null;
+  const captured: { body?: Record<string, unknown> } = {};
   const result = await recordMonitoringRunFailure(
     "run/id",
     "fatal monitor error",
     async (path, init) => {
       capturedPath = path;
-      capturedBody = JSON.parse(String(init.body));
+      captured.body = JSON.parse(String(init.body));
       return new Response(null, { status: 204 });
     },
     fixedTime,
@@ -19,7 +19,7 @@ Deno.test("failure audit records a terminal failed status with bounded details",
 
   assertEquals(result, "recorded");
   assertEquals(capturedPath, "monitoring_runs?id=eq.run%2Fid");
-  assertEquals(capturedBody, {
+  assertEquals(captured.body, {
     status: "failed",
     finished_at: fixedTime,
     error_summary: "fatal monitor error",
@@ -66,22 +66,22 @@ Deno.test("failure audit does not attempt a write without a confirmed run ID", a
 });
 
 Deno.test("failure audit bounds persisted error fields", async () => {
-  let capturedBody: Record<string, unknown> | null = null;
+  const captured: { body?: Record<string, unknown> } = {};
   const longMessage = "x".repeat(1200);
   const result = await recordMonitoringRunFailure(
     "run-2",
     longMessage,
     async (_path, init) => {
-      capturedBody = JSON.parse(String(init.body));
+      captured.body = JSON.parse(String(init.body));
       return new Response(null, { status: 204 });
     },
     fixedTime,
   );
 
   assertEquals(result, "recorded");
-  assertEquals((capturedBody?.error_summary as string).length, 500);
+  assertEquals((captured.body?.error_summary as string).length, 500);
   assertEquals(
-    ((capturedBody?.details as Record<string, unknown>).fatal_error as string).length,
+    ((captured.body?.details as Record<string, unknown>).fatal_error as string).length,
     1000,
   );
 });
