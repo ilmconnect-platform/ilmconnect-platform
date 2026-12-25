@@ -139,6 +139,54 @@ test("profile photo editor prepares a valid image and renders a square preview",
   assert.match(status.textContent, /Preview ready/i);
 });
 
+test("profile photo editor reports file-reader and image-decoding errors", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
+  let reader;
+  let image;
+  const status = { textContent: "" };
+  class FakeReader {
+    constructor() { reader = this; }
+    readAsDataURL() {}
+  }
+  class FakeImage {
+    constructor() { image = this; }
+    set src(value) { this._src = value; }
+  }
+  const context = {
+    document: { getElementById(id) { return id === "profilePhotoStatus" ? status : null; } },
+    FileReader: FakeReader, Image: FakeImage
+  };
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = prepareProfilePhotoEditor;", context);
+  context.target({ files: [{ type: "image/jpeg", size: 100 }] });
+  reader.onerror();
+  assert.match(status.textContent, /Could not read/i);
+  context.target({ files: [{ type: "image/jpeg", size: 100 }] });
+  reader.result = "data:image/jpeg;base64,abc";
+  reader.onload();
+  image.onerror();
+  assert.match(status.textContent, /could not be opened/i);
+});
+
+test("profile photo editor cancel closes editor and clears selected file", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
+  const editor = { style: { display: "block" } };
+  const input = { value: "selected" };
+  const status = { textContent: "" };
+  const context = {
+    document: { getElementById(id) {
+      return ({ profilePhotoEditor: editor, profilePhotoFile: input,
+        profilePhotoStatus: status })[id] || null;
+    } }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = cancelProfilePhotoEdit;", context);
+  context.target();
+  assert.equal(editor.style.display, "none");
+  assert.equal(input.value, "");
+  assert.match(status.textContent, /cancelled/i);
+});
+
 test("profile photo editor rejects non-image and oversized files", () => {
   const start = source.indexOf("let profilePhotoEditorImage = null;");
   const end = source.indexOf("\nfunction saveProfilePhoto(", start);
