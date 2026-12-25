@@ -16,6 +16,12 @@ Deno.test("bounded preview upstream JSON enforces media type and byte limits", a
   const parsed = await readBoundedPreviewJsonResponse(valid, 128) as { id?: string };
   assertEquals(parsed.id, base.id);
 
+  const vendorJson = new Response("{}", {
+    headers: { "content-type": "application/problem+json", "content-length": "2" },
+  });
+  const vendorParsed = await readBoundedPreviewJsonResponse(vendorJson, 128) as Record<string, unknown>;
+  assertEquals(Object.keys(vendorParsed).length, 0);
+
   const wrongType = new Response("{}", { headers: { "content-type": "text/plain" } });
   await assertRejects(() => readBoundedPreviewJsonResponse(wrongType), SyntaxError);
 
