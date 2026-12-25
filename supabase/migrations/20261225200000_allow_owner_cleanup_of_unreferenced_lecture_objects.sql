@@ -34,5 +34,6 @@ on storage.objects
 for delete
 to authenticated
 using (
-  (select storage.can_delete_unreferenced_lecture_object(bucket_id, name))
+  owner_id = (select auth.uid())::text
+  and (select storage.can_delete_unreferenced_lecture_object(bucket_id, name))
 );
