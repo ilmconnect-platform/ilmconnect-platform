@@ -38,8 +38,10 @@ end $$;
 -- The approved owner-teacher can read their own published test questions.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
 do $$ begin
-  if (select count(*) from public.test_questions) <> 1 then
-    raise exception 'approved owner-teacher must read own published questions only';
+  if (select count(*) from public.test_questions) <> 2
+     or not exists (select 1 from public.test_questions where id='30000000-0000-0000-0000-000000000001')
+     or not exists (select 1 from public.test_questions where id='30000000-0000-0000-0000-000000000003') then
+    raise exception 'approved owner-teacher must read own published and draft questions, but no other teacher questions';
   end if;
 end $$;
 
