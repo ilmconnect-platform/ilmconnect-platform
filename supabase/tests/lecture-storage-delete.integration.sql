@@ -16,6 +16,8 @@ $$;
 delete from storage.objects
 where bucket_id = 'lecture-videos'
   and name = '11111111-1111-4111-8111-111111111111/owner-mismatch.mp4';
+reset role;
+-- Check with the table owner so SELECT RLS cannot hide a surviving mismatched-owner row.
 do $$
 begin
   if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/owner-mismatch.mp4') then
@@ -23,6 +25,7 @@ begin
   end if;
 end;
 $$;
+set role authenticated;
 -- Even the owner cannot delete an object attached to a pending lecture.
 delete from storage.objects
 where bucket_id = 'lecture-videos'
