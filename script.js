@@ -472,6 +472,10 @@ function createFilteredCameraRecordingStream(video, preset) {
 function captureCameraVideo() {
   const status = document.getElementById("cameraStatus");
   const video = document.getElementById("cameraPreview");
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    if (status) status.textContent = "A recording is already in progress. Tap Stop before starting another.";
+    return;
+  }
   if (!cameraStream || typeof MediaRecorder === "undefined") {
     triggerNativeCameraFallback(status);
     return;
@@ -521,6 +525,7 @@ function captureCameraVideo() {
         return;
       }
       recordedVideoFile = new File([blob], `lecture-${Date.now()}.${details.extension}`, { type: details.type });
+      releaseLiveCameraTracks();
       if (status) status.textContent = filterAppliedToRecording
         ? "Filtered recording ready to post."
         : "Recording ready to post. This browser saved the original camera image; the selected filter was preview-only.";
@@ -537,12 +542,19 @@ function captureCameraVideo() {
   }
 }
 
-function stopLiveCamera() {
-  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-  cleanupCameraRecordingPipeline();
+function releaseLiveCameraTracks() {
   if (cameraStream) {
-    cameraStream.getTracks().forEach((t) => t.stop());
+    cameraStream.getTracks().forEach((track) => track.stop());
     cameraStream = null;
+  }
+}
+
+function stopLiveCamera() {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  } else {
+    cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
   }
   const video = document.getElementById("cameraPreview");
   if (video) video.style.display = "none";
