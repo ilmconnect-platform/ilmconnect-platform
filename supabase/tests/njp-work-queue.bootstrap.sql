@@ -15,12 +15,22 @@ end
 $$;
 
 create table public.opportunity_sources (
-  id uuid primary key,
-  source_name text default 'National Jobs Portal',
-  official_domain text default 'www.njp.gov.pk',
-  listing_url text default 'https://www.njp.gov.pk/jobs/live',
-  original_document_required boolean default true,
-  is_active boolean default true
+  id uuid primary key default gen_random_uuid(),
+  source_name text not null,
+  source_type text not null check (source_type in ('government_jobs', 'scholarships')),
+  jurisdiction text not null default 'Pakistan',
+  official_domain text not null,
+  listing_url text not null,
+  original_document_required boolean not null default true,
+  is_active boolean not null default false,
+  check_interval_minutes integer not null default 360
+    check (check_interval_minutes between 60 and 10080),
+  last_checked_at timestamptz,
+  last_success_at timestamptz,
+  last_error text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint opportunity_sources_domain_unique unique (official_domain, listing_url)
 );
 
 grant select, update on public.opportunity_sources to service_role;
