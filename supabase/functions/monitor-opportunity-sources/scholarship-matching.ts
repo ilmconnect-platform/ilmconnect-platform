@@ -164,7 +164,7 @@ export function buildScholarshipApplicantFromProfile(
     languages: profile.preferred_language?.trim() ? [profile.preferred_language.trim()] : undefined,
   };
   if (profile.role === "student") {
-    const classMatch = profile.education_level?.trim().match(/^class\\s*(6|7|8|9|10|11|12)$/i);
+    const classMatch = profile.education_level?.trim().match(/^class\s*(6|7|8|9|10|11|12)$/i);
     if (classMatch) applicant.classLevel = Number(classMatch[1]);
     applicant.subject = profile.favourite_subject?.trim() || undefined;
   } else {

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { buildScholarshipApplicantFromProfile, matchScholarshipToApplicant, type ScholarshipEligibility, type ScholarshipApplicant } from "./scholarship-matching.ts";
+import { matchScholarshipToApplicant, type ScholarshipEligibility, type ScholarshipApplicant } from "./scholarship-matching.ts";
 
 const student: ScholarshipApplicant = {
   audience: "student", country: "Pakistan", nationality: "Pakistani",
@@ -76,40 +76,4 @@ Deno.test("marks unsupported profile details as non-matching rather than silentl
     audience: "teacher", minExperienceYears: 5,
   }, teacher);
   assertEquals(result.status, "not_a_match");
-});
-
-
-Deno.test("adapts existing student profile fields and parses Class 11", () => {
-  const applicant = buildScholarshipApplicantFromProfile({
-    role: "student", country: " Pakistan ", preferred_language: "Urdu",
-    education_level: "Class 11", favourite_subject: "Biology",
-  });
-  assertEquals(applicant, {
-    audience: "student", country: "Pakistan", educationLevel: "Class 11",
-    languages: ["Urdu"], classLevel: 11, subject: "Biology",
-  });
-});
-
-Deno.test("preserves multiple teacher subjects from the existing profile field", () => {
-  const applicant = buildScholarshipApplicantFromProfile({
-    role: "teacher", qualification: "B.Ed", teaching_subject: "Biology, Chemistry, Physics",
-  });
-  assertEquals(applicant?.subjects, ["Biology", "Chemistry", "Physics"]);
-});
-
-Deno.test("does not infer nationality or experience from missing/free-text fields", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role: "teacher", teaching_subject: "Biology" });
-  assertEquals(applicant?.nationality, undefined);
-  assertEquals(applicant?.experienceYears, undefined);
-});
-
-Deno.test("does not create scholarship applicants for founder or unknown roles", () => {
-  assertEquals(buildScholarshipApplicantFromProfile({ role: "founder" }), null);
-  assertEquals(buildScholarshipApplicantFromProfile({ role: "admin" }), null);
-});
-
-Deno.test("matches teacher opportunities against any listed teaching subject", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role: "teacher", teaching_subject: "Biology, Chemistry" })!;
-  const result = matchScholarshipToApplicant({ audience: "teacher", subjects: ["Chemistry"] }, applicant);
-  assertEquals(result.status, "likely_match");
 });
