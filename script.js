@@ -25,6 +25,7 @@ let cameraStream = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
+let lectureUploadInProgress = false;
 let cameraRecordingCanvas = null;
 let cameraRecordingStream = null;
 let cameraRecordingAnimationFrame = null;
@@ -748,6 +749,10 @@ window.addEventListener("pagehide", cleanupCameraOnPageExit);
 
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
+  if (lectureUploadInProgress) {
+    if (status) status.textContent = "A lecture upload is already in progress. Please wait for it to finish.";
+    return;
+  }
   const mode = window.currentLectureMediaMode === "pdf" ? "pdf" : "video";
   const videoInputFile = document.getElementById("videoOnlyInput")?.files?.[0] || null;
   const pdfInputFile = document.getElementById("pdfOnlyInput")?.files?.[0] || null;
@@ -792,6 +797,7 @@ async function publishTeacherLectureEnhanced() {
     return;
   }
 
+  lectureUploadInProgress = true;
   setUploadLoader(true, "Checking account approval...", 1);
   let authUser;
   let profile;
@@ -812,6 +818,7 @@ async function publishTeacherLectureEnhanced() {
       throw new Error("Only an admin-approved teacher or founder can upload lecture content.");
     }
   } catch (e) {
+    lectureUploadInProgress = false;
     setUploadLoader(false, "", 0);
     if (status) status.textContent = e.message || "Account verification failed.";
     return;
@@ -875,6 +882,7 @@ async function publishTeacherLectureEnhanced() {
       }
     }
     setUploadLoader(false, "", 0);
+    lectureUploadInProgress = false;
   }
 }
 function renderHomeFeedPosts(subject = "all") {
