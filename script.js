@@ -277,6 +277,96 @@ function saveProfileDetails() {
   openModalSheet("<h3>Saved</h3><p class='meta'>Profile settings updated.</p>");
 }
 
+let profilePhotoEditorImage = null;
+let profilePhotoEditorRotation = 0;
+
+function prepareProfilePhotoEditor(input) {
+  const file = input?.files?.[0];
+  const status = document.getElementById("profilePhotoStatus");
+  const editor = document.getElementById("profilePhotoEditor");
+  const say = (message) => { if (status) status.textContent = message; };
+  if (!file) return;
+  if (!String(file.type || "").toLowerCase().startsWith("image/")) {
+    say("Choose a valid image file."); input.value = ""; return;
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 2 * 1024 * 1024) {
+    say("Image must be smaller than 2 MB."); input.value = ""; return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => say("Could not read this image. Please try another file.");
+  reader.onload = () => {
+    const image = new Image();
+    image.onerror = () => say("This image could not be opened. Please try another file.");
+    image.onload = () => {
+      profilePhotoEditorImage = image;
+      profilePhotoEditorRotation = 0;
+      const zoom = document.getElementById("profilePhotoZoom");
+      if (zoom) zoom.value = "1";
+      if (editor) editor.classList.remove("hidden");
+      updateProfilePhotoPreview();
+      say("Preview ready. Adjust the image, then save.");
+    };
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateProfilePhotoPreview() {
+  const image = profilePhotoEditorImage;
+  const canvas = document.getElementById("profilePhotoCanvas");
+  if (!image || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const zoomValue = Number(document.getElementById("profilePhotoZoom")?.value || 1);
+  const zoom = Number.isFinite(zoomValue) ? Math.min(3, Math.max(1, zoomValue)) : 1;
+  const side = Math.min(canvas.width, canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(profilePhotoEditorRotation * Math.PI / 180);
+  const scale = side / Math.min(image.naturalWidth, image.naturalHeight) * zoom;
+  ctx.drawImage(image, -image.naturalWidth * scale / 2, -image.naturalHeight * scale / 2,
+    image.naturalWidth * scale, image.naturalHeight * scale);
+  ctx.restore();
+}
+
+function rotateProfilePhoto(degrees) {
+  if (!profilePhotoEditorImage) return;
+  profilePhotoEditorRotation = (profilePhotoEditorRotation + degrees + 360) % 360;
+  updateProfilePhotoPreview();
+}
+
+function cancelProfilePhotoEdit() {
+  profilePhotoEditorImage = null;
+  const editor = document.getElementById("profilePhotoEditor");
+  const input = document.getElementById("profilePhotoFile");
+  if (editor) editor.classList.add("hidden");
+  if (input) input.value = "";
+  const status = document.getElementById("profilePhotoStatus");
+  if (status) status.textContent = "Picture selection cancelled.";
+}
+
+function commitProfilePhotoEdit() {
+  const canvas = document.getElementById("profilePhotoCanvas");
+  const status = document.getElementById("profilePhotoStatus");
+  if (!profilePhotoEditorImage || !canvas) return;
+  try {
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Image export failed");
+    const meta = getJson(IC_STORAGE.profileMeta, {});
+    meta.photo = dataUrl;
+    setJson(IC_STORAGE.profileMeta, meta);
+    profilePhotoEditorImage = null;
+    document.getElementById("profilePhotoEditor")?.classList.add("hidden");
+    const input = document.getElementById("profilePhotoFile");
+    if (input) input.value = "";
+    if (status) status.textContent = "Profile picture edited and saved.";
+    renderProfilePhoto();
+  } catch (error) {
+    if (status) status.textContent = "Could not save this image. Browser storage may be full.";
+  }
+}
+
 function saveProfilePhoto(input) {
   const file = input?.files?.[0];
   if (!file) return;
