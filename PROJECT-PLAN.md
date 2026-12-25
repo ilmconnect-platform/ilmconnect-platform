@@ -995,3 +995,17 @@ Students can:
 - CI verifies that the table contains no direct email/phone columns and rejects email addresses, phone numbers, URLs, social handles and direct-contact requests at the database constraint layer.
 - CI verifies the per-account five-reports-per-hour trigger and confirms rate limits are isolated between accounts.
 - These checks run only against the disposable CI PostgreSQL service; the live Supabase project has not been changed.
+
+
+## 23. NJP source-pause concurrency safeguard (25 December 2026)
+- Added a database completion guard that locks the leased work item and its exact NJP source-registry row before completing work.
+- The guard re-checks the active registry identity while holding the row lock, preventing a worker from completing against a source that was concurrently paused.
+- Added an integration test for pausing a source after a work item is leased, including the paused state remaining recoverable and completion succeeding after the source is reactivated.
+- Added a separate concurrent-session race test: one session pauses the source while another attempts completion; the completion must wait for the pause transaction and then return false.
+- GitHub Actions run 51718033682 passed both jobs: Deno type checks and NJP PostgreSQL integration tests, including migration application, concurrent claims, the new pause/completion race, and private dictionary-report constraints.
+- All SQL integration checks use the disposable CI PostgreSQL fixture. No live Supabase migration, Edge Function deployment, NJP activation, scheduled monitoring, or automatic publishing was performed.
+
+### Remaining validation
+- Review the complete feature-branch diff against main before considering any merge; the PR remains draft and unmerged.
+- Keep the end-to-end NJP ingestion and original-document verification workflow private and disabled until a separate review authorizes activation.
+- Continue validating worker recovery and audit behavior without changing live services.
