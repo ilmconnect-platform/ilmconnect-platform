@@ -1162,3 +1162,14 @@ Students can:
 - No migration was changed in this review because the full table grants, complete policy history, and all application call sites have not yet been established. This is a deliberate stop against making an unsafe permissions change from a partial view.
 - Next verification: inspect the complete migration history affecting `test_answers`, `test_attempts`, and `test_answer_review_audit`; inspect the result-page client code for direct writes versus RPC calls; expand the isolated PostgreSQL tests to cover direct UPDATE attempts; then implement a narrowly scoped migration and run the full CI workflow.
 - The latest known branch head before this documentation update was `5708e32a99f9e11dbb07b171b845fb7ce3d2ef6d`. No PR merge, rebase, deployment, live migration, or NJP activation was performed.
+
+
+## 35. Route written-answer grading through the guarded RPC (25 December 2026)
+
+- Added migration `20261225210000_route_test_answer_grading_through_rpc.sql` after the result-read policy migration. It removes the broad `test_answers` teacher UPDATE policy and revokes table-level and grading-column UPDATE privileges from PUBLIC, anon and authenticated. This prevents direct client writes from bypassing the grading function's audit insertion and result-total recalculation.
+- The migration revokes PUBLIC/anon execution on `grade_written_test_answer(uuid,numeric,text)` and explicitly grants execution to authenticated users. The function itself remains the single authenticated grading path and enforces Founder or assigned approved-teacher authorization, pending-review/graded attempt state and question mark bounds.
+- Expanded the disposable result-access fixture with anon role and a minimal RPC signature, retaining a deliberate column-level UPDATE grant before the migration so the test proves the migration removes that grant. Expanded integration assertions to verify authenticated has no direct UPDATE privileges, cannot update answer rows directly, and can execute the guarded RPC. Existing student/approved-teacher/Founder read visibility and suspended/unassigned denial checks remain.
+- Updated the GitHub Actions PostgreSQL job to apply the new migration after the approved-teacher result-read migration and before the integration assertions.
+- Commits: migration `ef1ca91130b020ef87993d55adbae56ea0b334b4`; fixture `9718641ed52ae8f711beef8af8450409e7460415`; integration test `7eca510414889f7068ae1a6925013eae7a21a1ad`; CI workflow `d9854f6b0167146db1d9b7c8ddb04bc7c92572ff`.
+- GitHub Actions run `51806355017` (#1657) started for the CI workflow change. At the time of this note it was still in progress; no passing result is claimed yet.
+- This change is on the feature branch only. No live Supabase migration, PR merge, deployment, or NJP activation was performed.
