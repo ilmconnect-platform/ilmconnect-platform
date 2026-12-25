@@ -233,3 +233,12 @@ jobs:
         run: PGDATABASE=ilmconnect_teacher_review_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225150000_reject_null_teacher_application_decisions.sql
       - name: Verify NULL review decisions are rejected without side effects
         run: PGDATABASE=ilmconnect_teacher_review_test psql -v ON_ERROR_STOP=1 -f supabase/tests/teacher-application-review.integration.sql
+
+      - name: Create isolated test review decision database
+        run: createdb ilmconnect_test_review_decision_test
+      - name: Build test review decision fixture
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.bootstrap.sql
+      - name: Apply NULL test review decision guard
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225190000_reject_null_test_review_decisions.sql
+      - name: Verify NULL Founder test review decision is rejected without mutation
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.integration.sql
