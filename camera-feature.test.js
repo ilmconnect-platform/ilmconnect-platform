@@ -311,3 +311,74 @@ test("filtered recording pipeline cancels its animation and stops its generated 
   assert.equal(cleanup.testContext.cameraRecordingStream, null);
   assert.equal(cleanup.testContext.cameraRecordingCanvas, null);
 });
+
+test("native camera fallback passes the captured phone video into the lecture upload input", () => {
+  let picker;
+  let clicked = false;
+  let assignedFile = null;
+  const hiddenInput = { files: null };
+  class FakeDataTransfer {
+    constructor() {
+      this.items = { add(file) { assignedFile = file; } };
+      this.files = ["captured-video"];
+    }
+  }
+  const status = { textContent: "" };
+  const fallback = loadFunction("triggerNativeCameraFallback", "getCameraConstraintProfiles", {
+    document: {
+      createElement(tag) {
+        assert.equal(tag, "input");
+        picker = { files: [], click() { clicked = true; } };
+        return picker;
+      },
+      getElementById(id) { return id === "lecturePdfFile" ? hiddenInput : null; }
+    },
+    DataTransfer: FakeDataTransfer
+  });
+  fallback(status);
+  assert.equal(clicked, true);
+  assert.equal(picker.type, "file");
+  assert.equal(picker.accept, "video/*");
+  assert.equal(picker.capture, "environment");
+
+  const captured = { name: "phone-recording.mp4", type: "video/mp4", size: 1024 };
+  picker.files = [captured];
+  picker.onchange();
+  assert.equal(fallback.testContext.recordedVideoFile, captured);
+  assert.equal(assignedFile, captured);
+  assert.deepEqual(hiddenInput.files, ["captured-video"]);
+  assert.match(status.textContent, /phone-recording\.mp4/);
+});
+
+test("filtered recording reads the latest selected preset on every animation frame", () => {
+  let nextFrame;
+  let selected = "warm";
+  const presets = [];
+  const videoTrack = { kind: "video", stop() {} };
+  const canvas = {
+    width: 640,
+    height: 480,
+    getContext() { return { filter: "none", drawImage() {} }; },
+    captureStream(fps) {
+      assert.equal(fps, 30);
+      return { getVideoTracks() { return [videoTrack]; }, getTracks() { return [videoTrack]; } };
+    }
+  };
+  class FakeMediaStream { constructor(tracks) { this.tracks = tracks; } }
+  const create = loadFunction("createFilteredCameraRecordingStream", "captureCameraVideo", {
+    document: {
+      createElement() { return canvas; },
+      getElementById(id) { return id === "cameraFilterSelect" ? { value: selected } : null; }
+    },
+    cameraStream: { getAudioTracks() { return []; } },
+    MediaStream: FakeMediaStream,
+    requestAnimationFrame(callback) { nextFrame = callback; return 9; },
+    drawFilteredCameraFrame(_context, _video, preset) { presets.push(preset); return true; }
+  });
+  create({ videoWidth: 640, videoHeight: 480 }, "natural");
+  assert.deepEqual(presets, ["warm"]);
+  selected = "mono";
+  nextFrame();
+  assert.deepEqual(presets, ["warm", "mono"]);
+});
+
