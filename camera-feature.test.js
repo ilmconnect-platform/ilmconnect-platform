@@ -68,7 +68,8 @@ test("page exit requests recorder stop and defers track cleanup until finalizati
   let stopped = false;
   let pipelineCleaned = false;
   let tracksReleased = false;
-  const video = { srcObject: { active: true }, style: { display: "block" }, pause() { this.paused = true; } };
+  const liveStream = { active: true };
+  const video = { srcObject: liveStream, style: { display: "block" }, pause() { this.paused = true; } };
   const cleanup = loadFunction("cleanupCameraOnPageExit", "publishTeacherLectureEnhanced", {
     mediaRecorder: { state: "recording", stop() { stopped = true; } },
     cleanupCameraRecordingPipeline() { pipelineCleaned = true; },
@@ -80,7 +81,8 @@ test("page exit requests recorder stop and defers track cleanup until finalizati
   assert.equal(stopped, true);
   assert.equal(pipelineCleaned, false);
   assert.equal(tracksReleased, false);
-  assert.equal(video.srcObject.active, true);
+  assert.equal(video.srcObject, null);
+  assert.equal(liveStream.active, true);
   assert.equal(video.style.display, "none");
   assert.equal(video.paused, true);
 });
