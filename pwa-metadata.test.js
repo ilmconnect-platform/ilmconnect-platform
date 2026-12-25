@@ -51,7 +51,9 @@ test("web app manifest is installable as a standalone app", () => {
 
 test("main app sets an iOS home-screen title", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  const head = (html.match(/<head[\\s\\S]*?<\\/head>/i) || [""])[0];
+  const headStart = html.indexOf("<head");
+  const headEnd = html.indexOf("</head>", headStart);
+  const head = headStart >= 0 && headEnd >= 0 ? html.slice(headStart, headEnd + 7) : "";
   assert.match(head, /<meta[^>]*name=["']apple-mobile-web-app-title["'][^>]*content=["']IlmConnect["']/i);
 });
 
