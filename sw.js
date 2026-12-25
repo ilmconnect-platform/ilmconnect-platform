@@ -1,4 +1,4 @@
-const CACHE_NAME = "ilmconnect-v14";
+const CACHE_NAME = "ilmconnect-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,8 @@ const ASSETS = [
   "./teacher-results.html",
   "./style.css",
   "./script.js",
+  "./dictionary-core.js",
+  "./dictionary-report-core.js",
   "./logo.svg",
   "./app-icon.svg",
   "./manifest.json"
@@ -27,7 +29,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
@@ -42,20 +44,53 @@ function isPrivateMediaRequest(request) {
   );
 }
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+function isCacheableStaticAsset(request, url) {
+  return (
+    url.origin === self.location.origin &&
+    request.method === "GET" &&
+    /\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|woff2?|ico)$/i.test(url.pathname)
+  );
+}
 
-  // Signed/private media must never be served from an offline cache fallback.
-  if (isPrivateMediaRequest(event.request)) {
-    event.respondWith(fetch(event.request));
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  // Never cache private/signed media or authenticated requests.
+  if (isPrivateMediaRequest(request)) {
+    event.respondWith(fetch(request));
     return;
   }
 
+  const url = new URL(request.url);
+  if (isCacheableStaticAsset(request, url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      const networkUpdate = fetch(request).then((response) => {
+        if (response && response.ok && response.type !== "opaque") {
+          cache.put(request, response.clone());
+        }
+        return response;
+      }).catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkUpdate.then(() => undefined));
+        return cached;
+      }
+
+      const fresh = await networkUpdate;
+      if (fresh) return fresh;
+      throw new Error("Offline and no cached static asset is available");
+    })());
+    return;
+  }
+
+  // HTML/navigation stays network-first so users receive current content.
   event.respondWith(
-    fetch(event.request).catch(() => {
-      const url = new URL(event.request.url);
+    fetch(request).catch(() => {
       if (url.origin !== self.location.origin) throw new Error("Offline");
-      return caches.match(event.request);
+      return caches.match(request);
     })
   );
 });
