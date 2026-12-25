@@ -102,6 +102,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let activeRunId: string | null = null;
+  let confirmedRunId: string | null = null;
   let priorAuditResult: MonitoringRunFailureAuditResult | null = null;
   let auditFailureStage: "run_insert" | "run_finalize" | "failure_finalize" = "run_insert";
   const invocationId = crypto.randomUUID();
@@ -144,6 +145,7 @@ Deno.serve(async (req: Request) => {
     const runId = runRows?.[0]?.id;
     if (!runId) throw new Error("Monitoring run record did not return an ID.");
     activeRunId = runId;
+    confirmedRunId = runId;
     auditFailureStage = "failure_finalize";
 
     const results: Array<Record<string, unknown>> = [];
@@ -342,8 +344,8 @@ Deno.serve(async (req: Request) => {
         invocation_id: invocationId,
         occurred_at: new Date().toISOString(),
         stage: auditFailureStage,
-        primary_run_id: activeRunId,
-        primary_write_outcome: activeRunId ? "failed" : "not_attempted",
+        primary_run_id: confirmedRunId,
+        primary_write_outcome: confirmedRunId ? "failed" : "not_attempted",
         error_code: "MONITOR_AUDIT_WRITE_FAILED",
         // Deliberately generic: do not forward arbitrary exception text or secrets.
         diagnostic: "Primary monitoring audit write was not acknowledged.",
