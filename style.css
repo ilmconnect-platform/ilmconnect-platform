@@ -21,13 +21,15 @@ body {
   background: radial-gradient(circle at top, #0c2236 0%, var(--bg-main) 55%);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
-  padding-bottom: 138px;
+  min-height: 100dvh;
+  padding-bottom: calc(138px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-header {
@@ -37,7 +39,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
   background: rgba(6, 12, 20, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -177,7 +179,8 @@ body {
 /* Bigger 6-Tab Bottom Navigation */
 .bottom-nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
-  width: 100%; max-width: 480px; min-height: 76px; padding: 6px 4px;
+  width: 100%; max-width: 480px; min-height: 76px;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   display: grid; grid-template-columns: repeat(6, 1fr);
   background: rgba(6, 12, 20, 0.97); backdrop-filter: blur(12px);
   border-top: 1px solid var(--border); z-index: 40;
