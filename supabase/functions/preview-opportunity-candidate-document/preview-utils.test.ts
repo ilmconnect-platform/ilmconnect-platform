@@ -34,6 +34,24 @@ Deno.test("bounded preview upstream JSON enforces media type and byte limits", a
   await assertRejects(() => readBoundedPreviewJsonResponse(malformed), SyntaxError);
 });
 
+Deno.test("bounded preview upstream response times out without awaiting cancellation", async () => {
+  const stalled = new Response(new ReadableStream<Uint8Array>({
+    pull() { return new Promise(() => {}); },
+    cancel() { return new Promise(() => {}); },
+  }), { headers: { "content-type": "application/json" } });
+  await assertRejects(
+    () => readBoundedPreviewJsonResponse(stalled, 128, 5),
+    DOMException,
+  );
+});
+
+Deno.test("bounded preview upstream response rejects oversized declared length", async () => {
+  const oversized = new Response("{}", {
+    headers: { "content-type": "application/json", "content-length": "129" },
+  });
+  await assertRejects(() => readBoundedPreviewJsonResponse(oversized, 128), RangeError);
+});
+
 Deno.test("validates a candidate PDF against source ID and content hash", () => {
   const result = validateCandidatePreviewRecord(base);
   assertEquals(result.objectPath, base.source_document_storage_path);
