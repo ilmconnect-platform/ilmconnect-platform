@@ -507,7 +507,19 @@
           </div>
           <div class="form-group">
             <label for="profilePhotoFile">Profile Picture</label>
-            <input type="file" id="profilePhotoFile" accept="image/*" onchange="saveProfilePhoto(this)" />
+            <input type="file" id="profilePhotoFile" accept="image/*" capture="user" onchange="prepareProfilePhotoEditor(this)" />
+            <div id="profilePhotoEditor" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #31506d;border-radius:12px;">
+              <p class="meta">Preview your picture. Adjust zoom or rotate before saving.</p>
+              <canvas id="profilePhotoCanvas" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:10px auto;border-radius:12px;background:#10243a;touch-action:pan-y;"></canvas>
+              <label for="profilePhotoZoom">Zoom</label>
+              <input id="profilePhotoZoom" type="range" min="1" max="3" step="0.1" value="1" oninput="updateProfilePhotoPreview()" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="follow-btn" onclick="rotateProfilePhoto(-90)">↶ Rotate</button>
+                <button type="button" class="follow-btn" onclick="rotateProfilePhoto(90)">Rotate ↷</button>
+                <button type="button" class="follow-btn" onclick="commitProfilePhotoEdit()">Save picture</button>
+                <button type="button" class="follow-btn" onclick="cancelProfilePhotoEdit()">Cancel</button>
+              </div>
+            </div>
             <p id="profilePhotoStatus" class="meta" role="status" aria-live="polite"></p>
           </div>
           <div id="founderPermissionPanel" style="display:none;">
