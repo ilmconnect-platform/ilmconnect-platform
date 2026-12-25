@@ -1189,3 +1189,13 @@ Students can:
 - New commit: `a3b5080a690fdb81c1821fc250815bd8da2b336c` (`fix: align test result read policy with main security migration`).
 - GitHub Actions runs #1692 (push) and #1693 (pull_request) were queued/in progress when checked; no pass/fail conclusion is claimed yet.
 - No merge, rebase, deployment, production migration, NJP activation or schedule change was performed.
+
+
+### 31.2 Audit recovery response cleanup and CI verification (25 December 2026)
+- Updated the optional HTTPS audit-recovery adapter to best-effort cancel the provider response body after receiving the HTTP status. The response body is not used as proof of durable retention; cancellation errors do not change the acknowledgement result.
+- Added a regression test proving a successful 202 response is still acknowledged and its unused response stream is cancelled.
+- Commits: `e84ddc7025ffc5e28fe519aa118c315f9e6c6065` (`fix: cancel unused audit journal response bodies`) and `46f72bf4f12b58f05d2a57ea4a047a39c51c97ea` (`test: verify audit journal response cleanup`).
+- GitHub Actions run #1698 (run ID `51814198835`) completed successfully: Deno type-check and NJP/PostgreSQL integration jobs both passed. The PostgreSQL job also passed the existing isolated checks for role isolation, queue lease/concurrency behavior, private audit permissions, lecture cleanup, answer-key access, single-Founder protection, student question visibility, result access, and NULL decision guards.
+- The scoped audit confirms complete monitor-handler failure-injection coverage is still not present. Existing unit tests cover the audit helper, primary/fallback outcomes, and recovery adapter separately; the design document continues to require end-to-end handler tests against disposable Postgres and an independent journal before deployment.
+- The independent journal provider remains unselected and unconfigured. An HTTP 2xx is only endpoint acknowledgement, not proof of retention or independent operation. If primary and fallback Postgres writes fail and no configured journal acknowledges, the response remains explicitly `audit_persistence=unconfirmed`.
+- No production secrets, flags, schedules, migrations, deployments, PR merge, or NJP activation were changed. PR #1 remains Draft and unmerged.
