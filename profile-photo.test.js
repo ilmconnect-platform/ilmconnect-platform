@@ -156,6 +156,29 @@ test("profile photo editor rejects non-image and oversized files", () => {
   assert.equal(input.value, "");
 });
 
+test("profile photo editor does not report success when browser storage silently rejects the save", () => {
+  const start = source.indexOf("let profilePhotoEditorImage = null;");
+  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
+  let rendered = false;
+  const status = { textContent: "" };
+  const editor = { style: { display: "block" } };
+  const canvas = { toDataURL() { return "data:image/jpeg;base64,edited"; } };
+  const context = {
+    document: { getElementById(id) {
+      return ({ profilePhotoCanvas: canvas, profilePhotoStatus: status,
+        profilePhotoEditor: editor })[id] || null;
+    } },
+    IC_STORAGE: { profileMeta: "profileMeta" },
+    getJson() { return {}; },
+    setJson() {},
+    renderProfilePhoto() { rendered = true; }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
+  context.target();
+  assert.equal(rendered, false);
+  assert.match(status.textContent, /storage may be full/i);
+});
+
 test("profile photo editor saves the edited canvas image and refreshes profile preview", () => {
   const start = source.indexOf("let profilePhotoEditorImage = null;");
   const end = source.indexOf("\nfunction saveProfilePhoto(", start);
