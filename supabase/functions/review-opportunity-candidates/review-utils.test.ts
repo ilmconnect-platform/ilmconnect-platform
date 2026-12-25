@@ -7,6 +7,7 @@ import {
   parseCandidateReviewRequest,
   readBoundedJsonBody,
   readBoundedJsonResponse,
+  cancelReviewResponseBody,
   isRecordArrayWithStringIds,
   candidateAuditHistoryFilter,
 } from "./review-utils.ts";
@@ -380,4 +381,16 @@ Deno.test("candidate audit history filter is scoped to at most 100 valid visible
     try { candidateAuditHistoryFilter(invalid); } catch { threw = true; }
     if (!threw) throw new Error("Unsafe candidate audit history filter input was accepted.");
   }
+});
+
+Deno.test("rejected review upstream response cleanup does not await cancellation", () => {
+  let cancelCalled = false;
+  const response = new Response(new ReadableStream<Uint8Array>({
+    cancel() {
+      cancelCalled = true;
+      return new Promise(() => {});
+    },
+  }));
+  cancelReviewResponseBody(response);
+  if (!cancelCalled) throw new Error("Rejected upstream body was not cancelled.");
 });
