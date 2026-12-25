@@ -1545,7 +1545,7 @@ Object.assign(window, {
   toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
   submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
-  saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
+  saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
 });
