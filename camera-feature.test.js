@@ -11,7 +11,7 @@ function loadFunction(name, nextName, extra = {}) {
   const end = source.indexOf(`\nfunction ${nextName}(`, start);
   assert.notEqual(end, -1, `${name} must end before ${nextName}`);
   const context = { ...extra };
-  vm.runInNewContext(source.slice(start, end) + `\nglobalThis.target = ${name};`, context);
+  vm.runInNewContext(source.slice(start, end) + `\ntarget = ${name};`, context);
   return context.target;
 }
 
