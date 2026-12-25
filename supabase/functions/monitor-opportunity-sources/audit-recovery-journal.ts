@@ -78,6 +78,13 @@ export async function writeAuditRecoveryEvent(
       body,
       signal: AbortSignal.timeout(3000),
     });
+    // The journal acknowledgement is conveyed by the HTTP status only. Do
+    // not leave an unneeded provider response stream open in the Edge runtime.
+    try {
+      void response.body?.cancel().catch(() => {});
+    } catch {
+      // Cancellation is best-effort and must not change the acknowledgement.
+    }
     return response.ok ? "recorded" : "failed";
   } catch {
     return "failed";
