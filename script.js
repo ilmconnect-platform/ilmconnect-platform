@@ -381,6 +381,13 @@ async function openLiveCamera() {
       return;
     }
 
+    // A permission prompt may resolve after the user has already backgrounded
+    // or left the page. Never attach a late camera stream in that situation.
+    if (document.visibilityState === "hidden") {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
     cameraStream = stream;
     if (video) {
       video.srcObject = cameraStream;
@@ -1387,7 +1394,13 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase(); });
 window.addEventListener("focus", syncLecturesFromSupabase);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncLecturesFromSupabase(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    cleanupCameraOnPageExit();
+    return;
+  }
+  syncLecturesFromSupabase();
+});
 window.addEventListener("offline", updateNetStatus);
 
 function initApp() {
