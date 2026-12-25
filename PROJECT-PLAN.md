@@ -1110,3 +1110,21 @@ Students can:
 - Keep student and teacher opportunity categories distinct while allowing an opportunity to target both where the official rules permit.
 - Preserve the official-source allowlist, original-document evidence, private candidate review queue, founder approval and audit trail. Uncertain eligibility or unverifiable sources must remain quarantined for founder review.
 - Future implementation work: extend the opportunity data model with applicant audience and eligibility dimensions; add teacher-specific profile matching; curate verified international source domains; add tests for country, nationality, qualification, experience and funding-coverage matching; then validate with founder review before enabling any source.
+
+
+## 31. Lecture upload limit regression fix and full CI verification (25 December 2026)
+
+- Corrected the PDF/video upload-size regression test: its source-boundary strings and regular-expression assertion previously contained over-escaped backslashes, so the test could not reliably locate and inspect the production helper/function.
+- The corrected test now checks the 25 MiB PDF and 50 MiB video limits, verifies the helper returns the expected byte values, and confirms the mode-specific limit is established before the file-size comparison.
+- Confirmed the GitHub Actions workflow executes the complete `lecture-upload.test.js` file with `node --test lecture-upload.test.js`; this includes the corrected size-limit test, not only the timeout/cancellation cases.
+- Commit `47b940b9ccad3ea5b14bf03ff51c16b2428a56a9` was validated by push workflow run `51804904899` (run #1653). Both jobs completed successfully: Deno type check and NJP PostgreSQL integration tests. The PostgreSQL job also passed the source-pause/claim race checks, private dictionary report constraints, lecture-storage cleanup isolation, answer-key role isolation, permanent single-Founder guard, active-attempt question visibility, approved-teacher result access, and NULL review-decision guards.
+- The camera filter/recording compatibility automated test and lecture upload timeout/cancellation test steps also passed. These are automated checks only and do not prove real-device camera access, actual recording quality, audio/video synchronization, or upload behavior on the Founder's Vivo phone.
+- Current PR #1 head remains `47b940b9ccad3ea5b14bf03ff51c16b2428a56a9`, open and Draft. GitHub's comparison currently reports the feature branch has diverged from `main` (1161 commits ahead and 3 behind); the merge state is dirty. Do not blindly merge/rebase this large branch. Reconcile the three newer base commits and review the complete release diff in a controlled, separately verified step.
+- No PR merge, live deployment, NJP activation, scheduled monitoring, candidate publishing, or live Supabase migration was performed.
+
+### Remaining release gates
+- Reconcile the feature branch with the current `main` history without losing feature work; rerun full CI after any reconciliation.
+- Continue file-by-file security and behavior review of the PR diff.
+- Complete real-account Founder, student, approved-teacher and suspended/unapproved-teacher acceptance tests.
+- Complete physical Vivo Android browser testing for camera permissions, live preview, filter switching, recording, audio, stop/restart, saved file and private lecture upload.
+- Keep PR #1 Draft and unmerged; do not deploy or activate NJP until separately authorized.
