@@ -28,7 +28,7 @@ function json(data: unknown, status = 200, origin: string | null = null): Respon
 
 async function readBoundedResponseText(response: Response, maxBytes: number): Promise<string> {
   const declared = response.headers.get("content-length");
-  if (declared !== null && (!/^\\d+$/.test(declared) || Number(declared) > maxBytes)) {
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes)) {
     try { void response.body?.cancel().catch(() => {}); } catch { /* Best-effort cleanup. */ }
     throw new RangeError("Upstream response is too large.");
   }
