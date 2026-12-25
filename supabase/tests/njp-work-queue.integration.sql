@@ -7,7 +7,7 @@ insert into public.opportunity_sources (
   original_document_required, is_active
 ) values
   ('11111111-1111-4111-8111-111111111111', 'National Jobs Portal', 'government_jobs', 'Pakistan', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true),
-  ('22222222-2222-4222-8222-222222222222', 'National Jobs Portal', 'government_jobs', 'Pakistan', 'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, true);
+  ('22222222-2222-4222-8222-222222222222', 'Federal Public Service Commission', 'government_jobs', 'Pakistan', 'fpsc.gov.pk', 'https://fpsc.gov.pk/jobs', true, true);
 
 insert into public.opportunity_candidates (id, source_id) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111'),
@@ -19,8 +19,8 @@ insert into public.opportunity_sources (
   original_document_required, is_active
 ) values (
   '33333333-3333-4333-8333-333333333333',
-  'National Jobs Portal', 'government_jobs', 'Pakistan',
-  'www.njp.gov.pk', 'https://www.njp.gov.pk/jobs/live', true, false
+  'National Jobs Portal (paused test fixture)', 'government_jobs', 'Pakistan',
+  'njp-paused.test', 'https://njp-paused.test/jobs/live', true, false
 );
 
 set role service_role;
