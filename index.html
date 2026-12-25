@@ -414,6 +414,18 @@
             </div>
 
             <div class="camera-box">
+              <div class="form-group">
+                <label for="cameraFilterSelect">Camera preview filter</label>
+                <select id="cameraFilterSelect" class="select-input" onchange="applyCameraFilter(this.value)">
+                  <option value="natural" selected>Natural • Original</option>
+                  <option value="bright">Clear Light</option>
+                  <option value="warm">Warm Tone</option>
+                  <option value="cool">Cool Blue</option>
+                  <option value="village-green">Village Green • Green &amp; Earth</option>
+                  <option value="mono">Classic Black &amp; White</option>
+                </select>
+                <span class="meta">Preview effect only — original recording remains unchanged for now.</span>
+              </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="follow-btn" onclick="openLiveCamera()">📷 Open Camera</button>
                 <button type="button" class="follow-btn" onclick="captureCameraVideo()">⏺ Record / Capture</button>
