@@ -61,6 +61,11 @@ export async function readPreviewRequest(req: Request, timeoutMs = PREVIEW_REQUE
 }
 
 
+/** Best-effort cleanup for rejected upstream responses; never await an untrusted cancel algorithm. */
+export function cancelPreviewResponseBody(response: Response): void {
+  try { void response.body?.cancel().catch(() => {}); } catch { /* Ignore cancellation failures. */ }
+}
+
 export const MAX_PREVIEW_UPSTREAM_RESPONSE_BYTES = 1024 * 1024;
 
 /** Read upstream JSON with a strict media type, byte ceiling, and timeout. */
@@ -77,7 +82,7 @@ export async function readBoundedPreviewJsonResponse(
     .split(";", 1)[0].trim().toLowerCase();
   if (mediaType !== "application/json" &&
       !/^application\/[a-z0-9.+-]+\+json$/.test(mediaType)) {
-    void response.body?.cancel().catch(() => {});
+    cancelPreviewResponseBody(response);
     throw new SyntaxError("Preview upstream response must be JSON.");
   }
   const declaredLength = response.headers.get("content-length");
