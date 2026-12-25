@@ -23,7 +23,6 @@ export type ScholarshipApplicant = {
   classLevel?: number;
   educationLevel?: string;
   subject?: string;
-  subjects?: string[];
   qualification?: string;
   experienceYears?: number;
   languages?: string[];
@@ -94,11 +93,8 @@ export function matchScholarshipToApplicant(
   }
 
   if (eligibility.subjects?.length) {
-    const applicantSubjects = [applicant.subject, ...(applicant.subjects ?? [])]
-      .filter((value): value is string => Boolean(value?.trim()))
-      .map((value) => value.trim().toLocaleLowerCase());
-    if (!applicantSubjects.length) missing("Subject or teaching discipline");
-    else if (!eligibility.subjects.some((value) => applicantSubjects.includes(value.trim().toLocaleLowerCase()))) {
+    if (!applicant.subject) missing("Subject or teaching discipline");
+    else if (!eligibility.subjects.some((v) => v.toLocaleLowerCase() === applicant.subject!.toLocaleLowerCase())) {
       fail("Applicant subject is not in the stated eligible subjects.");
     }
   }
@@ -139,38 +135,4 @@ export function matchScholarshipToApplicant(
     missingInformation,
     fundingCoverage: eligibility.fundingCoverage ?? "unknown",
   };
-}
-
-
-export type ScholarshipProfileInput = {
-  role?: string | null;
-  country?: string | null;
-  preferred_language?: string | null;
-  education_level?: string | null;
-  favourite_subject?: string | null;
-  qualification?: string | null;
-  teaching_subject?: string | null;
-};
-
-/** Adapts only existing profile fields; never guesses nationality, age, or experience. */
-export function buildScholarshipApplicantFromProfile(
-  profile: ScholarshipProfileInput,
-): ScholarshipApplicant | null {
-  if (profile.role !== "student" && profile.role !== "teacher") return null;
-  const applicant: ScholarshipApplicant = {
-    audience: profile.role,
-    country: profile.country?.trim() || undefined,
-    educationLevel: profile.education_level?.trim() || undefined,
-    languages: profile.preferred_language?.trim() ? [profile.preferred_language.trim()] : undefined,
-  };
-  if (profile.role === "student") {
-    const classMatch = profile.education_level?.trim().match(/^class\s*(6|7|8|9|10|11|12)$/i);
-    if (classMatch) applicant.classLevel = Number(classMatch[1]);
-    applicant.subject = profile.favourite_subject?.trim() || undefined;
-  } else {
-    applicant.qualification = profile.qualification?.trim() || undefined;
-    applicant.subjects = (profile.teaching_subject ?? "").split(",")
-      .map((subject) => subject.trim()).filter(Boolean).slice(0, 20);
-  }
-  return applicant;
 }

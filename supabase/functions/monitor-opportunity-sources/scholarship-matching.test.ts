@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { matchScholarshipToApplicant, type ScholarshipEligibility, type ScholarshipApplicant } from "./scholarship-matching.ts";
+import { buildScholarshipApplicantFromProfile, matchScholarshipToApplicant, type ScholarshipEligibility, type ScholarshipApplicant } from "./scholarship-matching.ts";
 
 const student: ScholarshipApplicant = {
   audience: "student", country: "Pakistan", nationality: "Pakistani",
