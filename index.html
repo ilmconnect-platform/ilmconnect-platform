@@ -300,49 +300,17 @@
         </div>
       </div>
 
-      <div id="publishedTestsList" class="card">
-        <h3>Published Tests (Class 6–12, MDCAT, Other)</h3>
-        <div id="testsFeed" class="dict-result"><span class="meta">Loading tests...</span></div>
+      <div class="card" id="publishedTestsList">
+        <h3>Published Tests</h3>
+        <p class="meta">طلبہ کے لیے صرف منظور شدہ اور شائع شدہ ٹیسٹ دستیاب ہیں۔ ٹیسٹ کی فہرست، بورڈ اور کلاس کے فلٹر کے لیے محفوظ ٹیسٹ صفحہ استعمال کریں۔</p>
+        <a class="download-cta" href="student-tests.html">طلبہ کے ٹیسٹ دیکھیں</a>
       </div>
 
-      <div class="card" data-role-upload="teacher-or-founder">
-        <div class="card-header">
-          <div>
-            <h3>Teacher Topic-Wise MCQs Builder</h3>
-            <span class="meta">Write topic &amp; questions below for Class 6–12, MDCAT, or Other</span>
-          </div>
-          <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Hide / Show</button>
-        </div>
-        <div id="teacherBuilderPanel" style="display:block; margin-top:10px;">
-          <form id="testForm" onsubmit="createTeacherTest(event)" class="profile-form">
-            <div class="form-group">
-              <label for="testTitle">Topic / Test Title</label>
-              <input type="text" id="testTitle" placeholder="e.g. Chapter 3: Laws of Motion MCQs" required />
-            </div>
-            <div class="form-group">
-              <label for="testClass">Category / Class</label>
-              <select id="testClass" class="select-input">
-                <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-                <option>Class 9</option><option>Class 10</option>
-                <option selected>Class 11</option><option>Class 12</option>
-                <option>MDCAT</option><option>Other</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="questionText">Question</label>
-              <textarea id="questionText" rows="2" placeholder="Enter MCQ question"></textarea>
-            </div>
-            <div class="form-group"><label for="optionA">Option A</label><input type="text" id="optionA" placeholder="Option A" /></div>
-            <div class="form-group"><label for="optionB">Option B</label><input type="text" id="optionB" placeholder="Option B" /></div>
-            <div class="form-group"><label for="optionC">Option C</label><input type="text" id="optionC" placeholder="Option C" /></div>
-            <div class="form-group"><label for="optionD">Option D</label><input type="text" id="optionD" placeholder="Option D" /></div>
-            <div class="form-group"><label for="correctAnswer">Correct Answer (A / B / C / D or exact text)</label><input type="text" id="correctAnswer" placeholder="e.g. B" /></div>
-            <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question to List</button>
-            <div id="questionList" class="dict-result" style="margin-top:8px;"></div>
-            <button type="submit" class="download-cta" style="margin-top:10px;">Publish Topic MCQs</button>
-            <p id="testStatus" class="meta" style="color:#18d2b8;"></p>
-          </form>
-        </div>
+      <div class="card" id="secureTeacherTestBuilder">
+        <h3>Teacher Test Builder</h3>
+        <p class="meta">استاد کے بنائے ہوئے ٹیسٹ منظوری کے لیے جمع ہوتے ہیں۔ Founder کی منظوری کے بعد ہی طلبہ انہیں دیکھ سکتے ہیں۔</p>
+        <a class="follow-btn" href="teacher-test-create.html">محفوظ ٹیسٹ بنائیں</a>
+        <a class="follow-btn" href="teacher-results.html">ٹیسٹ کے نتائج دیکھیں</a>
       </div>
     </section>
 
