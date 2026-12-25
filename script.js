@@ -110,12 +110,15 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
-    const inferredContentType = file.type || (
+    const extensionContentType =
       /\.pdf$/i.test(file.name) ? "application/pdf" :
       /\.mp4$/i.test(file.name) ? "video/mp4" :
       /\.webm$/i.test(file.name) ? "video/webm" :
-      /\.mov$/i.test(file.name) ? "video/quicktime" : "application/octet-stream"
-    );
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "application/octet-stream";
+    const declaredContentType = String(file.type || "").split(";")[0].trim().toLowerCase();
+    const inferredContentType = declaredContentType && declaredContentType !== "application/octet-stream"
+      ? declaredContentType
+      : extensionContentType;
     xhr.setRequestHeader("Content-Type", inferredContentType);
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && evt.total > 0) {
@@ -791,7 +794,11 @@ async function publishTeacherLectureEnhanced() {
     if (status) status.textContent = "The selected file is empty or has an invalid size. Please choose another file.";
     return;
   }
-  if (!extensionOk || (file.type && !allowedTypes.includes(file.type))) {
+  const declaredFileType = String(file.type || "").split(";")[0].trim().toLowerCase();
+  const declaredTypeAllowed = !declaredFileType ||
+    allowedTypes.includes(declaredFileType) ||
+    declaredFileType === "application/octet-stream";
+  if (!extensionOk || !declaredTypeAllowed) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
       : "Only MP4, WebM, or MOV video files are accepted.";
