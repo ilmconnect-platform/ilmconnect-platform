@@ -173,3 +173,12 @@ jobs:
 
       - name: Verify private dictionary report constraints, access and rate limit
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/dictionary-report.integration.sql
+
+      - name: Create isolated answer-key policy test database
+        run: createdb ilmconnect_key_policy_test
+      - name: Build answer-key RLS fixture
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-key-policy.bootstrap.sql
+      - name: Apply answer-key access hardening migration
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225130000_require_active_teacher_for_answer_key_reads.sql
+      - name: Verify answer-key role and ownership isolation
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-key-policy.integration.sql
