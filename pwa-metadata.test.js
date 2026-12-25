@@ -46,3 +46,14 @@ test("web app manifest is installable as a standalone app", () => {
   assert.ok(manifest.icons.some((icon) => icon.src === "./app-icon.svg"));
   assert.ok(fs.existsSync("app-icon.svg"));
 });
+
+test("main app sets an iOS home-screen title", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const head = (html.match(/<head[\\s\\S]*?<\\/head>/i) || [""])[0];
+  assert.match(head, /<meta[^>]*name=["']apple-mobile-web-app-title["'][^>]*content=["']IlmConnect["']/i);
+});
+
+test("web app manifest supports both portrait and landscape device orientations", () => {
+  const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+  assert.equal(manifest.orientation, "any");
+});
