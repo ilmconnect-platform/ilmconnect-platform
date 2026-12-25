@@ -49,6 +49,7 @@ on:
       - "lecture-upload.test.js"
       - "camera-feature.test.js"
       - "style.css"
+      - "teacher-results.html"
       - "index.html"
       - "founder-dashboard.html"
       - "dictionary-core.js"
@@ -116,6 +117,9 @@ jobs:
 
       - name: Syntax-check lecture frontend and service worker
         run: node --check script.js && node --check sw.js
+
+      - name: Syntax-check teacher results grading module
+        run: python -c "from pathlib import Path; import re; s=Path('teacher-results.html').read_text(); m=re.search(r'<script type=\"module\">(.*?)</script>', s, re.S); assert m, 'teacher results module missing'; Path('/tmp/teacher-results-check.mjs').write_text(m.group(1))" && node --check /tmp/teacher-results-check.mjs
 
       - name: Test profile photo upload validation and storage handling
         run: node --test profile-photo.test.js
