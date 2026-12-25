@@ -42,3 +42,60 @@ export async function recordMonitoringRunFailure(
     return "failed";
   }
 }
+
+
+export type MonitoringRunFinalizationOutcome =
+  | "finalized"
+  | "failed_recorded"
+  | "unconfirmed";
+
+export type MonitoringRunFinalizationResult = {
+  outcome: MonitoringRunFinalizationOutcome;
+  failureAudit: MonitoringRunFailureAuditResult;
+};
+
+/**
+ * Attempts normal run finalization and, if that write fails, attempts one
+ * terminal failure update. "unconfirmed" explicitly means neither write was
+ * acknowledged; it is not a durable recovery guarantee.
+ */
+export async function finalizeMonitoringRunWithFailureAudit(
+  runId: string | null,
+  finalDetails: Record<string, unknown>,
+  failureMessage: string,
+  update: MonitoringRunAuditUpdate,
+  finishedAt = new Date().toISOString(),
+): Promise<MonitoringRunFinalizationResult> {
+  if (!runId) {
+    return { outcome: "unconfirmed", failureAudit: "not_attempted" };
+  }
+
+  let finalizationFailed = false;
+  try {
+    const response = await update(
+      `monitoring_runs?id=eq.${encodeURIComponent(runId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(finalDetails),
+      },
+    );
+    finalizationFailed = !response.ok;
+  } catch {
+    finalizationFailed = true;
+  }
+
+  if (!finalizationFailed) {
+    return { outcome: "finalized", failureAudit: "recorded" };
+  }
+
+  const failureAudit = await recordMonitoringRunFailure(
+    runId,
+    failureMessage,
+    update,
+    finishedAt,
+  );
+  return {
+    outcome: failureAudit === "recorded" ? "failed_recorded" : "unconfirmed",
+    failureAudit,
+  };
+}
