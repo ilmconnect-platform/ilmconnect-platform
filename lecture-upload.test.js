@@ -84,7 +84,7 @@ test("upload helper refuses a session belonging to another account", async () =>
 function loadCameraFormatHelpers(supportedTypes = []) {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function getSupportedCameraRecorderMimeType(");
-  const end = source.indexOf("\\nfunction captureCameraVideo(", start);
+  const end = source.indexOf("\nfunction captureCameraVideo(", start);
   assert.notEqual(start, -1, "camera MIME helper must exist");
   assert.notEqual(end, -1, "camera MIME helper must end before capture function");
   class FakeMediaRecorder {
