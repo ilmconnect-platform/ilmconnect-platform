@@ -76,13 +76,13 @@ export async function readBoundedPreviewJsonResponse(
   const mediaType = (response.headers.get("content-type") ?? "")
     .split(";", 1)[0].trim().toLowerCase();
   if (mediaType !== "application/json" &&
-      !/^application\/[a-z0-9.+-]+\\+json$/.test(mediaType)) {
+      !/^application\/[a-z0-9.+-]+\+json$/.test(mediaType)) {
     void response.body?.cancel().catch(() => {});
     throw new SyntaxError("Preview upstream response must be JSON.");
   }
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null &&
-      (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+      (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
     void response.body?.cancel().catch(() => {});
     throw new RangeError("Preview upstream response is too large.");
   }
