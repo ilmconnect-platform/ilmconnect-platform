@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function loadUploadHelper(xhrBehavior = "success", session = { access_token: "token", user: { id: "user-1" } }) {
+function loadUploadHelper(xhrBehavior = "success", session = { access_token: "token", user: { id: "user-1" } }, removeBehavior = "success") {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("async function uploadMediaToSupabaseWithProgress(");
   const end = source.indexOf("\nasync function fetchProfileRole(", start);
@@ -27,18 +27,33 @@ function loadUploadHelper(xhrBehavior = "success", session = { access_token: "to
       if (xhrBehavior === "http-error") queueMicrotask(() => { this.status = 403; this.responseText = JSON.stringify({ message: "new row violates storage policy" }); this.onload(); });
     }
   }
+  const storageCalls = [];
   const context = {
     SUPABASE_URL: "https://project.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "public-key",
-    supabase: { auth: { getSession: async () => ({ data: { session } }) } },
+    supabase: {
+      auth: { getSession: async () => ({ data: { session } }) },
+      storage: {
+        from(bucket) {
+          return {
+            async remove(paths) {
+              storageCalls.push({ bucket, paths });
+              if (removeBehavior === "throw") throw new Error("cleanup network failure");
+              if (removeBehavior === "error") return { error: { message: "cleanup denied" } };
+              return { data: paths, error: null };
+            }
+          };
+        }
+      }
+    },
     XMLHttpRequest: FakeXHR,
     encodeURIComponent,
     Date,
     Promise,
     queueMicrotask
   };
-  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.uploadHelper = uploadMediaToSupabaseWithProgress;", context);
-  return { upload: context.uploadHelper, get xhr() { return instance; } };
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.uploadHelper = uploadMediaToSupabaseWithProgress; globalThis.cleanupHelper = cleanupFailedLectureUpload;", context);
+  return { upload: context.uploadHelper, cleanup: context.cleanupHelper, storageCalls, get xhr() { return instance; } };
 }
 
 const file = { name: "lesson video.mp4", type: "video/mp4", size: 2048 };
@@ -53,6 +68,34 @@ test("upload helper sends authenticated file and reports completion", async () =
   assert.equal(h.xhr.headers.apikey, "public-key");
   assert.equal(h.xhr.timeout, 600000);
   assert.deepEqual(progress, [99, 100]);
+});
+
+test("failed lecture submission cleanup removes only the supplied uploaded object", async () => {
+  const h = loadUploadHelper();
+  const result = await h.cleanup("lecture-videos", "user-1/123-lesson.mp4");
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { cleaned: true, error: null });
+  assert.deepEqual(h.storageCalls, [{ bucket: "lecture-videos", paths: ["user-1/123-lesson.mp4"] }]);
+});
+
+test("failed lecture submission cleanup reports Storage policy errors", async () => {
+  const h = loadUploadHelper("success", undefined, "error");
+  const result = await h.cleanup("lecture-pdfs", "user-1/123-notes.pdf");
+  assert.equal(result.cleaned, false);
+  assert.equal(result.error.message, "cleanup denied");
+});
+
+test("failed lecture submission cleanup catches thrown network failures", async () => {
+  const h = loadUploadHelper("success", undefined, "throw");
+  const result = await h.cleanup("lecture-videos", "user-1/123-lesson.mp4");
+  assert.equal(result.cleaned, false);
+  assert.equal(result.error.message, "cleanup network failure");
+});
+
+test("failed lecture submission cleanup does not call Storage for an empty path", async () => {
+  const h = loadUploadHelper();
+  const result = await h.cleanup("lecture-videos", "");
+  assert.equal(result.cleaned, false);
+  assert.equal(h.storageCalls.length, 0);
 });
 
 test("upload helper reports a clear timeout failure", async () => {
