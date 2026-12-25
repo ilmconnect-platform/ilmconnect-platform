@@ -318,6 +318,24 @@ function getCameraConstraintProfiles() {
   ];
 }
 
+function getCameraFilterCss(preset) {
+  const filters = {
+    natural: "none",
+    bright: "brightness(1.12) contrast(1.06) saturate(1.04)",
+    warm: "sepia(0.16) saturate(1.12) contrast(1.03)",
+    cool: "saturate(0.92) hue-rotate(8deg) contrast(1.04)",
+    "village-green": "saturate(1.12) hue-rotate(-9deg) contrast(1.05) brightness(1.02)",
+    mono: "grayscale(1) contrast(1.08)"
+  };
+  return Object.prototype.hasOwnProperty.call(filters, preset) ? filters[preset] : filters.natural;
+}
+
+function applyCameraFilter(preset) {
+  const video = document.getElementById("cameraPreview");
+  if (!video) return;
+  video.style.filter = getCameraFilterCss(preset);
+}
+
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
@@ -347,6 +365,7 @@ async function openLiveCamera() {
     cameraStream = stream;
     if (video) {
       video.srcObject = cameraStream;
+      applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
       video.style.display = "block";
       await video.play().catch(() => {});
     }
