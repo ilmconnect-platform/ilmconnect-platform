@@ -110,11 +110,11 @@ function loadCameraFilterHelper() {
 function loadFilteredFrameHelper() {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function getCameraFilterCss(");
-  const end = source.indexOf("\\nfunction cleanupCameraRecordingPipeline(", start);
+  const end = source.indexOf("\nfunction cleanupCameraRecordingPipeline(", start);
   assert.notEqual(start, -1, "camera filter helper must exist");
   assert.notEqual(end, -1, "filtered frame helper boundary must exist");
   const context = {};
-  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.drawFrame = drawFilteredCameraFrame;", context);
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.drawFrame = drawFilteredCameraFrame;", context);
   return context.drawFrame;
 }
 
