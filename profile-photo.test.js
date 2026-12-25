@@ -156,7 +156,7 @@ test("profile photo editor saves the edited canvas image and refreshes profile p
   let saved = {};
   let rendered = false;
   const status = { textContent: "" };
-  const editor = { classList: { add(value) { this.added = value; } } };
+  const editor = { style: { display: "block" } };
   const input = { value: "selected" };
   const canvas = { toDataURL(type, quality) {
     assert.equal(type, "image/jpeg");
