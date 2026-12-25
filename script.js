@@ -513,6 +513,7 @@ function captureCameraVideo() {
     mediaRecorder.onerror = () => {
       recordedChunks = [];
       cleanupCameraRecordingPipeline();
+      releaseLiveCameraTracks();
       if (status) status.textContent = "Recording failed. Please try the phone camera option again.";
     };
     mediaRecorder.onstop = () => {
@@ -521,6 +522,7 @@ function captureCameraVideo() {
       cleanupCameraRecordingPipeline();
       if (!blob.size || !details) {
         recordedVideoFile = null;
+        releaseLiveCameraTracks();
         if (status) status.textContent = "The recorded video format is not supported. Please record with your phone camera and select the video.";
         return;
       }
@@ -537,6 +539,7 @@ function captureCameraVideo() {
   } catch (error) {
     recordedChunks = [];
     cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
     if (status) status.textContent = "Could not start recording. Opening your phone camera...";
     triggerNativeCameraFallback(status);
   }
