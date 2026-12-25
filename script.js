@@ -280,11 +280,41 @@ function saveProfileDetails() {
 function saveProfilePhoto(input) {
   const file = input?.files?.[0];
   if (!file) return;
+
+  const status = document.getElementById("profilePhotoStatus");
+  const setStatus = (message) => {
+    if (status) status.textContent = message;
+  };
+
+  if (!String(file.type || "").toLowerCase().startsWith("image/")) {
+    setStatus("Choose a valid image file.");
+    if (input) input.value = "";
+    return;
+  }
+
+  // Keep the encoded image small enough for browser localStorage limits.
+  const maxSize = 2 * 1024 * 1024;
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxSize) {
+    setStatus("Image must be smaller than 2 MB.");
+    if (input) input.value = "";
+    return;
+  }
+
   const reader = new FileReader();
+  reader.onerror = () => setStatus("Could not read this image. Please try another file.");
   reader.onload = () => {
-    const meta = getJson(IC_STORAGE.profileMeta, {});
-    meta.photo = reader.result;
-    setJson(IC_STORAGE.profileMeta, meta);
+    if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) {
+      setStatus("This image could not be processed. Please try another file.");
+      return;
+    }
+    try {
+      const meta = getJson(IC_STORAGE.profileMeta, {});
+      meta.photo = reader.result;
+      setJson(IC_STORAGE.profileMeta, meta);
+      setStatus("Profile picture saved.");
+    } catch (error) {
+      setStatus("Could not save this image. Browser storage may be full.");
+    }
   };
   reader.readAsDataURL(file);
 }
