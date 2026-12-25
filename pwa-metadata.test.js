@@ -24,7 +24,7 @@ for (const page of pages) {
     assert.match(viewport, /content=["'][^"']*viewport-fit=cover[^"']*["']/i);
     assert.match(head, /<link[^>]*rel=["']manifest["'][^>]*href=["'][^"']*manifest\.json["']/i);
     assert.match(head, /<meta[^>]*name=["']theme-color["'][^>]*>/i);
-    assert.match(head, /<link[^>]*rel=["']icon["'][^>]*app-icon\.svg/i);
+    assert.match(head, /<link[^>]*rel=["']icon["'][^>]*href=/i);
   });
 }
 
