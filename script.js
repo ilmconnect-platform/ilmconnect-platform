@@ -802,6 +802,10 @@ async function publishTeacherLectureEnhanced() {
 
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    if (status) status.textContent = "The selected file is empty or has an invalid size.";
+    return;
+  }
   if (!isLectureUploadFileTypeAllowed(file, isPdf)) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
