@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { writeAuditRecoveryEvent, type AuditRecoveryEvent } from "./audit-recovery-journal.ts";
+import { classifyPrimaryWriteOutcome, writeAuditRecoveryEvent, type AuditRecoveryEvent } from "./audit-recovery-journal.ts";
 
 const event: AuditRecoveryEvent = {
   schema_version: 1,
@@ -79,4 +79,12 @@ Deno.test("recovery journal reports transport errors as failed", async () => {
     fetcher: async () => { throw new Error("network unavailable"); },
   });
   assertEquals(result, "failed");
+});
+
+Deno.test("primary write outcome distinguishes no attempt, rejected write and ambiguous acknowledgement", () => {
+  assertEquals(classifyPrimaryWriteOutcome(false, false), "not_attempted");
+  assertEquals(classifyPrimaryWriteOutcome(true, false), "failed");
+  // A successful HTTP response without a confirmed run ID is ambiguous: the
+  // insert may have committed, so the recovery event must not call it failed.
+  assertEquals(classifyPrimaryWriteOutcome(true, true), "unknown");
 });
