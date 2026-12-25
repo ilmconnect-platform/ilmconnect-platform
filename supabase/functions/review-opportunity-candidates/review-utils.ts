@@ -1,6 +1,12 @@
 /** Best-effort cleanup for rejected upstream responses; never await stream cancellation. */
 export function cancelReviewResponseBody(response: Response): void {
-  cancelReviewResponseBody(response);
+  if (!response.body) return;
+  try {
+    // Do not await cancellation: an upstream stream may never settle its cancel promise.
+    void response.body.cancel().catch(() => {});
+  } catch {
+    // Cleanup is best-effort; the original response failure remains authoritative.
+  }
 }
 
 export type CandidateReviewAction = "mark_reviewed" | "reject";
