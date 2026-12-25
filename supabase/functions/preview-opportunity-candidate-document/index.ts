@@ -4,6 +4,7 @@ import {
   validateCandidatePreviewRecord,
   readPreviewRequest,
   validateSignedPreviewUrl,
+  readBoundedPreviewJsonResponse,
 } from "./preview-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -36,7 +37,7 @@ async function requireFounder(req: Request): Promise<string | null> {
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!userResponse.ok) return null;
-  const user = await userResponse.json();
+  const user = await readBoundedPreviewJsonResponse(userResponse, 16 * 1024);
   if (typeof user?.id !== "string") return null;
 
   const profileUrl = new URL("/rest/v1/profiles", SUPABASE_URL);
@@ -46,7 +47,7 @@ async function requireFounder(req: Request): Promise<string | null> {
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!profileResponse.ok) throw new Error("Founder role could not be checked.");
-  const profiles = await profileResponse.json();
+  const profiles = await readBoundedPreviewJsonResponse(profileResponse, 16 * 1024);
   if (!Array.isArray(profiles) || profiles.length !== 1 ||
       profiles[0].id !== user.id || profiles[0].role !== "founder") return null;
   return user.id;
@@ -96,7 +97,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!candidateResponse.ok) throw new Error("Candidate document record could not be loaded.");
-    const rows = await candidateResponse.json();
+    const rows = await readBoundedPreviewJsonResponse(candidateResponse, 32 * 1024);
     if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.id !== candidateId) {
       return json({ error: "Candidate not found." }, 404, origin);
     }
@@ -115,7 +116,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!signResponse.ok) throw new Error("Private original PDF is not available for preview.");
-    const signed = await signResponse.json();
+    const signed = await readBoundedPreviewJsonResponse(signResponse, 16 * 1024);
     const previewUrl = new URL(validateSignedPreviewUrl(
       signed?.signedURL,
       SUPABASE_URL!,
