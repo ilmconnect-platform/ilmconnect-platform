@@ -1043,3 +1043,17 @@ Students can:
 - The first CI attempts exposed the expected fixture mismatches (missing `source_type`, then duplicate official source key); both were corrected before the final validation.
 - Final validation for commit `145a467695e67917003c63917fd45d4edec23556`: Push run `51719247605` passed, and PR run `51719254221` passed. Both included the NJP PostgreSQL integration job and Deno type-check job.
 - This work changes only repository test fixtures. It does not apply migrations to live Supabase, activate NJP, start monitoring, publish opportunities, merge the Draft PR, or deploy the site.
+
+
+## 27. NJP worker transition review and lock-semantics clarification (25 December 2026)
+
+- Reviewed the committed claim, completion, failure, retry, lease-expiry, and source-pause SQL paths against the disposable PostgreSQL integration tests.
+- Confirmed the integration suite exercises stale and expired lease tokens, lease reclamation with a fresh token, exhausted retry budgets, retryable and terminal failure transitions, paused-source claim blocking, completion after reactivation, and both pause/claim transaction orders.
+- The PR CI run for plan commit `736233452b37b44feb9a3c574a95c5f8cbbd3246` completed successfully: Deno type check and NJP PostgreSQL integration jobs both passed (run `51719393977`).
+- During review, corrected an inaccurate SQL comment: `SKIP LOCKED` applies to the work-item lock; the source registry's `FOR SHARE` lock waits for a concurrent pause transaction, then the active-source predicate is evaluated before a lease is granted. This is a documentation-only correction to the migration; behavior is unchanged.
+- The correction is committed as `077ada6f63fa5584a39001fea959acf1788f190f`; its CI validation is pending.
+- No live Supabase migration, NJP activation, scheduled monitoring, candidate ingestion, public publishing, PR merge, or site deployment was performed. PR #1 remains Draft and unmerged.
+
+### Remaining validation
+- Re-run CI after the comment correction, then continue full feature-branch diff review and the remaining end-to-end checks for real founder/student/teacher accounts.
+- Keep NJP inactive until a separate authorization explicitly permits live parser testing and controlled activation.
