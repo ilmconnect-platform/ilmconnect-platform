@@ -431,10 +431,10 @@ test("upload helper infers PDF, MP4 and WebM content types from filenames", asyn
 test("lecture upload accepts generic mobile MIME metadata only with an allowed extension", () => {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("async function publishTeacherLectureEnhanced()");
-  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const end = source.indexOf("\\nfunction renderHomeFeedPosts(", start);
   const uploadFunction = source.slice(start, end);
-  assert.match(uploadFunction, /declaredFileType === "application\\/octet-stream"/);
-  assert.match(uploadFunction, /if \(!extensionOk \|\| !declaredTypeAllowed\)/);
-  assert.match(uploadFunction, /const extensionOk = isPdf[\\s\\S]{0,130}\\.pdf/);
-  assert.match(uploadFunction, /\\.\(mp4\|webm\|mov\)/);
+  assert.ok(uploadFunction.includes('declaredFileType === "application/octet-stream"'));
+  assert.ok(uploadFunction.includes("if (!extensionOk || !declaredTypeAllowed)"));
+  assert.ok(uploadFunction.includes("/\\\\.pdf$/i.test(file.name)"));
+  assert.ok(uploadFunction.includes("/\\\\.(mp4|webm|mov)$/i.test(file.name)"));
 });
