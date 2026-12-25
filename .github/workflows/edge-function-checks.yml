@@ -159,6 +159,8 @@ jobs:
 
       - name: Verify concurrent claims skip locked rows
         run: bash supabase/tests/njp-work-queue-concurrency.sh
+      - name: Verify concurrent NJP source pause blocks completion
+        run: bash supabase/tests/njp-work-queue-source-pause-race.sh
 
       - name: Verify private dictionary report constraints, access and rate limit
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/dictionary-report.integration.sql
