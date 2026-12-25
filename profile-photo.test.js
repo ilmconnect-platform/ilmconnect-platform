@@ -6,8 +6,12 @@ const vm = require("node:vm");
 const source = fs.readFileSync("script.js", "utf8");
 const start = source.indexOf("function saveProfilePhoto(");
 const end = source.indexOf("\nfunction saveAdminScope(", start);
+const renderStart = source.indexOf("function renderProfilePhoto(");
+const renderEnd = source.indexOf("\nfunction renderProfileStats(", renderStart);
 assert.notEqual(start, -1, "saveProfilePhoto must exist");
 assert.notEqual(end, -1, "saveProfilePhoto must end before saveAdminScope");
+assert.notEqual(renderStart, -1, "renderProfilePhoto must exist");
+assert.notEqual(renderEnd, -1, "renderProfilePhoto must end before renderProfileStats");
 
 function makeHarness(file) {
   const status = { textContent: "" };
