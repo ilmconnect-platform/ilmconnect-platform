@@ -429,6 +429,7 @@ test("upload helper infers PDF, MP4 and WebM content types from filenames", asyn
 });
 
 test("lecture upload file type validation accepts matching PDF and video formats", () => {
+  const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
   const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
   assert.notEqual(start, -1);
@@ -444,6 +445,7 @@ test("lecture upload file type validation accepts matching PDF and video formats
 });
 
 test("lecture upload file type validation rejects mismatched MIME and unsupported extensions", () => {
+  const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
   const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
   const context = {};
@@ -459,6 +461,7 @@ test("lecture upload file type validation rejects mismatched MIME and unsupporte
 });
 
 test("lecture upload file type validation permits blank or generic mobile MIME metadata for allowed extensions", () => {
+  const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
   const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
   const context = {};
