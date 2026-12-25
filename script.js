@@ -343,6 +343,21 @@ function applyCameraFilter(preset) {
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
+
+  // Reuse an already-open camera stream instead of requesting a second one.
+  const activeVideoTrack = cameraStream?.getVideoTracks?.().find((track) => track.readyState === "live");
+  if (activeVideoTrack) {
+    if (video) {
+      video.srcObject = cameraStream;
+      applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
+      video.style.display = "block";
+      await video.play().catch(() => {});
+    }
+    if (status) status.textContent = "Camera is already live. Tap Record / Capture.";
+    return;
+  }
+  if (cameraStream) releaseLiveCameraTracks();
+
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
       if (status) status.textContent = "Opening phone camera...";

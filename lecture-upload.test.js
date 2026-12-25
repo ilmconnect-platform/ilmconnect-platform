@@ -220,3 +220,56 @@ test("camera requests a clear 720p profile first and has lighter mobile fallback
   assert.equal(profiles[1].video.height.ideal, 480);
   assert.equal(profiles[3].audio, false);
 });
+
+
+function loadOpenLiveCamera(existingStream) {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function openLiveCamera(");
+  const end = source.indexOf("\nfunction getSupportedCameraRecorderMimeType(", start);
+  assert.notEqual(start, -1, "camera opener must exist");
+  assert.notEqual(end, -1, "camera opener boundary must exist");
+
+  const video = { style: {}, async play() {} };
+  const status = { textContent: "" };
+  const elements = {
+    cameraPreview: video,
+    cameraStatus: status,
+    cameraFilterSelect: { value: "warm" }
+  };
+  let requests = 0;
+  let releases = 0;
+  const context = {
+    cameraStream: existingStream,
+    navigator: { mediaDevices: { async getUserMedia() { requests++; return { getVideoTracks: () => [{ readyState: "live" }] }; } } },
+    document: { getElementById(id) { return elements[id] || null; } },
+    applyCameraFilter(preset) { context.appliedFilter = preset; },
+    releaseLiveCameraTracks() { releases++; context.cameraStream = null; },
+    getCameraConstraintProfiles() { return [{ video: true, audio: true }]; },
+    triggerNativeCameraFallback() { context.fallbacks = (context.fallbacks || 0) + 1; }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.openCamera = openLiveCamera;", context);
+  return { open: context.openCamera, context, video, status, get requests() { return requests; }, get releases() { return releases; } };
+}
+
+test("opening an already-live camera reuses its stream without requesting another", async () => {
+  const track = { readyState: "live" };
+  const stream = { getVideoTracks: () => [track] };
+  const h = loadOpenLiveCamera(stream);
+  await h.open();
+  assert.equal(h.requests, 0);
+  assert.equal(h.releases, 0);
+  assert.equal(h.video.srcObject, stream);
+  assert.equal(h.video.style.display, "block");
+  assert.equal(h.context.appliedFilter, "warm");
+  assert.match(h.status.textContent, /already live/);
+});
+
+test("opening camera again releases a stale stream before requesting a new one", async () => {
+  const staleTrack = { readyState: "ended" };
+  const stream = { getVideoTracks: () => [staleTrack] };
+  const h = loadOpenLiveCamera(stream);
+  await h.open();
+  assert.equal(h.releases, 1);
+  assert.equal(h.requests, 1);
+  assert.equal(h.context.cameraStream.getVideoTracks()[0].readyState, "live");
+});
