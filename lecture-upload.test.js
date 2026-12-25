@@ -415,3 +415,15 @@ test("upload helper infers a safe content type when mobile browsers omit file MI
   await h.upload(blankMimeFile, "lecture-videos", "user-1", () => {});
   assert.equal(h.xhr.headers["Content-Type"], "video/quicktime");
 });
+
+test("upload helper infers PDF, MP4 and WebM content types from filenames", async () => {
+  for (const [name, expected] of [
+    ["notes.pdf", "application/pdf"],
+    ["recording.mp4", "video/mp4"],
+    ["recording.webm", "video/webm"]
+  ]) {
+    const h = loadUploadHelper();
+    await h.upload({ name, type: "", size: 128 }, name.endsWith(".pdf") ? "lecture-pdfs" : "lecture-videos", "user-1", () => {});
+    assert.equal(h.xhr.headers["Content-Type"], expected, "incorrect MIME inference for " + name);
+  }
+});
