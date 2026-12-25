@@ -1021,3 +1021,16 @@ Students can:
 ### Next validation
 - Review queue transition invariants and the interaction between lease expiry, source pause, retries, and terminal failure.
 - Keep the PR draft and unmerged pending a complete feature-branch diff review.
+
+## 25. NJP claim-before-pause ordering validation (25 December 2026)
+- Added `njp-work-queue-claim-before-pause-race.sh` to exercise the opposite transaction order from the existing pause-before-claim test: a claim holds the eligible source-row lock first, then a concurrent pause waits for the claim transaction to finish.
+- Added the new race test to the PostgreSQL integration job in `.github/workflows/edge-function-checks.yml`.
+- Verified the new test file and workflow step are present on the feature branch.
+- GitHub Actions push run 51718796660 completed successfully on workflow commit `10ede2026cd5ca9be0b7b49eec40b0a6523c69f8`; its PostgreSQL job explicitly passed “Verify source pause waits for an in-flight NJP claim”.
+- Pull-request run 51718783186 completed successfully on test commit `15bb1de7727c4d0b01c8fd148c6524ebdc0fd386`; Deno and PostgreSQL jobs passed. That PR run predates the workflow-step addition, so the push run above is the authoritative run for the newly added step.
+- Earlier push run 51718775665 also passed the existing PostgreSQL and Deno jobs, but did not yet contain the new claim-before-pause workflow step.
+- These are disposable CI PostgreSQL checks only. No live Supabase migration, NJP activation, Edge Function deployment, scheduled monitoring, automatic publishing, or PR merge was performed.
+
+### Next validation
+- Review all queue transition functions and their lock ordering for deadlock risks across claim, complete, fail, retry, and source-pause paths.
+- Check the complete feature-branch diff against `main` before changing the PR from Draft.
