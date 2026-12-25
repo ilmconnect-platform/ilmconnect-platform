@@ -1,3 +1,11 @@
+export function classifyPrimaryWriteOutcome(
+  attempted: boolean,
+  acknowledged: boolean,
+): "not_attempted" | "failed" | "unknown" {
+  if (!attempted) return "not_attempted";
+  return acknowledged ? "unknown" : "failed";
+}
+
 export type AuditRecoveryEvent = {
   schema_version: 1;
   event_id: string;
