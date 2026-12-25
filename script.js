@@ -437,7 +437,7 @@ function createFilteredCameraRecordingStream(video, preset) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context || typeof context.drawImage !== "function") return null;
+  if (!context || typeof context.drawImage !== "function" || !("filter" in context)) return null;
 
   cameraRecordingCanvas = canvas;
   const paintFrame = () => {
