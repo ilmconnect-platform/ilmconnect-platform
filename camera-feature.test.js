@@ -54,3 +54,23 @@ test("recorded video filenames use only recognized media formats", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(getDetails("video/quicktime", ""))), { type: "video/quicktime", extension: "mov" });
   assert.equal(getDetails("application/octet-stream", ""), null);
 });
+
+test("page exit stops recording, releases camera resources, and detaches preview", () => {
+  let stopped = false;
+  let pipelineCleaned = false;
+  let tracksReleased = false;
+  const video = { srcObject: { active: true }, style: { display: "block" }, pause() { this.paused = true; } };
+  const cleanup = loadFunction("cleanupCameraOnPageExit", "publishTeacherLectureEnhanced", {
+    mediaRecorder: { state: "recording", stop() { stopped = true; } },
+    cleanupCameraRecordingPipeline() { pipelineCleaned = true; },
+    releaseLiveCameraTracks() { tracksReleased = true; },
+    document: { getElementById() { return video; } }
+  });
+  cleanup();
+  assert.equal(stopped, true);
+  assert.equal(pipelineCleaned, true);
+  assert.equal(tracksReleased, true);
+  assert.equal(video.srcObject, null);
+  assert.equal(video.style.display, "none");
+  assert.equal(video.paused, true);
+});
