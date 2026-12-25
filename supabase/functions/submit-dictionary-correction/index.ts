@@ -26,6 +26,41 @@ function json(data: unknown, status = 200, origin: string | null = null): Respon
   return new Response(JSON.stringify(data), { status, headers });
 }
 
+async function readBoundedResponseText(response: Response, maxBytes: number): Promise<string> {
+  const declared = response.headers.get("content-length");
+  if (declared !== null && (!/^\\d+$/.test(declared) || Number(declared) > maxBytes)) {
+    try { void response.body?.cancel().catch(() => {}); } catch { /* Best-effort cleanup. */ }
+    throw new RangeError("Upstream response is too large.");
+  }
+  if (!response.body) throw new SyntaxError("Upstream response body is missing.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let pendingRead = false;
+  try {
+    while (true) {
+      pendingRead = true;
+      const part = await reader.read();
+      pendingRead = false;
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) throw new RangeError("Upstream response is too large.");
+      chunks.push(part.value);
+    }
+  } catch (error) {
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Never await stream cancellation. */ }
+    throw error;
+  } finally {
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* Stream may already be closed. */ }
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 function configured(): boolean {
   return Boolean(SUPABASE_URL && SERVICE_ROLE_KEY && ANON_KEY);
 }
@@ -40,10 +75,11 @@ async function authenticatedUserId(req: Request): Promise<string | null> {
   });
   if (!response.ok) return null;
 
-  const raw = await response.text();
-  if (raw.length > MAX_AUTH_RESPONSE_BYTES) return null;
   let user: unknown;
-  try { user = JSON.parse(raw); } catch { return null; }
+  try {
+    const raw = await readBoundedResponseText(response, MAX_AUTH_RESPONSE_BYTES);
+    user = JSON.parse(raw);
+  } catch { return null; }
   if (!user || typeof user !== "object" || Array.isArray(user)) return null;
   const id = (user as Record<string, unknown>).id;
   if (typeof id !== "string" ||
@@ -109,14 +145,18 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!response.ok) {
-      const errorText = (await response.text()).slice(0, 4_096);
+      const errorText = (await readBoundedResponseText(response, 4_096).catch(() => "")).slice(0, 4_096);
       if (errorText.includes("dictionary_report_rate_limited")) {
         return json({ error: "Report limit reached. Please try again later." }, 429, origin);
       }
       return json({ error: "The report could not be saved. Please try again later." }, 500, origin);
     }
 
-    const rows: unknown = await response.json();
+    const confirmationText = await readBoundedResponseText(response, 16 * 1024);
+    let rows: unknown;
+    try { rows = JSON.parse(confirmationText); } catch {
+      return json({ error: "The report service returned an invalid confirmation." }, 502, origin);
+    }
     if (!Array.isArray(rows) || rows.length !== 1 || !rows[0] ||
         typeof rows[0] !== "object" || typeof rows[0].id !== "string") {
       return json({ error: "The report service returned an invalid confirmation." }, 502, origin);
