@@ -278,7 +278,9 @@ test("filtered recording stream captures 30fps canvas frames and preserves micro
   const stream = create(sourceVideo, "natural");
   assert.equal(canvas.width, 1280);
   assert.equal(canvas.height, 720);
-  assert.deepEqual(combinedTracks.map((track) => track.id), ["filtered-video", "microphone"]);
+  assert.equal(combinedTracks.length, 2);
+  assert.equal(combinedTracks[0].id, "filtered-video");
+  assert.equal(combinedTracks[1].id, "microphone");
   assert.equal(stream instanceof FakeMediaStream, true);
   assert.equal(drawn.length, 1);
   assert.equal(drawn[0][1], "warm");
