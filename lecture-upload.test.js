@@ -428,6 +428,47 @@ test("upload helper infers PDF, MP4 and WebM content types from filenames", asyn
   }
 });
 
+test("lecture upload file type validation accepts matching PDF and video formats", () => {
+  const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
+  const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.validate = isLectureUploadFileTypeAllowed;", context);
+  for (const file of [
+    { name: "notes.PDF", type: "application/pdf" },
+    { name: "lesson.mp4", type: "video/mp4; codecs=avc1" },
+    { name: "lesson.webm", type: "video/webm" },
+    { name: "lesson.mov", type: "video/quicktime" }
+  ]) assert.equal(context.validate(file, /\.pdf$/i.test(file.name)), true, file.name);
+});
+
+test("lecture upload file type validation rejects mismatched MIME and unsupported extensions", () => {
+  const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
+  const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.validate = isLectureUploadFileTypeAllowed;", context);
+  for (const file of [
+    { name: "lesson.mp4", type: "video/webm" },
+    { name: "lesson.webm", type: "video/mp4" },
+    { name: "lesson.mov", type: "video/mp4" },
+    { name: "lesson.exe", type: "video/mp4" },
+    { name: "lesson.3gp", type: "video/mp4" },
+    { name: "notes.pdf", type: "video/mp4" }
+  ]) assert.equal(context.validate(file, /\.pdf$/i.test(file.name)), false, file.name);
+});
+
+test("lecture upload file type validation permits blank or generic mobile MIME metadata for allowed extensions", () => {
+  const start = source.indexOf("function isLectureUploadFileTypeAllowed(");
+  const end = source.indexOf("\nasync function publishTeacherLectureEnhanced(", start);
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.validate = isLectureUploadFileTypeAllowed;", context);
+  assert.equal(context.validate({ name: "camera.mp4", type: "" }, false), true);
+  assert.equal(context.validate({ name: "camera.webm", type: "application/octet-stream" }, false), true);
+  assert.equal(context.validate({ name: "notes.pdf", type: "" }, true), true);
+  assert.equal(context.validate({ name: "camera.3gp", type: "" }, false), false);
+});
+
 test("lecture upload rejects a declared MIME type that conflicts with the filename extension", () => {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("async function publishTeacherLectureEnhanced()");
