@@ -407,9 +407,12 @@ function getRecordedVideoFileDetails(blobType, recorderType) {
 function drawFilteredCameraFrame(context, video, preset) {
   if (!context || !video || !video.videoWidth || !video.videoHeight) return false;
   context.filter = getCameraFilterCss(preset);
-  context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-  context.filter = "none";
-  return true;
+  try {
+    context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+    return true;
+  } finally {
+    context.filter = "none";
+  }
 }
 
 function cleanupCameraRecordingPipeline() {
