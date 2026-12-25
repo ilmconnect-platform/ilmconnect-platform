@@ -4,6 +4,7 @@ import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-moni
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 import { finalizeMonitoringRunWithFailureAudit, recordMonitoringRunFailure, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
+import { writeAuditRecoveryEvent } from "./audit-recovery-journal.ts";
 
 type OpportunitySource = {
   id: string;
@@ -21,6 +22,9 @@ const MONITOR_SECRET = Deno.env.get("OPPORTUNITY_MONITOR_SECRET");
 const NJP_PRIVATE_INTAKE_ENABLED = Deno.env.get("NJP_PRIVATE_INTAKE_ENABLED") === "true";
 // Separate opt-in: queue processing remains off unless explicitly enabled server-side.
 const NJP_DURABLE_WORKER_ENABLED = Deno.env.get("NJP_DURABLE_WORKER_ENABLED") === "true";
+// Optional provider-agnostic fallback; disabled unless both server-side secrets are configured.
+const AUDIT_RECOVERY_URL = Deno.env.get("AUDIT_RECOVERY_URL");
+const AUDIT_RECOVERY_TOKEN = Deno.env.get("AUDIT_RECOVERY_TOKEN");
 
 const MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_SOURCES_PER_RUN = 10;
@@ -99,6 +103,8 @@ Deno.serve(async (req: Request) => {
 
   let activeRunId: string | null = null;
   let priorAuditResult: MonitoringRunFailureAuditResult | null = null;
+  let auditFailureStage: "run_insert" | "run_finalize" | "failure_finalize" = "run_insert";
+  const invocationId = crypto.randomUUID();
   try {
     const sourcesReadSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const sourcesResponse = await db(
@@ -138,6 +144,7 @@ Deno.serve(async (req: Request) => {
     const runId = runRows?.[0]?.id;
     if (!runId) throw new Error("Monitoring run record did not return an ID.");
     activeRunId = runId;
+    auditFailureStage = "failure_finalize";
 
     const results: Array<Record<string, unknown>> = [];
     for (const source of dueSources) {
@@ -279,6 +286,7 @@ Deno.serve(async (req: Request) => {
     const finishedAt = new Date().toISOString();
     const candidatesDiscovered = Number(njpIntake.candidates_discovered ?? 0);
     const queued = Number(njpIntake.queued ?? 0);
+    auditFailureStage = "run_finalize";
     const finalization = await finalizeMonitoringRunWithFailureAudit(
       runId,
       {
@@ -306,6 +314,7 @@ Deno.serve(async (req: Request) => {
     activeRunId = null;
     if (finalization.outcome !== "finalized") {
       priorAuditResult = finalization.failureAudit;
+      if (finalization.failureAudit !== "recorded") auditFailureStage = "failure_finalize";
       throw new Error("Could not finalize the monitoring run record.");
     }
 
@@ -325,9 +334,27 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
     const failureAudit = priorAuditResult ?? await recordMonitoringRunFailure(activeRunId, message, db);
-    const auditPersistence = failureAudit === "recorded" ? "recorded" : "unconfirmed";
+    const recoveryJournal = failureAudit === "recorded"
+      ? "not_needed"
+      : await writeAuditRecoveryEvent({
+        schema_version: 1,
+        event_id: invocationId,
+        invocation_id: invocationId,
+        occurred_at: new Date().toISOString(),
+        stage: auditFailureStage,
+        primary_run_id: activeRunId,
+        primary_write_outcome: activeRunId ? "failed" : "not_attempted",
+        error_code: "MONITOR_AUDIT_WRITE_FAILED",
+        // Deliberately generic: do not forward arbitrary exception text or secrets.
+        diagnostic: "Primary monitoring audit write was not acknowledged.",
+      }, { endpoint: AUDIT_RECOVERY_URL, token: AUDIT_RECOVERY_TOKEN });
+    const auditPersistence = failureAudit === "recorded"
+      ? "recorded"
+      : recoveryJournal === "recorded"
+      ? "recovery_journal_acknowledged"
+      : "unconfirmed";
     if (auditPersistence === "unconfirmed") {
-      console.error("monitoring run audit persistence unconfirmed", { failureAudit });
+      console.error("monitoring run audit persistence unconfirmed", { failureAudit, recoveryJournal });
     }
     console.error("opportunity source monitor failed", message);
     return json({ error: message, audit_persistence: auditPersistence }, 500);
