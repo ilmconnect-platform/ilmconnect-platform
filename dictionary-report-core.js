@@ -23,7 +23,11 @@ function cleanText(value, maxLength) {
 function containsContactDetails(value) {
   const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
   const phone = /(?:\+?\d[\d ()-]{7,}\d)/;
-  return email.test(value) || phone.test(value);
+  const url = /(?:https?:\/\/|www\.)\S+/i;
+  const socialHandle = /(?:^|\s)@[A-Z0-9_.]{2,}/i;
+  const contactPlatform = /\b(?:contact|message|dm|reach)\s+(?:me\s+)?(?:on\s+)?(?:whatsapp|telegram|instagram|facebook|discord|snapchat)\b/i;
+  return email.test(value) || phone.test(value) || url.test(value) ||
+    socialHandle.test(value) || contactPlatform.test(value);
 }
 
 /**
@@ -62,7 +66,7 @@ export function buildDictionaryCorrectionReport(input) {
     return { status: "invalid", reason: "invalid_details" };
   }
 
-  if (containsContactDetails(correction || "") || containsContactDetails(details || "")) {
+  if ([term, correction || "", details || ""].some(containsContactDetails)) {
     return { status: "invalid", reason: "contact_details_not_allowed" };
   }
 
