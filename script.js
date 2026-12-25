@@ -442,7 +442,8 @@ function createFilteredCameraRecordingStream(video, preset) {
   cameraRecordingCanvas = canvas;
   const paintFrame = () => {
     if (!cameraRecordingCanvas || !cameraRecordingStream) return;
-    drawFilteredCameraFrame(context, video, preset);
+    const activePreset = document.getElementById("cameraFilterSelect")?.value || preset;
+    drawFilteredCameraFrame(context, video, activePreset);
     cameraRecordingAnimationFrame = requestAnimationFrame(paintFrame);
   };
   const videoStream = canvas.captureStream(30);
