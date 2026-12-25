@@ -17,22 +17,22 @@ const pages = [
 for (const page of pages) {
   test(`${page} exposes consistent mobile PWA metadata`, () => {
     const html = fs.readFileSync(page, "utf8");
-    const head = (html.match(/<head[\\s\\S]*?<\\/head>/i) || [""])[0];
+    const head = (html.match(/<head[\s\S]*?<\/head>/i) || [""])[0];
     const viewport = (head.match(/<meta[^>]*name=["']viewport["'][^>]*>/i) || [""])[0];
 
     assert.match(viewport, /content=["'][^"']*width=device-width[^"']*["']/i);
     assert.match(viewport, /content=["'][^"']*viewport-fit=cover[^"']*["']/i);
-    assert.match(head, /<link[^>]*rel=["']manifest["'][^>]*href=["'][^"']*manifest\\.json["']/i);
+    assert.match(head, /<link[^>]*rel=["']manifest["'][^>]*href=["'][^"']*manifest\.json["']/i);
     assert.match(head, /<meta[^>]*name=["']theme-color["'][^>]*>/i);
-    assert.match(head, /<link[^>]*rel=["']icon["'][^>]*app-icon\\.svg/i);
+    assert.match(head, /<link[^>]*rel=["']icon["'][^>]*app-icon\.svg/i);
   });
 }
 
 test("login page does not disable user zoom", () => {
   const html = fs.readFileSync("login.html", "utf8");
   const viewport = (html.match(/<meta[^>]*name=["']viewport["'][^>]*>/i) || [""])[0];
-  assert.doesNotMatch(viewport, /user-scalable\\s*=\\s*["']no/i);
-  assert.doesNotMatch(viewport, /maximum-scale\\s*=\\s*["']1(?:\\.0)?["']/i);
+  assert.doesNotMatch(viewport, /user-scalable\s*=\s*["']no/i);
+  assert.doesNotMatch(viewport, /maximum-scale\s*=\s*["']1(?:\.0)?["']/i);
 });
 
 test("web app manifest is installable as a standalone app", () => {
