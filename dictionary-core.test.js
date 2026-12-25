@@ -61,3 +61,9 @@ test("keeps shared scientific terms available only in their declared subjects", 
   assert.equal(lookupDictionaryWord("proton", "physics").status, "found");
   assert.equal(lookupDictionaryWord("proton", "biology").status, "subject_mismatch");
 });
+
+test("does not treat inherited JavaScript object properties as dictionary words", () => {
+  for (const word of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.deepEqual(lookupDictionaryWord(word), { status: "not_found" });
+  }
+});
