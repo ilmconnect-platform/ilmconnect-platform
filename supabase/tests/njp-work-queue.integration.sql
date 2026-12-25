@@ -618,6 +618,36 @@ begin
     raise exception 'paused-source completion changed the lease state';
   end if;
 
+  -- A worker may still report a genuine failure after its source is paused.
+  -- That closes the lease as retryable, but the inactive source must not be
+  -- claimable again until it is reactivated.
+  v_transition := public.fail_njp_discovery_work_item(
+    v_work_id, v_item.lease_token, 'worker failed while source was paused', 5
+  );
+  if v_transition <> 'retryable_failure' then
+    raise exception 'failure during source pause did not close the lease as retryable';
+  end if;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if found then
+    raise exception 'worker claimed work while the NJP source remained paused';
+  end if;
+
+  update public.opportunity_sources
+     set is_active = true
+   where id = '11111111-1111-4111-8111-111111111111';
+  update public.njp_discovery_work_items
+     set next_attempt_at = now() - interval '1 second'
+   where id = v_work_id;
+
+  select * into v_item
+    from public.claim_njp_discovery_work_items(1, 30);
+  if not found or v_item.id <> v_work_id or v_item.status <> 'leased'
+     or v_item.attempt_count <> 2 then
+    raise exception 'paused-source retry was not recoverable after reactivation';
+  end if;
+
   update public.opportunity_sources
      set is_active = true
    where id = '11111111-1111-4111-8111-111111111111';
