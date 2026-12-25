@@ -23,6 +23,7 @@ Status: implementation is in place; release verification remains open until real
   - `lecture-videos`: 50 MiB limit; MIME allowlist is MP4, WebM, and QuickTime.
 - The frontend stores the uploaded object path in `lectures.file_url` and creates 30-minute signed URLs after loading the lecture row. Refresh logic requests a fresh signed URL instead of reusing an expired feed URL.
 - The broad legacy `read_media` policy is not present in the lecture-specific policy set inspected.
+- **Cleanup gap found during the 25 December audit:** the live `storage.objects` policy list contains no DELETE policy for either lecture bucket. The frontend attempts `storage.remove([filePath])` if lecture-row insertion fails, but that removal is not authorized by the currently inspected RLS policies. Treat this as an orphan-object cleanup risk; do not assume the attempted cleanup succeeded. No production policy was changed during this audit.
 - GitHub Actions on commit `be3671639d02f7f64a7655c91627d604f3d7d8b1` passed both NJP PostgreSQL integration tests and Deno type checks. These jobs include lecture signed-URL refresh safeguards, upload timeout/cancellation safeguards, and private-media service-worker cache rules.
 
 ## Remaining verification before release
@@ -32,7 +33,7 @@ Status: implementation is in place; release verification remains open until real
    - founder must access all lecture files;
    - approved/published content must be retrievable only through the authorized flow;
    - expired signed URLs must stop working.
-2. Verify failed lecture-row insertion does not leave an inaccessible orphan object; confirm the cleanup path and required Storage DELETE authorization.
+2. Resolve the confirmed cleanup gap: design a narrowly scoped DELETE policy or trusted server-side cleanup path that permits only the uploader to remove their own unreferenced object (and Founder moderation where explicitly needed). Ensure it cannot delete another user's object or an object attached to an approved/published lecture. Add regression tests, then verify with real Storage HTTP requests. Do not grant broad DELETE access.
 3. Confirm rejected/deleted object cleanup and audit/review behavior. Do not delete legacy objects until their ownership and purpose are confirmed.
 4. Complete real Android/iPhone browser testing for camera capture, file selection, upload, and playback. Automated tests do not replace device testing.
 5. Recheck role-based access with separate accounts before describing the workflow as production-ready.
