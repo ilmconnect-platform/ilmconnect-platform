@@ -123,3 +123,24 @@ Deno.test("enqueue enforces its timeout while a response body is still streaming
     "timed out",
   );
 });
+
+Deno.test("enqueue timeout is not blocked by a response stream whose cancellation never settles", async () => {
+  const fetcher: NjpWorkItemFetchLike = async () => new Response(
+    new ReadableStream<Uint8Array>({
+      start() {
+        // Keep the read pending until the configured timeout fires.
+      },
+      cancel() {
+        return new Promise<void>(() => {
+          // Simulate an upstream stream with a non-settling cancellation hook.
+        });
+      },
+    }),
+    { status: 201, headers: { "content-type": "application/json" } },
+  );
+  await assertRejects(
+    () => enqueueNJPDiscoveryWorkItem(input, { ...config, timeoutMs: 5 }, fetcher),
+    Error,
+    "timed out",
+  );
+});
