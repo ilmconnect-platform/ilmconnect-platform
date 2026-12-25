@@ -236,6 +236,8 @@ jobs:
         run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-result-access.bootstrap.sql
       - name: Apply approved-teacher result access migration
         run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225180000_restrict_test_result_reads_to_approved_teachers.sql
+      - name: Apply RPC-only grading permission hardening
+        run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225210000_route_test_answer_grading_through_rpc.sql
       - name: Verify test result and review audit visibility
         run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-result-access.integration.sql
 
