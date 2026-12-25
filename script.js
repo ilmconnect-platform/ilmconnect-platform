@@ -770,6 +770,10 @@ function isLectureUploadFileTypeAllowed(file, isPdf) {
   return allowedTypes.includes(declaredFileType) && declaredFileType === expectedFileType;
 }
 
+function getLectureUploadSizeLimit(isPdf) {
+  return (isPdf ? 25 : 50) * 1024 * 1024;
+}
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
   if (lectureUploadInProgress) {
@@ -802,6 +806,7 @@ async function publishTeacherLectureEnhanced() {
 
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
+  const sizeLimit = getLectureUploadSizeLimit(isPdf);
   if (!Number.isFinite(file.size) || file.size <= 0) {
     if (status) status.textContent = "The selected file is empty or has an invalid size.";
     return;
