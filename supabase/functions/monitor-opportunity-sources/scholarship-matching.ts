@@ -189,7 +189,7 @@ export function buildScholarshipApplicantFromProfile(
   if (profile.role === "student") {
     const classMatch = educationLevel?.match(/^class\s*(6|7|8|9|10|11|12)$/i);
     if (classMatch) applicant.classLevel = Number(classMatch[1]);
-    applicant.board = board;
+    if (board) applicant.board = board;
     applicant.subject = profileText(profile.favourite_subject);
   } else {
     applicant.qualification = profileText(profile.qualification);
