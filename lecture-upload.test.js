@@ -394,3 +394,16 @@ test("lecture upload releases its in-flight guard in the upload finalizer", () =
   assert.notEqual(finalizerIndex, -1);
   assert.match(uploadFunction.slice(finalizerIndex), /setUploadLoader\(false, "", 0\);[\s\S]*lectureUploadInProgress = false;/);
 });
+
+
+test("lecture upload rejects empty or invalid-size files before starting upload", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const uploadFunction = source.slice(start, end);
+  const validationIndex = uploadFunction.indexOf("!Number.isFinite(file.size) || file.size <= 0");
+  const uploadIndex = uploadFunction.indexOf("uploadMediaToSupabaseWithProgress(");
+  assert.notEqual(validationIndex, -1, "empty and invalid file sizes must be rejected");
+  assert.ok(validationIndex < uploadIndex, "file-size validation must happen before Storage upload");
+  assert.match(uploadFunction.slice(validationIndex, uploadIndex), /selected file is empty or has an invalid size/i);
+});
