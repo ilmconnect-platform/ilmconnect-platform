@@ -1,6 +1,7 @@
 -- Prevent a queue claim from racing with an NJP source pause.
--- Lock both the work item and its registry row; SKIP LOCKED means a pause
--- transaction already holding the source row prevents new work from leasing.
+-- Lock both the work item and its registry row. The work-item lock uses
+-- SKIP LOCKED; the source-row share lock waits for a concurrent pause to
+-- finish, then re-checks the source's active state before leasing work.
 create or replace function public.claim_njp_discovery_work_items(
   p_batch_size integer default 5,
   p_lease_seconds integer default 300
