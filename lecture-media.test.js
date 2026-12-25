@@ -6,7 +6,7 @@ const vm = require("node:vm");
 function loadRefreshFunction(createFreshLectureSignedUrl) {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("async function refreshLectureMedia(element, lectureId) {");
-  const end = source.indexOf("\nasync function syncLecturesFromSupabase()", start);
+  const end = source.indexOf("\nasync function performLectureSyncFromSupabase()", start);
   assert.notEqual(start, -1, "refreshLectureMedia must exist");
   assert.notEqual(end, -1, "refreshLectureMedia must end before lecture sync");
   const context = { createFreshLectureSignedUrl };
