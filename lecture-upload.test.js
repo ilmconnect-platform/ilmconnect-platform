@@ -118,22 +118,33 @@ function loadFilteredFrameHelper() {
   return context.drawFrame;
 }
 
-test("selected camera filter is painted into each recorded video frame", () => {
+test("all camera filter presets are applied to recorded frames", () => {
   const drawFrame = loadFilteredFrameHelper();
   const calls = [];
-  const filters = [];
   const context = {
     _filter: "none",
-    set filter(value) { this._filter = value; filters.push(value); },
+    set filter(value) { this._filter = value; },
     get filter() { return this._filter; },
-    drawImage(...args) { calls.push(args); }
+    drawImage(...args) { calls.push({ args, filter: this.filter }); }
   };
   const video = { videoWidth: 1280, videoHeight: 720 };
-  assert.equal(drawFrame(context, video, "village-green"), true);
-  assert.ok(filters.some((value) => /hue-rotate/.test(value)), "selected filter must be applied before drawing");
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0], [video, 0, 0, 1280, 720]);
-  assert.equal(context.filter, "none");
+  const presets = [
+    ["natural", "none"],
+    ["bright", "brightness("],
+    ["warm", "sepia("],
+    ["cool", "hue-rotate("],
+    ["village-green", "hue-rotate("],
+    ["mono", "grayscale("]
+  ];
+
+  for (const [preset, expectedFilter] of presets) {
+    assert.equal(drawFrame(context, video, preset), true, `${preset} frame should draw`);
+    assert.ok(calls.at(-1).filter.includes(expectedFilter), `${preset} filter must be active during drawImage`);
+    assert.equal(context.filter, "none", `${preset} must reset canvas filter after drawing`);
+  }
+
+  assert.equal(calls.length, presets.length);
+  assert.deepEqual(calls[0].args, [video, 0, 0, 1280, 720]);
 });
 
 test("filtered frame helper safely rejects unavailable video dimensions", () => {
