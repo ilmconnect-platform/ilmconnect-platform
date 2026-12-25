@@ -428,6 +428,15 @@ test("upload helper infers PDF, MP4 and WebM content types from filenames", asyn
   }
 });
 
+test("lecture upload rejects a declared MIME type that conflicts with the filename extension", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const uploadFunction = source.slice(start, end);
+  assert.match(uploadFunction, /declaredFileType === expectedFileType/);
+  assert.match(uploadFunction, /const expectedFileType = isPdf/);
+});
+
 test("lecture upload accepts generic mobile MIME metadata only with an allowed extension", () => {
   const source = fs.readFileSync("script.js", "utf8");
   const start = source.indexOf("async function publishTeacherLectureEnhanced()");
