@@ -147,6 +147,16 @@ test("all camera filter presets are applied to recorded frames", () => {
   assert.deepEqual(calls[0].args, [video, 0, 0, 1280, 720]);
 });
 
+test("filtered frame helper resets canvas filter when drawing throws", () => {
+  const drawFrame = loadFilteredFrameHelper();
+  const context = {
+    filter: "none",
+    drawImage() { throw new Error("canvas draw failed"); }
+  };
+  assert.throws(() => drawFrame(context, { videoWidth: 640, videoHeight: 480 }, "warm"), /canvas draw failed/);
+  assert.equal(context.filter, "none");
+});
+
 test("filtered frame helper safely rejects unavailable video dimensions", () => {
   const drawFrame = loadFilteredFrameHelper();
   const context = { filter: "none", drawImage() { throw new Error("must not draw"); } };
