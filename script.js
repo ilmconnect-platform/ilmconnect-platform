@@ -795,9 +795,14 @@ async function publishTeacherLectureEnhanced() {
     return;
   }
   const declaredFileType = String(file.type || "").split(";")[0].trim().toLowerCase();
+  const expectedFileType = isPdf
+    ? "application/pdf"
+    : (/\.mp4$/i.test(file.name) ? "video/mp4" :
+      /\.webm$/i.test(file.name) ? "video/webm" :
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "");
   const declaredTypeAllowed = !declaredFileType ||
-    allowedTypes.includes(declaredFileType) ||
-    declaredFileType === "application/octet-stream";
+    declaredFileType === "application/octet-stream" ||
+    (allowedTypes.includes(declaredFileType) && declaredFileType === expectedFileType);
   if (!extensionOk || !declaredTypeAllowed) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
