@@ -121,3 +121,27 @@ test("unknown recorded camera formats are rejected instead of mislabeled", () =>
   const h = loadCameraFormatHelpers([]);
   assert.equal(h.videoDetails("video/unknown", ""), null);
 });
+
+
+function loadCameraConstraintProfiles() {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function getCameraConstraintProfiles(");
+  const end = source.indexOf("\nasync function openLiveCamera(", start);
+  assert.notEqual(start, -1, "camera constraint helper must exist");
+  assert.notEqual(end, -1, "camera constraint helper must end before camera opener");
+  const context = {};
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.cameraProfiles = getCameraConstraintProfiles;", context);
+  return context.cameraProfiles();
+}
+
+test("camera requests a clear 720p profile first and has lighter mobile fallbacks", () => {
+  const profiles = loadCameraConstraintProfiles();
+  assert.equal(profiles.length, 4);
+  assert.equal(profiles[0].video.width.ideal, 1280);
+  assert.equal(profiles[0].video.height.ideal, 720);
+  assert.equal(profiles[0].video.frameRate.ideal, 30);
+  assert.equal(profiles[0].audio.noiseSuppression, true);
+  assert.equal(profiles[1].video.width.ideal, 640);
+  assert.equal(profiles[1].video.height.ideal, 480);
+  assert.equal(profiles[3].audio, false);
+});
