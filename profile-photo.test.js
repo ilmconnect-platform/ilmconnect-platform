@@ -130,6 +130,12 @@ test("profile photo editor prepares a valid image and renders a square preview",
   assert.equal(calls.some((call) => call[0] === "draw"), true);
   context.target.rotateProfilePhoto(90);
   assert.equal(calls.some((call) => call[0] === "rotate" && Math.abs(call[1] - Math.PI / 2) < 0.00001), true);
+  const firstDraw = calls.find((call) => call[0] === "draw");
+  zoom.value = "2";
+  context.target.updateProfilePhotoPreview();
+  const draws = calls.filter((call) => call[0] === "draw");
+  assert.equal(draws.length, 2);
+  assert.equal(draws[1][4], firstDraw[4] * 2);
   assert.match(status.textContent, /Preview ready/i);
 });
 
