@@ -18,7 +18,7 @@ const pages = [
 for (const page of pages) {
   test(`${page} exposes consistent mobile PWA metadata`, () => {
     const html = fs.readFileSync(page, "utf8");
-    const head = (html.match(/<head[\s\S]*?<\/head>/i) || [""])[0];
+  const head = (html.match(/<head[\s\S]*?<\/head>/i) || [""])[0];
     const viewport = (head.match(/<meta[^>]*name=["']viewport["'][^>]*>/i) || [""])[0];
 
     assert.match(viewport, /content=["'][^"']*width=device-width[^"']*["']/i);
