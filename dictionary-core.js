@@ -41,8 +41,10 @@ export function normalizeDictionaryWord(value) {
 export function lookupDictionaryWord(word, subject = "all") {
   const key = normalizeDictionaryWord(word);
   if (!key) return { status: "empty" };
+  if (!Object.prototype.hasOwnProperty.call(DICTIONARY_ENTRIES, key)) {
+    return { status: "not_found" };
+  }
   const record = DICTIONARY_ENTRIES[key];
-  if (!record) return { status: "not_found" };
 
   if (record.ambiguous) {
     if (subject === "all") return { status: "needs_subject", subjects: record.subjects };
