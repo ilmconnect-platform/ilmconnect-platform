@@ -22,6 +22,7 @@ This function performs bounded official-source health checks and contains an opt
 
 - If a source error cannot be written to the registry, the run result explicitly reports that audit-write failure rather than silently treating it as recorded.
 - If a fatal error occurs after a run record is created, the function makes a best-effort attempt to mark that run failed with a bounded error summary.
+- Fatal-run audit persistence is isolated in `monitor-run-audit.ts`. Its Deno tests cover a successful terminal update, non-success HTTP responses, thrown request failures, absent run IDs, and bounded error fields. The CI monitor-helper test step includes `monitor-run-audit.test.ts`. A failed fallback write is logged and must not be represented as a confirmed persisted audit.
 
 ## Deployment gate
 Do not deploy or schedule this function until the project owner has:
