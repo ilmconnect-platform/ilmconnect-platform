@@ -16,13 +16,13 @@ $$;
 delete from storage.objects
 where bucket_id = 'lecture-videos'
   and name = '11111111-1111-4111-8111-111111111111/owner-mismatch.mp4';
-do $
+do $$;
 begin
   if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/owner-mismatch.mp4') then
     raise exception 'Uploader deleted an object whose Storage owner_id belongs to another user';
   end if;
 end;
-$;
+$$;
 -- Even the owner cannot delete an object attached to a pending lecture.
 delete from storage.objects
 where bucket_id = 'lecture-videos'
