@@ -78,25 +78,73 @@ Deno.test("marks unsupported profile details as non-matching rather than silentl
   assertEquals(result.status, "not_a_match");
 });
 
-
 Deno.test("adapts existing student profile fields and parses Class 11", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role:"student", country:" Pakistan ", preferred_language:"Urdu", education_level:"Class 11", favourite_subject:"Biology" });
-  assertEquals(applicant, { audience:"student", country:"Pakistan", educationLevel:"Class 11", languages:["Urdu"], classLevel:11, subject:"Biology" });
+  const applicant = buildScholarshipApplicantFromProfile({ role: "student", country: " Pakistan ", preferred_language: "Urdu", education_level: "Class 11", favourite_subject: "Biology" });
+  assertEquals(applicant, { audience: "student", country: "Pakistan", educationLevel: "Class 11", languages: ["Urdu"], classLevel: 11, subject: "Biology" });
 });
+
 Deno.test("preserves multiple teacher subjects", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role:"teacher", qualification:"B.Ed", teaching_subject:"Biology, Chemistry, Physics" });
-  assertEquals(applicant?.subjects, ["Biology","Chemistry","Physics"]);
+  const applicant = buildScholarshipApplicantFromProfile({ role: "teacher", qualification: "B.Ed", teaching_subject: "Biology, Chemistry, Physics" });
+  assertEquals(applicant?.subjects, ["Biology", "Chemistry", "Physics"]);
 });
+
 Deno.test("does not infer nationality or experience", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role:"teacher", teaching_subject:"Biology" });
+  const applicant = buildScholarshipApplicantFromProfile({ role: "teacher", teaching_subject: "Biology" });
   assertEquals(applicant?.nationality, undefined);
   assertEquals(applicant?.experienceYears, undefined);
 });
+
 Deno.test("rejects privileged roles for applicant matching", () => {
-  assertEquals(buildScholarshipApplicantFromProfile({ role:"founder" }), null);
-  assertEquals(buildScholarshipApplicantFromProfile({ role:"admin" }), null);
+  assertEquals(buildScholarshipApplicantFromProfile({ role: "founder" }), null);
+  assertEquals(buildScholarshipApplicantFromProfile({ role: "admin" }), null);
 });
+
 Deno.test("matches any listed teacher subject", () => {
-  const applicant = buildScholarshipApplicantFromProfile({ role:"teacher", teaching_subject:"Biology, Chemistry" })!;
-  assertEquals(matchScholarshipToApplicant({ audience:"teacher", subjects:["Chemistry"] }, applicant).status, "likely_match");
+  const applicant = buildScholarshipApplicantFromProfile({ role: "teacher", teaching_subject: "Biology, Chemistry" })!;
+  assertEquals(matchScholarshipToApplicant({ audience: "teacher", subjects: ["Chemistry"] }, applicant).status, "likely_match");
+});
+
+Deno.test("maps a student's existing board without changing the profile schema", () => {
+  const applicant = buildScholarshipApplicantFromProfile({ role: "student", board: " BISE Sukkur " });
+  assertEquals(applicant?.board, "BISE Sukkur");
+});
+
+Deno.test("requires board information only when the official criteria specify it", () => {
+  const result = matchScholarshipToApplicant({ audience: "student", boards: ["BISE Sukkur"] }, { audience: "student" });
+  assertEquals(result.status, "needs_more_information");
+  assertEquals(result.missingInformation, ["Educational board"]);
+});
+
+Deno.test("rejects a board that conflicts with the official criteria", () => {
+  const result = matchScholarshipToApplicant(
+    { audience: "student", boards: ["BISE Sukkur"] },
+    { audience: "student", board: "BISE Lahore" },
+  );
+  assertEquals(result.status, "not_a_match");
+});
+
+Deno.test("accepts matching board names with harmless whitespace and case differences", () => {
+  const result = matchScholarshipToApplicant(
+    { audience: "student", boards: ["bise sukkur"] },
+    { audience: "student", board: " BISE Sukkur " },
+  );
+  assertEquals(result.status, "likely_match");
+});
+
+Deno.test("returns null for a missing or malformed profile object", () => {
+  assertEquals(buildScholarshipApplicantFromProfile(null), null);
+  assertEquals(buildScholarshipApplicantFromProfile(undefined), null);
+  assertEquals(buildScholarshipApplicantFromProfile("student" as never), null);
+});
+
+Deno.test("ignores non-string profile values rather than throwing or coercing them", () => {
+  const applicant = buildScholarshipApplicantFromProfile({
+    role: "student", country: 123, board: ["BISE Sukkur"], preferred_language: false,
+    education_level: "Class 11", favourite_subject: null,
+  });
+  assertEquals(applicant?.country, undefined);
+  assertEquals(applicant?.board, undefined);
+  assertEquals(applicant?.languages, undefined);
+  assertEquals(applicant?.classLevel, 11);
+  assertEquals(applicant?.subject, undefined);
 });
