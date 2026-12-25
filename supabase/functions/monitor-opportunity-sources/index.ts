@@ -3,6 +3,7 @@ import { runRegistryGatedNJPDiscovery } from "./njp-monitor-orchestration.ts";
 import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-monitor-feature-gate.ts";
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
+import { recordMonitoringRunFailure } from "./monitor-run-audit.ts";
 
 type OpportunitySource = {
   id: string;
@@ -316,21 +317,11 @@ Deno.serve(async (req: Request) => {
     }, njpFailure ? 207 : 200);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
-    if (activeRunId) {
-      try {
-        const failedRun = await db(`monitoring_runs?id=eq.${encodeURIComponent(activeRunId)}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            status: "failed",
-            finished_at: new Date().toISOString(),
-            error_summary: message.slice(0, 500),
-            details: { fatal_error: message.slice(0, 1000), note: "Run failed before normal finalization. No opportunities were published." },
-          }),
-        });
-        if (!failedRun.ok) console.error("could not mark monitoring run failed", failedRun.status);
-      } catch (auditError) {
-        console.error("could not persist failed monitoring run", auditError);
-      }
+    const failureAudit = await recordMonitoringRunFailure(activeRunId, message, db);
+    if (failureAudit === "failed") {
+      console.error("could not persist failed monitoring run");
+    } else if (failureAudit === "not_attempted" && activeRunId === null) {
+      // No confirmed run ID exists, so there is no safe row to update.
     }
     console.error("opportunity source monitor failed", message);
     return json({ error: message }, 500);
