@@ -264,3 +264,10 @@ Historical architecture gate (written before the 24 December 2026 implementation
 - Country and nationality are checked separately so international calls are not incorrectly assumed to accept every applicant. Missing required profile details return `needs_more_information`; explicit conflicts return `not_a_match`.
 - Funding coverage is surfaced as a distinct value and defaults to `unknown`; the matcher never upgrades an unspecified or partial award to fully funded.
 - A `likely_match` is only a discovery hint, not verified eligibility. Official call documents and founder review remain mandatory. This helper is not yet connected to database storage, user profiles, the app UI, automatic discovery, or publication.
+
+
+## Scholarship profile adapter checkpoint
+- Added an adapter from existing profile fields to the scholarship matcher; student class levels 6–12 are parsed from the education-level field.
+- Teacher subject lists are split so an opportunity can match any declared teaching subject.
+- Nationality, age and years of experience are never inferred from missing or free-text profile fields.
+- This remains a backend helper only; authenticated profile reads, opportunity records, UI, discovery and publishing are not yet connected.
