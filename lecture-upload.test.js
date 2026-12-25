@@ -80,3 +80,44 @@ test("upload helper refuses a session belonging to another account", async () =>
   await assert.rejects(h.upload(file, "lecture-videos", "user-1", () => {}), /login session expired/);
   assert.equal(h.xhr, undefined);
 });
+
+function loadCameraFormatHelpers(supportedTypes = []) {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function getSupportedCameraRecorderMimeType(");
+  const end = source.indexOf("\\nfunction captureCameraVideo(", start);
+  assert.notEqual(start, -1, "camera MIME helper must exist");
+  assert.notEqual(end, -1, "camera MIME helper must end before capture function");
+  class FakeMediaRecorder {
+    static isTypeSupported(type) { return supportedTypes.includes(type); }
+  }
+  const context = { MediaRecorder: FakeMediaRecorder };
+  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.cameraMime = getSupportedCameraRecorderMimeType; globalThis.videoDetails = getRecordedVideoFileDetails;", context);
+  return context;
+}
+
+test("camera recorder selects a supported MP4 format when available", () => {
+  const h = loadCameraFormatHelpers(["video/mp4", "video/webm"]);
+  assert.equal(h.cameraMime(), "video/mp4");
+});
+
+test("camera recorder selects WebM when MP4 is unavailable", () => {
+  const h = loadCameraFormatHelpers(["video/webm;codecs=vp8,opus", "video/webm"]);
+  assert.equal(h.cameraMime(), "video/webm;codecs=vp8,opus");
+});
+
+test("camera recorder returns null when browser reports no supported format", () => {
+  const h = loadCameraFormatHelpers([]);
+  assert.equal(h.cameraMime(), null);
+});
+
+test("recorded camera formats map to matching upload extensions", () => {
+  const h = loadCameraFormatHelpers([]);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.videoDetails("video/mp4", ""))), { type: "video/mp4", extension: "mp4" });
+  assert.deepEqual(JSON.parse(JSON.stringify(h.videoDetails("video/webm;codecs=vp8", ""))), { type: "video/webm", extension: "webm" });
+  assert.deepEqual(JSON.parse(JSON.stringify(h.videoDetails("", "video/quicktime"))), { type: "video/quicktime", extension: "mov" });
+});
+
+test("unknown recorded camera formats are rejected instead of mislabeled", () => {
+  const h = loadCameraFormatHelpers([]);
+  assert.equal(h.videoDetails("video/unknown", ""), null);
+});
