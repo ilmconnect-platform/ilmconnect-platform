@@ -312,6 +312,7 @@ function saveProfilePhoto(input) {
       meta.photo = reader.result;
       setJson(IC_STORAGE.profileMeta, meta);
       setStatus("Profile picture saved.");
+      renderProfilePhoto();
     } catch (error) {
       setStatus("Could not save this image. Browser storage may be full.");
     }
@@ -960,7 +961,24 @@ function openTeacherProfileModal(teacherName) {
   openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: ${followersCount} • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
 }
 
+function renderProfilePhoto() {
+  const image = document.getElementById("profilePhotoPreview");
+  if (!image) return;
+  const meta = getJson(IC_STORAGE.profileMeta, {});
+  const photo = typeof meta.photo === "string" && meta.photo.startsWith("data:image/")
+    ? meta.photo
+    : "";
+  if (photo) {
+    image.src = photo;
+    image.hidden = false;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+  }
+}
+
 function renderProfileStats() {
+  renderProfilePhoto();
   const session = getSession();
   const posts = getJson(IC_STORAGE.lectures, []);
   const following = getJson(IC_STORAGE.following, []);
