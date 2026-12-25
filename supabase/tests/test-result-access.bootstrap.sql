@@ -12,7 +12,7 @@ grant usage on schema auth,public to authenticated;
 create table public.profiles(id uuid primary key, role text not null, teacher_public_status text not null);
 create table public.tests(id uuid primary key, teacher_id uuid not null);
 create table public.test_attempts(id uuid primary key,test_id uuid not null,student_id uuid not null);
-create table public.test_answers(id uuid primary key,attempt_id uuid not null);
+create table public.test_answers(id uuid primary key,attempt_id uuid not null,awarded_marks numeric,teacher_feedback text,reviewed_at timestamptz,reviewed_by uuid);
 create table public.test_answer_review_audit(id uuid primary key,attempt_id uuid not null);
 
 alter table public.test_attempts enable row level security;
@@ -20,6 +20,7 @@ alter table public.test_answers enable row level security;
 alter table public.test_answer_review_audit enable row level security;
 
 grant select on public.profiles,public.tests,public.test_attempts,public.test_answers,public.test_answer_review_audit to authenticated;
+grant update (awarded_marks,teacher_feedback,reviewed_at,reviewed_by) on public.test_answers to authenticated;
 create policy test_attempts_student_read on public.test_attempts for select to authenticated using (
  student_id=(select auth.uid()) or exists(select 1 from public.tests t where t.id=test_attempts.test_id and t.teacher_id=(select auth.uid()))
  or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='founder')
