@@ -99,3 +99,36 @@ test("camera preview playback rejection releases the stream and does not report 
   assert.match(status.textContent, /could not start/i);
   assert.doesNotMatch(status.textContent, /Camera live\./i);
 });
+
+
+test("page cleanup waits for MediaRecorder stop before releasing recording tracks", () => {
+  const start = source.indexOf("function cleanupCameraOnPageExit(");
+  const end = source.indexOf("\nwindow.addEventListener(\"pagehide\"", start);
+  assert.notEqual(start, -1, "cleanupCameraOnPageExit must exist");
+  assert.notEqual(end, -1, "cleanup function must end before pagehide registration");
+
+  let stopCalled = false;
+  let pipelineCleaned = false;
+  let tracksReleased = false;
+  const preview = {
+    pauseCalled: false,
+    srcObject: { active: true },
+    style: { display: "block" },
+    pause() { this.pauseCalled = true; }
+  };
+  const context = {
+    mediaRecorder: { state: "recording", stop() { stopCalled = true; } },
+    cleanupCameraRecordingPipeline() { pipelineCleaned = true; },
+    releaseLiveCameraTracks() { tracksReleased = true; },
+    document: { getElementById(id) { return id === "cameraPreview" ? preview : null; } }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\ntarget = cleanupCameraOnPageExit;", context);
+  context.target();
+
+  assert.equal(stopCalled, true);
+  assert.equal(pipelineCleaned, false);
+  assert.equal(tracksReleased, false);
+  assert.equal(preview.pauseCalled, true);
+  assert.equal(preview.srcObject, null);
+  assert.equal(preview.style.display, "none");
+});
