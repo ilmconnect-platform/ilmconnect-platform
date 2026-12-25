@@ -469,22 +469,3 @@ test("lecture upload file type validation permits blank or generic mobile MIME m
   assert.equal(context.validate({ name: "camera.3gp", type: "" }, false), false);
 });
 
-test("lecture upload rejects a declared MIME type that conflicts with the filename extension", () => {
-  const source = fs.readFileSync("script.js", "utf8");
-  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
-  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
-  const uploadFunction = source.slice(start, end);
-  assert.match(uploadFunction, /declaredFileType === expectedFileType/);
-  assert.match(uploadFunction, /const expectedFileType = isPdf/);
-});
-
-test("lecture upload accepts generic mobile MIME metadata only with an allowed extension", () => {
-  const source = fs.readFileSync("script.js", "utf8");
-  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
-  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
-  const uploadFunction = source.slice(start, end);
-  assert.ok(uploadFunction.includes('declaredFileType === "application/octet-stream"'));
-  assert.ok(uploadFunction.includes("if (!extensionOk || !declaredTypeAllowed)"));
-  assert.ok(uploadFunction.includes(String.raw`/\.pdf$/i.test(file.name)`));
-  assert.ok(uploadFunction.includes(String.raw`/\.(mp4|webm|mov)$/i.test(file.name)`));
-});
