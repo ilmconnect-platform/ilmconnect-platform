@@ -4,7 +4,7 @@ import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-moni
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 import { finalizeMonitoringRunWithFailureAudit, recordMonitoringRunFailure, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
-import { writeAuditRecoveryEvent } from "./audit-recovery-journal.ts";
+import { classifyPrimaryWriteOutcome, writeAuditRecoveryEvent } from "./audit-recovery-journal.ts";
 
 type OpportunitySource = {
   id: string;
@@ -104,6 +104,8 @@ Deno.serve(async (req: Request) => {
 
   let activeRunId: string | null = null;
   let confirmedRunId: string | null = null;
+  let runInsertAttempted = false;
+  let runInsertAcknowledged = false;
   let priorAuditResult: MonitoringRunFailureAuditResult | null = null;
   let auditFailureStage: "run_insert" | "run_finalize" | "failure_finalize" = "run_insert";
   const invocationId = crypto.randomUUID();
@@ -122,6 +124,7 @@ Deno.serve(async (req: Request) => {
       .slice(0, MAX_SOURCES_PER_RUN);
 
     const runInsertSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+    runInsertAttempted = true;
     const runInsert = await db("monitoring_runs", {
       method: "POST",
       signal: runInsertSignal,
@@ -141,6 +144,7 @@ Deno.serve(async (req: Request) => {
       }]),
     });
     if (!runInsert.ok) throw new Error("Could not create the monitoring run record.");
+    runInsertAcknowledged = true;
     const runRows = await readBoundedJson(runInsert, 64 * 1024, runInsertSignal);
     if (!Array.isArray(runRows)) throw new Error("Monitoring run insert returned an unexpected response.");
     const runId = runRows?.[0]?.id;
@@ -346,7 +350,9 @@ Deno.serve(async (req: Request) => {
         occurred_at: new Date().toISOString(),
         stage: auditFailureStage,
         primary_run_id: confirmedRunId,
-        primary_write_outcome: confirmedRunId ? "failed" : "not_attempted",
+        primary_write_outcome: auditFailureStage === "run_insert"
+          ? classifyPrimaryWriteOutcome(runInsertAttempted, runInsertAcknowledged)
+          : confirmedRunId ? "failed" : "not_attempted",
         error_code: "MONITOR_AUDIT_WRITE_FAILED",
         // Deliberately generic: do not forward arbitrary exception text or secrets.
         diagnostic: "Primary monitoring audit write was not acknowledged.",
