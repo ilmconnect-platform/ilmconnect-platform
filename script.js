@@ -356,6 +356,10 @@ function commitProfilePhotoEdit() {
     const meta = getJson(IC_STORAGE.profileMeta, {});
     meta.photo = dataUrl;
     setJson(IC_STORAGE.profileMeta, meta);
+    const savedMeta = getJson(IC_STORAGE.profileMeta, {});
+    if (!savedMeta || savedMeta.photo !== dataUrl) {
+      throw new Error("Profile photo could not be persisted");
+    }
     profilePhotoEditorImage = null;
     if (document.getElementById("profilePhotoEditor")) document.getElementById("profilePhotoEditor").style.display = "none";
     const input = document.getElementById("profilePhotoFile");
