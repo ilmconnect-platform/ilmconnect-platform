@@ -121,13 +121,16 @@ function loadFilteredFrameHelper() {
 test("selected camera filter is painted into each recorded video frame", () => {
   const drawFrame = loadFilteredFrameHelper();
   const calls = [];
+  const filters = [];
   const context = {
-    filter: "none",
+    _filter: "none",
+    set filter(value) { this._filter = value; filters.push(value); },
+    get filter() { return this._filter; },
     drawImage(...args) { calls.push(args); }
   };
   const video = { videoWidth: 1280, videoHeight: 720 };
   assert.equal(drawFrame(context, video, "village-green"), true);
-  assert.match(context.filter, /hue-rotate/);
+  assert.ok(filters.some((value) => /hue-rotate/.test(value)), "selected filter must be applied before drawing");
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0], [video, 0, 0, 1280, 720]);
   assert.equal(context.filter, "none");
