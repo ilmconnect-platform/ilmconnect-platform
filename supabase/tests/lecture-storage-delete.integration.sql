@@ -1,0 +1,51 @@
+\set ON_ERROR_STOP on
+-- Uploader may remove an unreferenced object from their own folder.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+delete from storage.objects
+where bucket_id = 'lecture-videos'
+  and name = '11111111-1111-4111-8111-111111111111/orphan.mp4';
+do $$
+begin
+  if exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/orphan.mp4') then
+    raise exception 'Uploader could not delete their own orphan object';
+  end if;
+end;
+$$;
+-- Even the owner cannot delete an object attached to a pending lecture.
+delete from storage.objects
+where bucket_id = 'lecture-videos'
+  and name = '11111111-1111-4111-8111-111111111111/pending.mp4';
+do $$
+begin
+  if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/pending.mp4') then
+    raise exception 'Uploader deleted an object attached to a pending lecture';
+  end if;
+end;
+$$;
+-- Published lecture objects are protected from owner cleanup too.
+delete from storage.objects
+where bucket_id = 'lecture-pdfs'
+  and name = '11111111-1111-4111-8111-111111111111/published.pdf';
+do $$
+begin
+  if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/published.pdf') then
+    raise exception 'Uploader deleted an object attached to a published lecture';
+  end if;
+end;
+$$;
+reset role;
+-- A different authenticated user cannot delete the first uploader's object.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+delete from storage.objects
+where bucket_id = 'lecture-videos'
+  and name = '11111111-1111-4111-8111-111111111111/pending.mp4';
+do $$
+begin
+  if not exists (select 1 from storage.objects where name = '11111111-1111-4111-8111-111111111111/pending.mp4') then
+    raise exception 'Another user deleted the uploader object';
+  end if;
+end;
+$$;
+reset role;
