@@ -28,7 +28,7 @@ language sql
 stable
 as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-$;
+$$;
 grant execute on function auth.uid() to anon, authenticated;
 create function storage.foldername(name text)
 returns text[]
