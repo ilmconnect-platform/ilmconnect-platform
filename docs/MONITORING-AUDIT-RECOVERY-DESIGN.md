@@ -98,3 +98,23 @@ Include end-to-end tests for the complete handler path, not only unit tests of t
 - Obtain separate owner authorization before setting secrets, enabling the adapter, deploying, scheduling, or activating any source.
 
 **Until every gate is reviewed and explicitly authorized: NJP inactive, worker disabled, Edge Function undeployed/unscheduled, PR Draft, no merge, and no Live deployment.**
+
+
+## 8. Repository implementation review (2026-12-25)
+
+The current feature branch has a provider-agnostic journal transport helper and the monitor catch path calls it after the primary failure-audit path is not acknowledged. The journal helper is disabled unless the separate server-side enable flag, endpoint, and token are all supplied. The current code also uses a bounded diagnostic, a 3-second request timeout, HTTPS-only endpoint validation, redirect rejection, and the invocation UUID as the idempotency key.
+
+The current CI command runs the helper-level tests for `monitor-run-audit.test.ts` and `audit-recovery-journal.test.ts`. The observed PR workflow passed these tests and the monitor type-check. This is not equivalent to full handler failure injection.
+
+**Remaining implementation/test gap:** the monitor handler's `Deno.serve` path is not yet exercised with injected database and journal dependencies. The next code change should introduce a narrow dependency seam (or extract the handler into a testable factory) without changing production defaults. The test must drive the actual request path and assert the response, primary-write call sequence, journal event, and that `published` remains zero for each injected failure.
+
+Before writing the handler tests, preserve these safety invariants:
+
+- Do not enable `AUDIT_RECOVERY_ENABLED` by default and do not add a real provider URL or token.
+- Do not add any production database, Storage, or Edge Function deployment step to CI.
+- Use disposable in-memory/fake HTTP dependencies for handler tests; use disposable Postgres only if a later integration test genuinely needs SQL behavior.
+- A journal 2xx is only an endpoint acknowledgement. The provider's durable append, idempotency, retention, and export semantics still require independent verification.
+- A normal monitor success must not be reported when the primary run insert or terminal finalization cannot be confirmed.
+- Do not publish any opportunity from this monitor; the current response and run record both report zero published items.
+
+This review section records the code/CI state only. It does not select a provider, certify persistence, authorize activation, or change any Live system.
