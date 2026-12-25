@@ -46,3 +46,56 @@ test("camera filter presets resolve safely and update the live preview", () => {
   context.target.applyCameraFilter("unknown-preset");
   assert.equal(preview.style.filter, "none");
 });
+
+
+test("camera preview playback rejection releases the stream and does not report a live camera", async () => {
+  const start = source.indexOf("async function openLiveCamera(");
+  const end = source.indexOf("\nfunction getSupportedCameraRecorderMimeType(", start);
+  assert.notEqual(start, -1, "openLiveCamera must exist");
+  assert.notEqual(end, -1, "openLiveCamera must end before recorder helpers");
+
+  let stopped = false;
+  let fallbackOpened = false;
+  const track = { readyState: "live", stop() { stopped = true; } };
+  const stream = {
+    getVideoTracks() { return [track]; },
+    getTracks() { return [track]; }
+  };
+  const status = { textContent: "" };
+  const video = {
+    style: {},
+    play() { return Promise.reject(new Error("playback blocked")); }
+  };
+  const context = {
+    letCameraStream: null,
+    navigator: { mediaDevices: { async getUserMedia() { return stream; } } },
+    document: {
+      visibilityState: "visible",
+      getElementById(id) {
+        return id === "cameraPreview" ? video
+          : id === "cameraStatus" ? status
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    getCameraConstraintProfiles() { return [{}]; },
+    applyCameraFilter() {},
+    triggerNativeCameraFallback() { fallbackOpened = true; }
+  };
+  const harness = `
+    let cameraStream = null;
+    function releaseLiveCameraTracks() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+    }
+    ` + source.slice(start, end) + "\ntarget = openLiveCamera;";
+  vm.runInNewContext(harness, context);
+  await context.target();
+
+  assert.equal(stopped, true);
+  assert.equal(fallbackOpened, true);
+  assert.match(status.textContent, /could not start/i);
+  assert.doesNotMatch(status.textContent, /Camera live\./i);
+});
