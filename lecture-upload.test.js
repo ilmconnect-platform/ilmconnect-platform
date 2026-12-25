@@ -407,3 +407,11 @@ test("lecture upload rejects empty or invalid-size files before starting upload"
   assert.ok(validationIndex < uploadIndex, "file-size validation must happen before Storage upload");
   assert.match(uploadFunction.slice(validationIndex, uploadIndex), /selected file is empty or has an invalid size/i);
 });
+
+
+test("upload helper infers a safe content type when mobile browsers omit file MIME", async () => {
+  const h = loadUploadHelper();
+  const blankMimeFile = { name: "recording.mov", type: "", size: 128 };
+  await h.upload(blankMimeFile, "lecture-videos", "user-1", () => {});
+  assert.equal(h.xhr.headers["Content-Type"], "video/quicktime");
+});
