@@ -733,11 +733,20 @@ function stopLiveCamera() {
 }
 
 function cleanupCameraOnPageExit() {
-  if (mediaRecorder && mediaRecorder.state !== "inactive") {
-    try { mediaRecorder.stop(); } catch (error) {}
+  const recordingActive = mediaRecorder && mediaRecorder.state !== "inactive";
+  if (recordingActive) {
+    // Let MediaRecorder dispatch its final dataavailable/stop events before
+    // releasing the source tracks used to build the recorded file.
+    try {
+      mediaRecorder.stop();
+    } catch (error) {
+      cleanupCameraRecordingPipeline();
+      releaseLiveCameraTracks();
+    }
+  } else {
+    cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
   }
-  cleanupCameraRecordingPipeline();
-  releaseLiveCameraTracks();
   const video = document.getElementById("cameraPreview");
   if (video) {
     video.pause?.();
