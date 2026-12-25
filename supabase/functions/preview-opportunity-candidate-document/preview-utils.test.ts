@@ -71,6 +71,19 @@ Deno.test("preview request parser times out on a stalled request body", async ()
   await assertRejects(() => readPreviewRequest(stalled, 5), DOMException);
 });
 
+Deno.test("preview request timeout does not wait for a stalled stream cancellation", async () => {
+  const stalledInit: RequestInit = {
+    method: "POST",
+    body: new ReadableStream<Uint8Array>({
+      pull() { return new Promise(() => {}); },
+      cancel() { return new Promise(() => {}); },
+    }),
+  };
+  Object.defineProperty(stalledInit, "duplex", { value: "half" });
+  const stalled = new Request("https://example.test/preview", stalledInit);
+  await assertRejects(() => readPreviewRequest(stalled, 5), DOMException);
+});
+
 Deno.test("preview request parser rejects malformed JSON and invalid UTF-8", async () => {
   const malformed = new Request("https://example.test/preview", { method: "POST", body: "{" });
   await assertRejects(() => readPreviewRequest(malformed), SyntaxError);
