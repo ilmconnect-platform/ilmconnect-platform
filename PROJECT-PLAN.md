@@ -1182,3 +1182,10 @@ Students can:
 - The feature branch's test-result migration contains the approved-student/teacher/Founder read rules from the latest `main` migration and also includes a separate approved-teacher grading UPDATE policy. Preserve that additional grading safeguard when reconciling; do not replace the feature migration with the shorter `main` version.
 - Reconciliation remains a controlled manual task: retain the reviewed feature worker, preserve the latest main result-read restrictions, compare the full migration and SQL integration fixtures, then rerun both CI jobs. Do not blindly rebase, force-push, merge, or activate the worker.
 - Current compare: feature branch is 1,207 commits ahead and 3 behind `main`; PR #1 remains Draft, open and unmerged. No live deployment, NJP activation, or production migration was performed.
+
+### 31.1 Controlled result-policy reconciliation (25 December 2026)
+- Reviewed the current merge-base comparison: the feature branch is 1,209 commits ahead and 3 commits behind `main`; the three commits resolve to one net file addition on `main` (the approved-teacher result-read migration). The NJP worker's add-then-remove history has no net worker file change on `main`, consistent with the deliberate removal recorded above.
+- Ported the current `main` result-read policy semantics into the feature migration while preserving the feature branch's additional approved-teacher grading UPDATE policy. The later RPC-only grading migration continues to revoke direct table writes, so the grading policy is subsequently dropped as intended; grading remains routed through the guarded RPC.
+- New commit: `a3b5080a690fdb81c1821fc250815bd8da2b336c` (`fix: align test result read policy with main security migration`).
+- GitHub Actions runs #1692 (push) and #1693 (pull_request) were queued/in progress when checked; no pass/fail conclusion is claimed yet.
+- No merge, rebase, deployment, production migration, NJP activation or schedule change was performed.
