@@ -61,6 +61,71 @@ export async function readPreviewRequest(req: Request, timeoutMs = PREVIEW_REQUE
 }
 
 
+export const MAX_PREVIEW_UPSTREAM_RESPONSE_BYTES = 1024 * 1024;
+
+/** Read upstream JSON with a strict media type, byte ceiling, and timeout. */
+export async function readBoundedPreviewJsonResponse(
+  response: Response,
+  maxBytes = MAX_PREVIEW_UPSTREAM_RESPONSE_BYTES,
+  timeoutMs = PREVIEW_REQUEST_TIMEOUT_MS,
+): Promise<unknown> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 ||
+      !Number.isSafeInteger(timeoutMs) || timeoutMs < 1) {
+    throw new Error("Invalid preview response limits.");
+  }
+  const mediaType = (response.headers.get("content-type") ?? "")
+    .split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json" &&
+      !/^application\/[a-z0-9.+-]+\\+json$/.test(mediaType)) {
+    void response.body?.cancel().catch(() => {});
+    throw new SyntaxError("Preview upstream response must be JSON.");
+  }
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null &&
+      (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+    void response.body?.cancel().catch(() => {});
+    throw new RangeError("Preview upstream response is too large.");
+  }
+  if (!response.body) throw new SyntaxError("Preview upstream response body is missing.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let pendingRead = false;
+  let rejectTimeout!: (reason: Error) => void;
+  const timeout = setTimeout(
+    () => rejectTimeout(new DOMException("Preview upstream response timed out.", "TimeoutError")),
+    timeoutMs,
+  );
+  const timeoutPromise = new Promise<never>((_resolve, reject) => { rejectTimeout = reject; });
+  try {
+    while (true) {
+      pendingRead = true;
+      const result = await Promise.race([reader.read(), timeoutPromise]);
+      pendingRead = false;
+      if (result.done) break;
+      total += result.value.byteLength;
+      if (total > maxBytes) throw new RangeError("Preview upstream response is too large.");
+      chunks.push(result.value);
+    }
+  } catch (error) {
+    try { void reader.cancel(error).catch(() => {}); } catch { /* Ignore stream cancellation failures. */ }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    if (!pendingRead) {
+      try { reader.releaseLock(); } catch { /* The stream may already be closed. */ }
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  let source: string;
+  try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { throw new SyntaxError("Preview upstream response is not valid UTF-8."); }
+  try { return JSON.parse(source); }
+  catch { throw new SyntaxError("Preview upstream response contains invalid JSON."); }
+}
+
 export type CandidatePreviewRecord = {
   id: string;
   source_id: string | null;
