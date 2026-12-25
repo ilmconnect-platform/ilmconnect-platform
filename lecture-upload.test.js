@@ -91,7 +91,7 @@ function loadCameraFormatHelpers(supportedTypes = []) {
     static isTypeSupported(type) { return supportedTypes.includes(type); }
   }
   const context = { MediaRecorder: FakeMediaRecorder };
-  vm.runInNewContext(source.slice(start, end) + "\\nglobalThis.cameraMime = getSupportedCameraRecorderMimeType; globalThis.videoDetails = getRecordedVideoFileDetails;", context);
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.cameraMime = getSupportedCameraRecorderMimeType; globalThis.videoDetails = getRecordedVideoFileDetails;", context);
   return context;
 }
 
