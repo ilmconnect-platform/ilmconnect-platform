@@ -302,7 +302,7 @@ function prepareProfilePhotoEditor(input) {
       profilePhotoEditorRotation = 0;
       const zoom = document.getElementById("profilePhotoZoom");
       if (zoom) zoom.value = "1";
-      if (editor) editor.classList.remove("hidden");
+      if (editor) editor.style.display = "block";
       updateProfilePhotoPreview();
       say("Preview ready. Adjust the image, then save.");
     };
@@ -340,7 +340,7 @@ function cancelProfilePhotoEdit() {
   profilePhotoEditorImage = null;
   const editor = document.getElementById("profilePhotoEditor");
   const input = document.getElementById("profilePhotoFile");
-  if (editor) editor.classList.add("hidden");
+  if (editor) editor.style.display = "none";
   if (input) input.value = "";
   const status = document.getElementById("profilePhotoStatus");
   if (status) status.textContent = "Picture selection cancelled.";
@@ -357,7 +357,7 @@ function commitProfilePhotoEdit() {
     meta.photo = dataUrl;
     setJson(IC_STORAGE.profileMeta, meta);
     profilePhotoEditorImage = null;
-    document.getElementById("profilePhotoEditor")?.classList.add("hidden");
+    if (document.getElementById("profilePhotoEditor")) document.getElementById("profilePhotoEditor").style.display = "none";
     const input = document.getElementById("profilePhotoFile");
     if (input) input.value = "";
     if (status) status.textContent = "Profile picture edited and saved.";
