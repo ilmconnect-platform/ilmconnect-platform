@@ -435,6 +435,6 @@ test("lecture upload accepts generic mobile MIME metadata only with an allowed e
   const uploadFunction = source.slice(start, end);
   assert.ok(uploadFunction.includes('declaredFileType === "application/octet-stream"'));
   assert.ok(uploadFunction.includes("if (!extensionOk || !declaredTypeAllowed)"));
-  assert.ok(uploadFunction.includes("/\\\\.pdf$/i.test(file.name)"));
-  assert.ok(uploadFunction.includes("/\\\\.(mp4|webm|mov)$/i.test(file.name)"));
+  assert.ok(uploadFunction.includes(String.raw`/\\.pdf$/i.test(file.name)`));
+  assert.ok(uploadFunction.includes(String.raw`/\\.(mp4|webm|mov)$/i.test(file.name)`));
 });
