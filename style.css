@@ -253,3 +253,12 @@ body {
     font-size: 11px;
   }
 }
+
+
+/* Profile photo preview */
+.profile-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-photo-preview {
+  width: 64px; height: 64px; flex: 0 0 64px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--teal); background: var(--bg-soft);
+}
+.profile-photo-preview[hidden] { display: none; }
