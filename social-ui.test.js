@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const source = readFileSync(new URL("./script.js", import.meta.url), "utf8");
 const homeHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const founderHtml = readFileSync(new URL("./founder-dashboard.html", import.meta.url), "utf8");
 
 test("teacher follower counts are never synthesized from lecture totals", () => {
   assert.doesNotMatch(source, /posts\.length\s*\*\s*12/);
@@ -72,4 +73,16 @@ test("each live feed card visibly exposes Like, Comments, Share and Save control
 test("opportunity screen does not present unverified sample scholarships as live listings", () => {
   assert.match(homeHtml, /Verified opportunities only/);
   assert.doesNotMatch(homeHtml, /Sindh Endowment Scholarship|HEC \/ Ehsaas Need-Based|Pre-Medical \/ MDCAT Merit/);
+});
+
+test("Founder control center uses the refreshed theme, real-data labels and matching bottom navigation", () => {
+  assert.match(founderHtml, /Founder Control Center/);
+  assert.match(founderHtml, /Verified information only/);
+  assert.match(founderHtml, /founder-bottom-nav/);
+  assert.match(founderHtml, /Founder keyboard shortcuts/);
+  assert.match(founderHtml, /Alt \+ 1/);
+  assert.match(founderHtml, /Alt \+ 4/);
+  assert.match(founderHtml, /founder-bottom-nav a/);
+  assert.match(founderHtml, /Shared luminous blue Founder control theme/);
+  assert.doesNotMatch(founderHtml, /1\.2K|892 Likes|245 Posts/);
 });
