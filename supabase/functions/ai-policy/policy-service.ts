@@ -9,8 +9,12 @@ class AuditActivationAbort extends Error {}
 
 export interface PolicyActivationTransaction {
   getActiveVersion(): Promise<string>;
-  getDraft(draftId: string): Promise<{ revision: string; baseVersion: string } | null>;
-  getApproval(draftId: string): Promise<{ approvedRevision: string } | null>;
+  getDraft(draftId: string): Promise<{ revision: string; baseVersion: string; contentHash: string } | null>;
+  getApproval(draftId: string): Promise<{
+    approvedRevision: string;
+    approvedBaseVersion: string;
+    approvedContentHash: string;
+  } | null>;
   appendActivationAudit(input: {
     draftId: string;
     revision: string;
@@ -52,6 +56,15 @@ export async function activateApprovedPolicy(input: {
       if (!draft) return { ok: false, reason: "draft_not_found" } as const;
       if (!approval) return { ok: false, reason: "not_approved" } as const;
       if (draft.revision !== input.requestedRevision) {
+        return { ok: false, reason: "not_approved" } as const;
+      }
+      // Bind approval to the exact immutable revision, base version, and content hash.
+      // A revision label alone is insufficient if a repository implementation is flawed.
+      if (
+        approval.approvedRevision !== draft.revision ||
+        approval.approvedBaseVersion !== draft.baseVersion ||
+        approval.approvedContentHash !== draft.contentHash
+      ) {
         return { ok: false, reason: "not_approved" } as const;
       }
       if (draft.baseVersion !== previousVersion) {
