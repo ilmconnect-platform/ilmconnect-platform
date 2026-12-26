@@ -15,11 +15,17 @@ export async function createMonitorFailureResponse(
     log("monitoring run audit persistence unconfirmed", {
       failureAudit,
       recoveryJournal,
+      stage: input.stage,
     });
   }
-  log("opportunity source monitor failed", input.message);
+  // Do not echo raw database/upstream diagnostics to the HTTP caller. They may
+  // contain private URLs, tokens, or internal implementation details.
+  log("opportunity source monitor failed", {
+    stage: input.stage,
+    audit_persistence: persistence,
+  });
   return new Response(JSON.stringify({
-    error: input.message,
+    error: "Opportunity source monitor failed.",
     audit_persistence: persistence,
   }), {
     status: 500,
