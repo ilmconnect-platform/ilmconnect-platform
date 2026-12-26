@@ -70,6 +70,10 @@ revoke all on table public.teacher_follows from public, anon, authenticated;
 revoke all on table public.lecture_likes from public, anon, authenticated;
 revoke all on table public.lecture_comments from public, anon, authenticated;
 
+grant all on table public.teacher_follows to service_role;
+grant all on table public.lecture_likes to service_role;
+grant all on table public.lecture_comments to service_role;
+
 grant select, insert, delete on table public.teacher_follows to authenticated;
 grant select, insert, delete on table public.lecture_likes to authenticated;
 grant select, insert, delete on table public.lecture_comments to authenticated;
