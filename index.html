@@ -36,29 +36,8 @@
       scroll-snap-align: start;
     }
 
-    .follow-btn {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border: 1px solid #cbd5e1 !important;
-      font-weight: 700;
-      transition: all 0.2s ease;
-    }
-    .follow-btn.following,
-    .follow-btn.active,
-    .follow-btn.is-following {
-      background: #2563eb !important;
-      color: #ffffff !important;
-      border-color: #2563eb !important;
-    }
-
-    .like-btn.liked,
-    .like-btn.active,
-    .like-btn.is-liked {
-      color: #ef4444 !important;
-      border-color: #ef4444 !important;
-      background: rgba(239, 68, 68, 0.14) !important;
-      font-weight: 700;
-    }
+    .follow-btn {font-weight:700;transition:all .2s ease}
+    .like-btn.liked,.like-btn.active,.like-btn.is-liked {color:#ff8da7!important;border-color:#ff7798!important;background:rgba(122,22,63,.25)!important;font-weight:700}
 
     .media-switch-tabs { display: flex; gap: 8px; margin: 10px 0 12px; }
     .media-switch-btn {
@@ -440,16 +419,19 @@
         </div>
 
         <div class="stat-strip">
-          <div class="stat-box"><strong id="statFollowers">0</strong><span>Followers</span></div>
-          <div class="stat-box"><strong id="statFollowing">0</strong><span>Following</span></div>
-          <div class="stat-box"><strong id="statLikes">0</strong><span>Likes</span></div>
-          <div class="stat-box"><strong id="statNotes">0</strong><span>Notes</span></div>
+          <div class="stat-box"><strong id="statFollowers">—</strong><span>Followers</span></div>
+          <div class="stat-box"><strong id="statFollowing">—</strong><span>Following</span></div>
+          <div class="stat-box"><strong id="statLikes">—</strong><span>Likes</span></div>
+          <div class="stat-box"><strong id="statNotes">—</strong><span>Notes</span></div>
         </div>
 
         <div id="profileSettingsPanel" style="display:none; margin-bottom:12px;" class="camera-box">
           <div class="form-group">
-            <label for="profilePhoneInput">Contact / Phone</label>
-            <input type="text" id="profilePhoneInput" placeholder="+92..." />
+            <label for="profileLanguageSelect">App Language</label>
+            <select id="profileLanguageSelect" class="select-input">
+              <option value="Urdu">اردو</option><option value="Sindhi">سنڌي</option><option value="English">English</option>
+            </select>
+            <p class="meta">Your language preference is saved to your IlmConnect account.</p>
           </div>
           <div class="form-group">
             <label for="profilePhotoFile">Profile Picture</label>
