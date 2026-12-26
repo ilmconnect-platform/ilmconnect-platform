@@ -11,6 +11,7 @@ on:
       - "sw.test.js"
       - "pwa-metadata.test.js"
       - "profile-photo.test.js"
+      - "social-ui.test.js"
       - "script.js"
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
@@ -123,6 +124,9 @@ jobs:
 
       - name: Syntax-check teacher results grading module
         run: python -c "from pathlib import Path; import re; s=Path('teacher-results.html').read_text(); m=re.search(r'<script type=\"module\">(.*?)</script>', s, re.S); assert m, 'teacher results module missing'; Path('/tmp/teacher-results-check.mjs').write_text(m.group(1))" && node --check /tmp/teacher-results-check.mjs
+
+      - name: Prevent synthetic teacher follower counts
+        run: node --test social-ui.test.js
 
       - name: Test profile photo upload validation and storage handling
         run: node --test profile-photo.test.js
