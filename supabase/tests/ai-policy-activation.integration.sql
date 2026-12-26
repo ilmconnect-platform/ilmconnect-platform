@@ -5,10 +5,15 @@ values
 ('20000000-0000-0000-0000-000000000001','rev-2','v1',repeat('a',64)),
 ('20000000-0000-0000-0000-000000000002','rev-3','v1',repeat('b',64)),
 ('20000000-0000-0000-0000-000000000003','rev-4','v1',repeat('c',64)),
-('20000000-0000-0000-0000-000000000004','rev-5','v1',repeat('d',64));
+('20000000-0000-0000-0000-000000000004','rev-5','v1',repeat('d',64)),
+('20000000-0000-0000-0000-000000000005','rev-6','v1',repeat('e',64));
 insert into public.ai_policy_approvals(draft_id, approved_revision, approved_base_version, approved_content_hash, approved_by)
 select draft_id, revision, base_version, content_hash, '10000000-0000-0000-0000-000000000001'
 from public.ai_policy_drafts;
+-- Simulate a forged/non-Founder approval record for one draft.
+update public.ai_policy_approvals
+set approved_by = '10000000-0000-0000-0000-000000000002'
+where draft_id = '20000000-0000-0000-0000-000000000005';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
@@ -25,6 +30,15 @@ do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-wrong');
     raise exception 'Wrong requested revision unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end $test$;
+
+-- A matching revision approved by a non-Founder identity must be rejected.
+do $test$ begin
+  begin
+    perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000005','rev-6');
+    raise exception 'Non-Founder approval unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
 end $test$;
