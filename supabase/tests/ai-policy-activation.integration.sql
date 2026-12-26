@@ -27,15 +27,10 @@ do $$ begin
     raise exception 'Wrong requested revision unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-  begin
-    perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000002','rev-3');
-    raise exception 'Stale base version unexpectedly succeeded after activation';
-  exception when serialization_failure then null;
-  end;
-end $$;
+end $;
 
 -- Exact approved revision activates and produces an audit receipt.
-do $$ declare v_receipt uuid; begin
+do $ declare v_receipt uuid; begin
   v_receipt := public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-2');
   if v_receipt is null then raise exception 'Missing audit receipt'; end if;
   if (select active_revision from public.ai_policy_state where singleton) <> 'rev-2' then
@@ -44,7 +39,16 @@ do $$ declare v_receipt uuid; begin
   if not exists (select 1 from public.ai_policy_activation_audit where receipt_id = v_receipt) then
     raise exception 'Audit receipt is not persisted';
   end if;
-end $$;
+end $;
+
+-- A second draft based on v1 is now stale and must be rejected.
+do $ begin
+  begin
+    perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000002','rev-3');
+    raise exception 'Stale base version unexpectedly succeeded';
+  exception when serialization_failure then null;
+  end;
+end $;
 
 -- An audit insert failure must roll back the active pointer update.
 create function public.reject_ai_policy_audit() returns trigger
