@@ -22,7 +22,7 @@ Deno.test("failure response is HTTP 500 and reports primary audit acknowledgemen
   assertEquals(response.status, 500);
   assertEquals(response.headers.get("cache-control"), "no-store");
   assertEquals(body, {
-    error: "monitor request failed",
+    error: "Opportunity source monitor failed.",
     audit_persistence: "recorded",
   });
   assertEquals("published" in body, false);
@@ -58,6 +58,9 @@ Deno.test("failure response does not expose the raw diagnostic to recovery journ
 
   assertEquals(response.status, 500);
   assertEquals(body.audit_persistence, "recovery_journal_acknowledged");
+  assertEquals(body.error, "Opportunity source monitor failed.");
+  assertEquals(JSON.stringify(body).includes("example.invalid"), false);
+  assertEquals(JSON.stringify(body).includes("do-not-persist"), false);
   assertEquals(eventJson.includes("example.invalid"), false);
   assertEquals(eventJson.includes("do-not-persist"), false);
 });
