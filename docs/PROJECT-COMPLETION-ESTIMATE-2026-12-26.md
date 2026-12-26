@@ -11,7 +11,7 @@ This is a planning estimate, not a measured percentage of executable lines or a 
 
 The estimate is deliberately lower than the amount of backend/security groundwork already committed because several user-visible workflows are still placeholders or have not passed real-account and real-device acceptance tests. A passing CI job validates only the checks it runs; it does not certify the entire app.
 
-Weights below sum to 100 after normalization. The module percentages are rounded planning estimates based on the inspected evidence.
+The relative weight points in the table sum to 115; the overall percentage is the weighted average after dividing by 115. Module percentages are rounded planning estimates based on the inspected evidence.
 
 | Module | Weight | Estimated complete | Remaining | Basis / major open work |
 |---|---:|---:|---:|---|
