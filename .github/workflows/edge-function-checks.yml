@@ -265,3 +265,12 @@ jobs:
         run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225190000_reject_null_test_review_decisions.sql
       - name: Verify NULL Founder test review decision is rejected without mutation
         run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.integration.sql
+
+      - name: Create isolated AI policy activation test database
+        run: createdb ilmconnect_ai_policy_activation_test
+      - name: Build AI policy activation fixture
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.bootstrap.sql
+      - name: Apply transactional AI policy activation migration
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226100000_create_transactional_ai_policy_activation.sql
+      - name: Verify Founder approval, audit receipt, and transaction rollback
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.integration.sql
