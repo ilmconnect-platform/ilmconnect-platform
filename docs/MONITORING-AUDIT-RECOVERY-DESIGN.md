@@ -118,3 +118,11 @@ Before writing the handler tests, preserve these safety invariants:
 - Do not publish any opportunity from this monitor; the current response and run record both report zero published items.
 
 This review section records the code/CI state only. It does not select a provider, certify persistence, authorize activation, or change any Live system.
+
+## 9. Adapter-exception hardening (2026-12-26)
+
+The recovery decision helper now treats a thrown primary database adapter as an explicit primary-write failure and still attempts the independent journal. A thrown journal adapter is converted to a failed journal outcome; it cannot escape this helper and be mistaken for persistence confirmation. The resulting persistence state remains unconfirmed unless the primary write or journal explicitly reports success.
+
+Additional tests cover: thrown primary adapter with successful journal acknowledgement; thrown journal adapter; both adapters throwing; a previously failed finalization followed by a thrown journal adapter; and a disabled journal after a thrown primary adapter. These tests assert that no exception escapes the decision helper and that unavailable persistence remains visibly unconfirmed.
+
+This is still helper-level fault injection, not the complete Deno.serve request-path test required by Section 6. The request-handler dependency seam and end-to-end assertions remain outstanding. No provider has been selected, no credentials or enable flag have been added, and no production deployment or activation is authorized.
