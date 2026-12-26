@@ -124,98 +124,58 @@
 </head>
 <body>
   <div class="app-shell" data-platform="ilmconnect-platform" data-founder="sadoro">
-    <header class="app-header">
+    <header class="app-header ic-topbar">
       <div class="brand-left">
-        <div class="brand-logo">IC</div>
-        <div>
-          <h1 class="brand-title">IlmConnect <span class="brand-dash">-</span> Platform</h1>
-          <span class="brand-founder">FOUNDED BY SADORO</span>
-        </div>
+        <div class="brand-logo" aria-hidden="true">✦</div>
+        <div><h1 class="brand-title">IlmConnect</h1><span class="brand-founder">LEARN • SHARE • GROW</span></div>
       </div>
       <div class="header-actions">
-        <button type="button" class="icon-btn" onclick="switchTab('dictionary')" title="Search">🔍</button>
-        <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifications">🔔</button>
-        <button type="button" class="avatar-btn" onclick="switchTab('profile')" title="Profile">S</button>
+        <button type="button" class="icon-btn" onclick="switchTab('dictionary')" aria-label="Search dictionary">⌕</button>
+        <button type="button" class="icon-btn" onclick="openNotifications()" aria-label="Notifications">♧</button>
+        <button type="button" class="avatar-btn" onclick="switchTab('profile')" aria-label="Open profile">S</button>
       </div>
     </header>
 
-    <div class="sub-banner">
-      IlmConnect - Platform — Founded by <strong>Sadoro</strong>
-    </div>
-
-    <section class="greeting-card">
-      <div>
-        <h2 id="consoleHeading">Founder Console • Sadoro</h2>
-        <p id="studentBoardBadge">Sindh Board • Class 11</p>
+    <section class="ic-hero">
+      <div class="ic-hero-copy">
+        <span class="ic-eyebrow">FREE EDUCATION FOR EVERY STUDENT OF PAKISTAN</span>
+        <h2 id="consoleHeading">Learn Without Limits</h2>
+        <p id="studentBoardBadge">Quality education • All Pakistan Boards • Classes 6–12</p>
+        <div class="ic-hero-tags"><span>English</span><span>اردو</span><span>سنڌي</span></div>
       </div>
-      <div class="status-stack">
-        <div class="streak-pill" id="sessionStatusPill">PWA Ready</div>
-        <span class="online-text" id="netStatusText">Online</span>
-      </div>
+      <div class="ic-hero-emblem" aria-hidden="true">📘</div>
+      <div class="ic-live-state"><span id="sessionStatusPill">PWA Ready</span><span id="netStatusText">Online</span></div>
     </section>
 
-    <nav class="filter-pills" aria-label="Feed Filters">
-      <button type="button" class="pill active" onclick="filterFeed('all', this)">All / My Feed</button>
-      <button type="button" class="pill" onclick="filterFeed('biology', this)">Biology</button>
-      <button type="button" class="pill" onclick="filterFeed('physics', this)">Physics</button>
-      <button type="button" class="pill" onclick="filterFeed('chemistry', this)">Chemistry</button>
-      <button type="button" class="pill" onclick="filterFeed('mdcat', this)">MDCAT</button>
-      <button type="button" class="pill" onclick="filterFeed('other', this)">Other</button>
-      <button type="button" class="pill" onclick="switchTab('mcqs')">MCQs / Test</button>
-      <button type="button" class="pill" onclick="location.href='student-tests.html'">Available Tests</button>
-      <button type="button" class="pill" onclick="switchTab('scholarships')">Scholarships</button>
-    </nav>
-
     <main id="view-home" class="app-view active" data-module="home">
+      <section class="ic-section-head"><div><span class="ic-kicker">YOUR LEARNING SPACE</span><h2>Quick Access</h2></div><span class="ic-live-dot">● Learning</span></section>
+      <div class="ic-shortcut-grid">
+        <button type="button" class="ic-shortcut ic-blue" onclick="switchTab('lectures')"><span>▶</span><strong>Video Lectures</strong><small>Approved lessons</small></button>
+        <button type="button" class="ic-shortcut ic-red" onclick="switchTab('lectures')"><span>▤</span><strong>PDF Notes</strong><small>All boards</small></button>
+        <button type="button" class="ic-shortcut ic-green" onclick="switchTab('mcqs')"><span>✓</span><strong>Online Tests</strong><small>MCQ + Written</small></button>
+        <button type="button" class="ic-shortcut ic-violet" onclick="switchTab('dictionary')"><span>文</span><strong>AI Dictionary</strong><small>English • Urdu • Sindhi</small></button>
+        <button type="button" class="ic-shortcut ic-orange" onclick="switchTab('scholarships')"><span>♙</span><strong>Jobs &amp; Scholarships</strong><small>Government &amp; verified</small></button>
+        <button type="button" class="ic-shortcut ic-cyan" onclick="switchTab('profile')"><span>♙</span><strong>Teacher Profiles</strong><small>Follow • Like • Learn</small></button>
+      </div>
+
+      <section class="ic-mission-strip">
+        <div class="ic-mission-icon">✦</div><div><strong>Our Mission</strong><p>Free, quality and accessible education for every student across Pakistan.</p></div>
+      </section>
+
+      <section class="ic-feed-head">
+        <div><span class="ic-kicker">FROM APPROVED EDUCATORS</span><h2>Learning Feed</h2></div>
+        <span class="ic-feed-note">Videos • Notes • Discussions</span>
+      </section>
+      <nav class="filter-pills ic-subject-pills" aria-label="Feed subject filters">
+        <button type="button" class="pill active" onclick="filterFeed('all', this)">For You</button>
+        <button type="button" class="pill" onclick="filterFeed('biology', this)">Biology</button>
+        <button type="button" class="pill" onclick="filterFeed('physics', this)">Physics</button>
+        <button type="button" class="pill" onclick="filterFeed('chemistry', this)">Chemistry</button>
+        <button type="button" class="pill" onclick="filterFeed('mdcat', this)">MDCAT</button>
+        <button type="button" class="pill" onclick="filterFeed('other', this)">Other</button>
+      </nav>
       <div id="dynamicFeedContainer"></div>
-
-      <article class="card lecture-card" data-subject="physics">
-        <div class="card-header">
-          <div class="teacher-info">
-            <div class="teacher-avatar">AR</div>
-            <div>
-              <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('Sir Ahmed Raza')">
-                Sir Ahmed Raza (M.Sc Physics) <span class="verified">Verified</span>
-              </button>
-              <span class="meta">Class 11 Physics • Approved Video Lecture</span>
-            </div>
-          </div>
-          <button type="button" class="follow-btn" onclick="handleFollowClick('Sir Ahmed Raza', this)">+ Follow</button>
-        </div>
-
-        <div class="video-box">
-          <span class="video-badge">Sindh Board • Chapter 3</span>
-          <div class="video-placeholder">
-            <p class="topic-title">Newton's 3rd Law of Motion</p>
-            <button type="button" class="play-circle" onclick="playLecturePreview()">▶</button>
-          </div>
-        </div>
-
-        <div class="action-row">
-          <button type="button" class="act-btn like-btn" onclick="toggleLike(this)">♥ <span>2.4K</span> Likes</button>
-          <button type="button" class="act-btn comment-btn" onclick="openComments()">💬 <span>186</span> Notes</button>
-          <button type="button" class="act-btn share-btn" onclick="shareLecture()">↗ Share</button>
-          <button type="button" class="act-btn save-btn" onclick="toggleSave(this)">🔖 Save</button>
-        </div>
-
-        <button type="button" class="download-cta" onclick="openLecturePdfInfo()">
-          ⬇ Download Lecture &amp; Notes PDF
-        </button>
-      </article>
-
-      <article class="card mcq-card">
-        <div class="mcq-top">Daily Live Test • Class 11 Physics</div>
-        <h3>MCQs Live Test</h3>
-        <p class="question-text">
-          Q1. According to Newton's 3rd Law of Motion, action and reaction forces act on:
-        </p>
-        <div class="mcq-options">
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">A) The same body</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, true)">B) Two different bodies simultaneously</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">C) Any body at different times</button>
-          <button type="button" class="opt-btn" onclick="checkMcq(this, false)">D) None of these</button>
-        </div>
-      </article>
+      <div class="ic-empty-feed-hint">Only approved teacher content is shown here. Sign in to follow teachers, like lessons, comment and share.</div>
     </main>
 
     <section id="view-dictionary" class="app-view" data-module="dictionary">
@@ -563,13 +523,12 @@
       IlmConnect - Platform • Founded by Sadoro
     </footer>
 
-    <nav class="bottom-nav" aria-label="Primary Navigation">
-      <button type="button" class="nav-item active" onclick="switchTab('home', this)">🏠<span>Home</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">📖<span>Dictionary</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('mcqs', this)">📝<span>MCQs</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">🎥<span>Video</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('scholarships', this)">🎓<span>Scholarships</span></button>
-      <button type="button" class="nav-item" onclick="switchTab('profile', this)">👤<span>Profile</span></button>
+    <nav class="bottom-nav ic-bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-item active" onclick="switchTab('home', this)">⌂<span>Home</span></button>
+      <button type="button" class="nav-item" onclick="switchTab('dictionary', this)">文<span>Dictionary</span></button>
+      <button type="button" class="nav-item" onclick="switchTab('mcqs', this)">✓<span>Tests</span></button>
+      <button type="button" class="nav-item" onclick="switchTab('lectures', this)">▶<span>Lectures</span></button>
+      <button type="button" class="nav-item" onclick="switchTab('profile', this)">♙<span>Profile</span></button>
     </nav>
 
     <div id="bottomLoginStrip" class="login-strip">
