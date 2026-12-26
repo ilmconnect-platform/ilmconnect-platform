@@ -42,6 +42,7 @@ on:
       - ".github/workflows/edge-function-checks.yml"
       - "sw.js"
       - "sw.test.js"
+      - "social-ui.test.js"
       - "profile-photo.test.js"
       - "pwa-metadata.test.js"
       - "script.js"
