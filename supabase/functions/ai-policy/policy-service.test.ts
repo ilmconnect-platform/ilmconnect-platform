@@ -14,12 +14,12 @@ function makeRepository(options: {
     async getDraft(id) {
       events.push("read_draft:" + id);
       if (options.missingDraft) return null;
-      return { revision: "rev-5", baseVersion: options.stale ? "v3" : "v4" };
+      return { revision: "rev-5", baseVersion: options.stale ? "v3" : "v4", contentHash: "sha256-rev-5" };
     },
     async getApproval() {
       events.push("read_approval");
       if (options.missingApproval || options.approvedRevision === null) return null;
-      return { approvedRevision: options.approvedRevision ?? "rev-5" };
+      return { approvedRevision: options.approvedRevision ?? "rev-5", approvedBaseVersion: "v4", approvedContentHash: "sha256-rev-5" };
     },
     async appendActivationAudit() {
       events.push("append_audit");
@@ -142,8 +142,8 @@ Deno.test("cannot activate a changed draft revision using an older approval", as
     async transaction<T>(work: (tx: PolicyActivationTransaction) => Promise<T>) {
       return await work({
         async getActiveVersion() { return "v4"; },
-        async getDraft() { return { revision: "rev-6", baseVersion: "v4" }; },
-        async getApproval() { return { approvedRevision: "rev-5" }; },
+        async getDraft() { return { revision: "rev-6", baseVersion: "v4", contentHash: "sha256-rev-6" }; },
+        async getApproval() { return { approvedRevision: "rev-5", approvedBaseVersion: "v4", approvedContentHash: "sha256-rev-5" }; },
         async appendActivationAudit() { events.push("audit"); return { durable: true as const, receiptId: "audit-123" }; },
         async setActiveVersion() { events.push("activate"); },
       });
@@ -164,8 +164,8 @@ Deno.test("active-pointer write failure propagates and asks the transaction to r
       try {
         return await work({
           async getActiveVersion() { return "v4"; },
-          async getDraft() { return { revision: "rev-5", baseVersion: "v4" }; },
-          async getApproval() { return { approvedRevision: "rev-5" }; },
+          async getDraft() { return { revision: "rev-5", baseVersion: "v4", contentHash: "sha256-rev-5" }; },
+          async getApproval() { return { approvedRevision: "rev-5", approvedBaseVersion: "v4", approvedContentHash: "sha256-rev-5" }; },
           async appendActivationAudit() {
             events.push("audit");
             return { durable: true as const, receiptId: "audit-456" };
