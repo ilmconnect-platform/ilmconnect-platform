@@ -127,3 +127,30 @@ No student data may be sold. Sponsors must not receive access to student records
 At the time this specification is added, no bank account, wallet, payment provider, income stream, or live accounting integration is confirmed as connected for IlmConnect. Therefore the actual cash balance, lifetime income, and lifetime expenditure cannot yet be truthfully displayed as real figures. The first implementation phase should show "not connected / not yet recorded" rather than zeros that could be mistaken for reconciled bank balances.
 
 Before any live finance integration, the Founder must explicitly approve the legal account structure, provider, fees, permissions, budget, privacy terms, and test results. No live account setup or payment activation is authorized by this document.
+
+
+## 12. Founder day-to-day financial operating controls
+
+The Founder is the accountable platform overseer and must have a practical workflow, not read-only charts:
+
+- View every recorded receipt, expense, invoice, commitment, refund, reserve movement, and allocation, with date, amount, category, purpose, evidence, status, and remaining balance.
+- Create a proposed expense, attach its invoice/receipt and business purpose, assign it to the correct service or budget, and approve eligible platform spending within the lawful account mandate and approved budget.
+- Initiate a payment request or provider checkout only through an explicitly connected, authorized provider. The ledger records the request and later settlement separately; clicking approve is not proof that money was paid.
+- Set and revise budget limits, approve or reject optional feature spending, and pause optional paid services when funds or caps are insufficient. A budget change must itself be timestamped and audited.
+- See a clear running balance before and after each settled transaction, while keeping pending, restricted, committed, reserve, and unrestricted amounts separate.
+- Review monthly and lifetime totals, service-by-service breakdowns, vendor invoices, and a searchable transaction history. Every displayed total must drill down to its underlying ledger entries.
+- Record Founder-initiated expenses exactly like other expenses. The Founder may be the requester and authorized approver where the legal account mandate permits, but the system must retain the identity, timestamp, purpose, evidence, and payment reconciliation. For material or legally restricted payments, apply any required independent approval or donor/organization controls.
+- No one may use the Founder dashboard to withdraw funds for personal use merely because they hold the Founder role. Funds may be used only for legitimate platform purposes and within applicable law, account ownership, grant terms, and donor restrictions.
+- If a bill is not yet paid, label it unpaid/committed. If a payment is initiated but not confirmed, label it pending. Only reconciled settlement counts as paid or as a reduction in the cash balance.
+- Founder access must not expose raw bank credentials, card security codes, or provider secrets; use provider-hosted authorization and masked references.
+
+### Founder workflow acceptance checks
+
+1. Founder can enter an expense with purpose, category, vendor, amount, currency, and receipt/invoice evidence.
+2. Founder can approve or reject the expense under the configured budget and legal authority; rejection does not create a paid expense.
+3. A payment request remains pending until provider/bank reconciliation confirms settlement.
+4. After settlement, the expense appears in monthly and lifetime totals and the available balance is recalculated.
+5. Founder can trace every monthly total to individual entries and attached evidence.
+6. An expense entered by the Founder is not hidden from the Founder audit history and cannot be silently erased.
+7. Restricted funds cannot be spent outside their permitted purpose, even by a Founder-level account.
+8. If the platform has insufficient unrestricted funds, the dashboard blocks or clearly warns against an unauthorized spend; it never falls back to the Founder's personal payment method.
