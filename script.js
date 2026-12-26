@@ -1307,13 +1307,6 @@ function toggleLike(btn) {
 }
 
 function toggleSave(btn) { const s = btn.classList.toggle("saved"); btn.textContent = s ? "✓ Saved" : "🔖 Save"; }
-function checkMcq(btn, ok) {
-  const p = btn.closest(".mcq-options");
-  if (!p) return;
-  p.querySelectorAll(".opt-btn").forEach((b) => (b.style.borderColor = "#1e354d"));
-  btn.style.borderColor = ok ? "#18d2b8" : "#ef4444";
-}
-
 function toggleTeacherBuilder() {
   if (!["teacher", "founder"].includes(getRole())) return;
   const panel = document.getElementById("teacherBuilderPanel");
