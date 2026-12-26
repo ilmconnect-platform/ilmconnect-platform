@@ -97,3 +97,24 @@ Deno.test("stale base version and mismatched approval revision are rejected", as
     throw new Error("Mismatched approval must be rejected.");
   }
 });
+
+Deno.test("cannot activate a changed draft revision using an older approval", async () => {
+  const events: string[] = [];
+  const repository = {
+    async transaction<T>(work: (tx: PolicyActivationTransaction) => Promise<T>) {
+      return await work({
+        async getActiveVersion() { return "v4"; },
+        async getDraft() { return { revision: "rev-6", baseVersion: "v4" }; },
+        async getApproval() { return { approvedRevision: "rev-5" }; },
+        async appendActivationAudit() { events.push("audit"); return { durable: true as const, receiptId: "audit-123" }; },
+        async setActiveVersion() { events.push("activate"); },
+      });
+    },
+  };
+  const result = await activateApprovedPolicy({
+    actor: "founder", draftId: "draft-1", requestedRevision: "rev-5", repository,
+  });
+  if (result.ok || result.reason !== "not_approved" || events.length !== 0) {
+    throw new Error("A changed draft revision must not inherit an older approval.");
+  }
+});
