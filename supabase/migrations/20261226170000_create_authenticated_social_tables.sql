@@ -140,7 +140,6 @@ create policy lecture_comments_insert_self_published
 on public.lecture_comments for insert to authenticated
 with check (
   user_id = (select auth.uid())
-  and char_length(btrim(body)) between 1 and 1000
   and exists (
     select 1 from public.lectures as lecture
     where lecture.id = lecture_id
