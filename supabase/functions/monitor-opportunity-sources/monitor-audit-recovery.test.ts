@@ -150,6 +150,25 @@ Deno.test("disabled recovery journal is not reported as durable persistence", as
   });
 });
 
+Deno.test("primary failure audit stores a safe stage summary, not raw diagnostics", async () => {
+  let storedMessage = "";
+  await resolveMonitorAuditFailure({
+    ...base,
+    stage: "run_finalize",
+    message: "private=https://private.example/?token=do-not-store",
+  }, {
+    recordFailure: async (_runId, message) => {
+      storedMessage = message;
+      return "recorded";
+    },
+    writeJournal: async () => "recorded",
+  });
+
+  assertEquals(storedMessage, "Opportunity source monitor failed at stage: run_finalize.");
+  assertEquals(storedMessage.includes("private.example"), false);
+  assertEquals(storedMessage.includes("do-not-store"), false);
+});
+
 Deno.test("recovery event excludes the raw failure message", async () => {
   let serialized = "";
   await resolveMonitorAuditFailure({
