@@ -1219,3 +1219,41 @@ Students can:
 - Feed hydration now obtains follow state, like state, and counts from Supabase. Counts remain unavailable (—) when the user is not authenticated, offline, or the database cannot confirm them; cached or synthetic values are not substituted.
 - Expanded social-ui.test.js to assert the authenticated Supabase calls and persisted comment flow. Existing CI syntax-checks script.js and runs the social service/UI test files.
 - Still pending: verify the latest CI run for these browser changes; real two-account browser testing; teacher profile follower count and total-like aggregation; comment pagination UI, moderation/reporting, and delete controls. No production migration or deployment has been performed.
+
+## 100. User-confirmed complete media studio and AI science dictionary scope (26 December 2026)
+
+This section is an acceptance checklist, not a claim that these features are already implemented or live. It preserves the user's full feature scope so future UI or backend work does not silently omit an item.
+
+### A. Camera, gallery, photo and video editing
+
+- Provide both live camera capture and device-gallery selection for photos and videos.
+- Support front/rear camera selection where the browser/device exposes it; request permissions only after a user action and explain denied/unavailable permissions.
+- Provide live preview and a consistent allow-listed filter set (Natural, Bright, Warm, Cool, Village Green, Monochrome); make it explicit when a device can preview a filter but cannot bake it into the exported file.
+- Provide photo editing before save/upload: crop/aspect ratio, zoom, rotate, flip, brightness, contrast, saturation, warmth/tint and filter preview; preserve the original until the user confirms the edited copy.
+- Provide video editing before upload: trim start/end, rotate, crop/aspect ratio, filters and basic brightness/contrast adjustments; preview the resulting edit and clearly report unsupported browser/device capabilities rather than silently dropping edits.
+- Allow cancel, reset-to-original, re-edit, and confirm/export actions. Avoid destructive edits to the original gallery file.
+- Validate MIME type, actual file content where feasible, file size, duration, dimensions and upload limits on both client and server. Show progress, retryable errors, cancellation where supported, and a clear upload-complete/pending-approval state.
+- Keep uploads restricted to the authenticated owner and approved teacher/founder publishing rules. Pending content must not become public before approval.
+- Release camera tracks, animation frames, object URLs, temporary files and editor resources on cancel, completion, page exit and errors.
+- Verify Android Chrome/PWA and iPhone Safari/PWA separately, including camera permission, gallery picker, audio, filter output, trim/crop export, upload, interruption/retry and low-memory behavior. Automated tests alone do not count as device acceptance.
+
+### B. AI multilingual science dictionary
+
+- Build a dedicated, secure server-side AI dictionary service; never expose an AI provider key in browser JavaScript or static assets.
+- Support English input and subject-aware English-to-Urdu and English-to-Sindhi meanings and explanations, plus Urdu/Sindhi-to-English lookup where practical.
+- Cover Physics, Chemistry, Biology, Mathematics and Computer Science, including terminology, symbols, units, formulas, common alternate spellings and context-sensitive meanings.
+- Each result should include: preferred English term, Urdu meaning, Sindhi meaning, simple Urdu explanation, simple Sindhi explanation, subject, context/disambiguation, pronunciation/transliteration when useful, and a confidence/review label.
+- Scientific definitions must be grounded in an approved terminology store or reviewed reference material. AI-generated content must be labelled as AI-assisted/unreviewed until reviewed; never present an uncertain translation as a verified scientific fact.
+- Ask for subject/context when a word has multiple scientific meanings. Preserve formulas, symbols, units and Latin scientific names accurately.
+- Add learner correction reports, Founder review, version history, source/provenance, audit trail and a safe process to promote reviewed corrections into the canonical dictionary.
+- Add rate limits, input/output bounds, abuse controls, privacy-safe logging, caching, quota/cost controls, and graceful unavailable states when provider credentials/service are not configured.
+- Build a searchable and paginated terminology corpus; do not claim exhaustive coverage until the term inventory and subject coverage have been measured and reviewed.
+- Test Urdu and Sindhi script rendering, right-to-left layout, mixed Latin/science notation, transliteration, ambiguous terms, hallucination resistance, unavailable provider, rate limits and review workflow.
+
+### C. Release gates
+
+- No placeholder AI response, fabricated definition, sample job, fake notification or simulated upload success.
+- Every visible control must perform its documented action or be clearly disabled with an honest explanation.
+- Keep the existing blue mobile-app visual system and established navigation; add required modules without silently removing earlier planned modules.
+- Do not deploy Edge Functions, change Production database, enable external AI services, merge PR #1, activate NJP or publish the site without the user's explicit approval.
+- A feature is complete only after code review, automated tests, role/RLS checks, and applicable real-device or end-to-end acceptance tests.
