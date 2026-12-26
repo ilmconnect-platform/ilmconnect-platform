@@ -53,7 +53,12 @@ export async function resolveMonitorAuditFailure(
   let failureAudit = input.priorAuditResult ?? "not_attempted";
   if (input.priorAuditResult == null) {
     try {
-      failureAudit = await dependencies.recordFailure(input.runId, input.message);
+      // Persist a stable, non-sensitive summary rather than arbitrary upstream
+      // exception text, which may contain private URLs or credential fragments.
+      failureAudit = await dependencies.recordFailure(
+        input.runId,
+        `Opportunity source monitor failed at stage: ${input.stage}.`,
+      );
     } catch {
       failureAudit = "failed";
     }
