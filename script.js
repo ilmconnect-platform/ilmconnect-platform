@@ -977,7 +977,7 @@ function renderHomeFeedPosts(subject = "all") {
   hydrateSocialFeed(posts);
 }
 
-async async function hydrateSocialFeed(posts) {
+async function hydrateSocialFeed(posts) {
   if (!isOnlineDataAvailable()) return;
   let userId;
   try { const auth = await supabase.auth.getUser(); userId = auth?.data?.user?.id; } catch (e) { return; }
