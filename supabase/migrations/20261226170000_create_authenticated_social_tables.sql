@@ -1,6 +1,32 @@
 -- Server-backed social relationships and engagement.
 -- Prepared on the feature branch only. Do not apply to production without explicit approval.
 
+-- Profiles intentionally expose only their own full row; use a private boolean
+-- helper so follow policies can verify teacher approval without exposing emails.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_approved_social_teacher(target_teacher_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null
+    and exists (
+      select 1
+      from public.profiles as teacher
+      where teacher.id = target_teacher_id
+        and teacher.role = 'teacher'
+        and teacher.teacher_public_status = 'approved'
+    );
+$;
+
+revoke all on function private.is_approved_social_teacher(uuid) from public, anon;
+grant execute on function private.is_approved_social_teacher(uuid) to authenticated;
+
 create table if not exists public.teacher_follows (
   follower_id uuid not null references auth.users(id) on delete cascade,
   teacher_id uuid not null references public.profiles(id) on delete cascade,
@@ -58,13 +84,7 @@ create policy teacher_follows_insert_self_to_approved_teacher
 on public.teacher_follows for insert to authenticated
 with check (
   follower_id = (select auth.uid())
-  and exists (
-    select 1
-    from public.profiles as teacher
-    where teacher.id = teacher_id
-      and teacher.role = 'teacher'
-      and teacher.teacher_public_status = 'approved'
-  )
+  and private.is_approved_social_teacher(teacher_id)
 );
 
 drop policy if exists teacher_follows_delete_self on public.teacher_follows;
