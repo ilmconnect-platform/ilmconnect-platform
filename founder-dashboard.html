@@ -33,7 +33,45 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 .btn.approve{background:#14532d;border-color:#166534}.btn.reject{background:#54252b;border-color:#7f1d1d}.btn.review{background:#164e63;border-color:#155e75}
 .hidden{display:none!important}
 @media(max-width:520px){header{align-items:flex-start}nav{width:100%}nav a{flex:1;text-align:center}}
-</style>
+
+/* Shared luminous blue Founder control theme */
+:root{color-scheme:dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;color:#f4f8ff!important;background:radial-gradient(ellipse at 50% -15%,rgba(16,99,255,.55),transparent 48%),#02091f!important;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(100deg,#061b62,#0750bd 58%,#061b62)!important;border-bottom:1px solid #3ebdff!important;box-shadow:0 5px 22px #006eff33}
+.brand span{color:#ffe46b!important}
+nav a,.btn{background:#082e7d!important;border:1px solid #4bbdff!important;color:#fff!important;border-radius:12px!important}
+main{max-width:900px!important;padding:16px 12px 110px!important;gap:14px!important}
+.hero,.panel,.application,.command-panel{background:linear-gradient(145deg,#0a245d,#061638)!important;border:1px solid rgba(81,177,255,.48)!important;border-radius:19px!important;box-shadow:0 9px 25px #0005,inset 0 1px #ffffff0d!important}
+.hero{background:linear-gradient(120deg,#082d91,#075ec9 62%,#08266e)!important;box-shadow:0 0 22px #087fff44!important}
+h1{font-size:24px!important;text-shadow:0 0 12px #4dbdff}
+h2{color:#fff!important;font-size:18px!important}
+.muted,.meta{color:#bed2f3!important}
+.status{background:#0b2d68!important;border:1px solid #397fc5!important;color:#eff8ff!important;border-radius:13px!important}
+.status.good{background:#064c48!important;border-color:#29d9ae!important}
+.status.error{background:#542335!important;border-color:#f07b9a!important}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.metric{background:#0b2b70!important;border:1px solid #3b92e8!important;border-radius:14px!important}
+.metric strong{color:#75e5ff!important}
+.application{background:#081d4b!important}
+textarea{background:#03112e!important;border:1px solid #438fda!important;color:#fff!important}
+.btn.approve{background:linear-gradient(100deg,#087f65,#0baf7d)!important;border-color:#63ffd1!important}
+.btn.reject{background:linear-gradient(100deg,#8a2444,#5d1b36)!important;border-color:#ff829e!important}
+.btn.review{background:linear-gradient(100deg,#087fff,#0754c8)!important}
+.command-panel{padding:16px}
+.command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.command-key{min-width:0;min-height:102px;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;text-decoration:none;color:#fff;background:linear-gradient(150deg,#103c96,#071b4a);border:1px solid #4b9de7;border-radius:15px;box-shadow:inset 0 1px #ffffff12,0 5px 13px #0003;cursor:pointer}
+.command-key>span{font-size:22px;color:#77e4ff;text-shadow:0 0 12px #078dff}
+.command-key strong{font-size:12px;line-height:1.25}
+.command-key small{font-size:10px;color:#bed5f6}
+.command-help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px;padding:12px;border-radius:13px;background:#041431;border:1px solid #245eaa;font-size:11px;color:#c9defc}
+.command-help strong{grid-column:1/-1;color:#ffe77b;font-size:12px}
+.founder-bottom-nav{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(3,14,48,.97);border-top:1px solid #2678d1;box-shadow:0 -8px 24px #006bdb33;backdrop-filter:blur(16px)}
+.founder-bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 1px;background:transparent!important;border:0!important;color:#a9c4eb!important;text-decoration:none;font-size:20px}
+.founder-bottom-nav a:first-child{color:#6bdfff!important}
+.founder-bottom-nav small{font-size:9px}
+@media(min-width:640px){.command-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:360px){.command-help{grid-template-columns:1fr}.command-key{min-height:94px;padding:9px}}
+\n</style>
 </head>
 <body>
 <header>
@@ -45,6 +83,19 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <h1>Teacher Application Review</h1>
 <p class="muted">Private founder area. Only an authenticated account whose database role is founder can view applications or submit review decisions.</p>
 <div id="pageStatus" class="status" role="status" aria-live="polite">Checking your secure account…</div>
+</section>
+<section class="command-panel">
+<h2>Founder Control Center</h2>
+<p class="muted">Verified information only. Each shortcut opens an existing review area; unavailable metrics are not estimated.</p>
+<div class="command-grid">
+<button class="command-key" type="button" data-target="applications"><span>♙</span><strong>Teacher Applications</strong><small>Review and verify</small></button>
+<button class="command-key" type="button" data-target="lectures"><span>▶</span><strong>Content Approval</strong><small>Review submitted lessons</small></button>
+<button class="command-key" type="button" data-target="dictionary"><span>文</span><strong>Dictionary Reports</strong><small>Check corrections</small></button>
+<a class="command-key" href="./founder-test-review.html"><span>✓</span><strong>Test Review</strong><small>Review submitted tests</small></a>
+<a class="command-key" href="./index.html"><span>⌂</span><strong>Learning Platform</strong><small>Open student experience</small></a>
+<a class="command-key" href="./profile.html"><span>♙</span><strong>Founder Profile</strong><small>Open profile</small></a>
+</div>
+<div class="command-help"><strong>Founder keyboard shortcuts</strong><span>Alt + 1: Applications</span><span>Alt + 2: Content review</span><span>Alt + 3: Dictionary reports</span><span>Alt + 4: Test review</span></div>
 </section>
 <section id="dashboard" class="hidden">
 <div class="metrics">
@@ -73,7 +124,14 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <div id="applicationList" class="muted">Loading applications…</div>
 </section>
 </section>
-</main>
+</main>\n<nav class="founder-bottom-nav" aria-label="Founder navigation">
+<a href="./index.html"><span>⌂</span><small>Home</small></a>
+<a href="#applications"><span>♙</span><small>Teachers</small></a>
+<a href="#lectures"><span>▶</span><small>Content</small></a>
+<a href="./founder-test-review.html"><span>✓</span><small>Tests</small></a>
+<a href="#dictionary"><span>文</span><small>Reports</small></a>
+</nav>
+
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
@@ -330,7 +388,18 @@ async function init(){
 $("refreshLectures").addEventListener("click",()=>loadLectureReviews());
 $("refreshDictionaryReports").addEventListener("click",()=>loadDictionaryReports());
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("./login.html?switch=1");});
-init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
+
+document.querySelectorAll(".command-key[data-target]").forEach(button=>button.addEventListener("click",()=>{
+ const target=document.getElementById(button.dataset.target);
+ if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}
+}));
+document.addEventListener("keydown",event=>{
+ if(!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const target=({"1":"applications","2":"lectures","3":"dictionary"})[event.key];
+ if(target){event.preventDefault();document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(event.key==="4"){event.preventDefault();location.href="./founder-test-review.html";}
+});
+\ninit().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
 </script>
 </body>
 </html>
