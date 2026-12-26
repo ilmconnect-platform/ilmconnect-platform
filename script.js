@@ -1052,7 +1052,26 @@ async function sharePostSimple(postId) {
   if (navigator.share) {
     try { await navigator.share({ title: post.title, text, url: post.mediaUrl || location.href }); return; } catch (e) {}
   }
-  openModalSheet(`<h3>Share (${escapeHtml(post.cls)})</h3><p class="meta" style="word-break:break-all;">${escapeHtml(text)}</p>`);
+  const shareUrl = new URL(location.href);
+  shareUrl.hash = "lecture-" + encodeURIComponent(postId);
+  const shareText = `${post.cls} • ${post.title} — ${shareUrl.toString()}`;
+  openModalSheet(`<h3>Share lesson</h3><p class="meta">Share this IlmConnect lesson with a student.</p><textarea id="shareLessonText" readonly style="width:100%;min-height:82px;margin-top:8px;padding:10px;border-radius:10px;">${escapeHtml(shareText)}</textarea><button type="button" class="follow-btn" style="margin-top:8px;" onclick="copyShareLessonText()">Copy share text</button><button type="button" class="download-cta" onclick="closeModalSheet()">Close</button>`);
+}
+
+async function copyShareLessonText() {
+  const field = document.getElementById("shareLessonText");
+  if (!field) return;
+  try {
+    await navigator.clipboard.writeText(field.value);
+    const button = document.querySelector("#appModalPanel button[onclick='copyShareLessonText()']");
+    if (button) button.textContent = "Copied";
+  } catch (error) {
+    field.focus();
+    field.select();
+    const copied = document.execCommand("copy");
+    const button = document.querySelector("#appModalPanel button[onclick='copyShareLessonText()']");
+    if (button) button.textContent = copied ? "Copied" : "Select text and copy";
+  }
 }
 
 async function openPostNotesModal(postId) {
