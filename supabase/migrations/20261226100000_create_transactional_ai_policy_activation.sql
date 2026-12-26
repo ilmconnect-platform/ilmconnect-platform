@@ -102,6 +102,7 @@ begin
     or v_approval.approved_revision <> v_draft.revision
     or v_approval.approved_base_version <> v_draft.base_version
     or v_approval.approved_content_hash <> v_draft.content_hash
+    or v_approval.approved_by is distinct from v_actor
     or p_requested_revision is distinct from v_draft.revision then
     raise exception 'Exact AI policy draft revision is not Founder-approved' using errcode = '42501';
   end if;
