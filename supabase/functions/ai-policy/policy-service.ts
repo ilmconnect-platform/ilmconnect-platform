@@ -71,18 +71,8 @@ export async function activateApprovedPolicy(input: {
         return { ok: false, reason: "stale_base" } as const;
       }
 
-      if (!canActivatePolicy({
-        actor: input.actor,
-        approved: true,
-        approvedDraftRevision: approval.approvedRevision,
-        requestedDraftRevision: input.requestedRevision,
-        expectedBaseVersion: draft.baseVersion,
-        currentActiveVersion: previousVersion,
-        durableAuditReceipt: true,
-      })) {
-        return { ok: false, reason: "not_approved" } as const;
-      }
-
+      // Persist the audit receipt before asking the final activation gate to pass.
+      // Never claim an audit receipt exists before the repository confirms it.
       let receipt: { durable: true; receiptId: string };
       try {
         receipt = await tx.appendActivationAudit({
@@ -96,6 +86,17 @@ export async function activateApprovedPolicy(input: {
       }
       if (!receipt?.durable || !receipt.receiptId) {
         throw new AuditActivationAbort("Durable activation audit receipt is invalid.");
+      }
+      if (!canActivatePolicy({
+        actor: input.actor,
+        approved: true,
+        approvedDraftRevision: approval.approvedRevision,
+        requestedDraftRevision: input.requestedRevision,
+        expectedBaseVersion: draft.baseVersion,
+        currentActiveVersion: previousVersion,
+        durableAuditReceipt: receipt.durable && receipt.receiptId.length > 0,
+      })) {
+        throw new AuditActivationAbort("Activation gate rejected the transaction.");
       }
 
       await tx.setActiveVersion({
