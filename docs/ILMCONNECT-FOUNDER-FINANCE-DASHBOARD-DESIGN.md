@@ -58,6 +58,21 @@ This is a budgeting priority, not an automatic money transfer. Every allocation 
 - Financial writes and their audit events must be atomic. If required audit insertion fails, the write must roll back.
 - Ledger and audit history are append-only; corrections use linked reversals/adjustments.
 
+## 4A. Founder compensation eligibility gate
+
+Founder compensation is neither cancelled forever nor guaranteed. It is a deferred, conditional operating cost and must remain disabled by default until every gate below is evidenced:
+
+- all due essential platform invoices and liabilities are covered;
+- the approved operating reserve remains fully funded after the proposed compensation;
+- income used for the payment is cleared, unrestricted, legally available, and not a pledge or pending receipt;
+- restricted grants, scholarship donations, and teacher-support funds are excluded;
+- the payment is for documented Founder work and has a written role/scope, reasonable amount, budget line, and recorded approval;
+- the platform can still meet already-approved student scholarships, teacher support, and other commitments;
+- applicable legal, tax, organisational, and donor requirements have been checked;
+- the dashboard shows the before/after cash, reserve, runway, and programme-commitment impact.
+
+If any gate fails or cannot be verified, the system must block the compensation request and explain which condition is unmet. No fixed percentage of revenue or automatic profit share is assumed. Founder may decide not to take compensation; the system must never force or automatically issue it.
+
 ## 5. Required empty and error states
 
 - No provider connected: "Payments are not connected"; show no fabricated balance or payment controls.
