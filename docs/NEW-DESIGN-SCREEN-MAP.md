@@ -92,3 +92,39 @@ The existing project plan explicitly includes these broader, non-lecture support
 Important scope distinction: the reviewed project plan does not currently establish a separate, comprehensive general-purpose daily-utilities module (for example weather, maps, bill payment, calculator, or health services). Do not present such items as previously approved or implemented. Keep them out of the confirmed feature inventory until the Founder confirms the intended original list. The existing “additional services” phase remains a roadmap label, not proof that every possible utility was approved.
 
 The screen-map and theme implementation must preserve all confirmed items above and must not silently replace or remove them.
+
+## Functional behavior requirements — controls must work, not just look clickable
+
+Treat every visible interactive control as a functional contract:
+
+- Inventory every button, icon button, tab, link, menu item, form submit, filter, toggle, media control, and pagination control on every page.
+- For each control, record its intended action, permission/role, required input, resulting state or navigation, loading/disabled behavior, success feedback, and recoverable error feedback.
+- A control must either perform its advertised action or be clearly disabled with an explanation; do not leave decorative controls styled as active.
+- Prevent double submissions and duplicate actions while a request is pending. Preserve keyboard operation, visible focus, and accessible labels for icon-only controls.
+- Add or update automated tests for important control behavior; manually verify the complete control inventory on mobile before release.
+
+### Video likes and teacher social statistics
+
+- Each signed-in account may have at most one active like per video. Tapping Like creates the account's like; tapping again removes that same like (toggle behavior).
+- Enforce uniqueness in the data layer (for example, a unique constraint on video/account) and make the operation safe against retries, rapid taps, and concurrent requests. Never rely only on a client-side counter.
+- Show the actual like count and the current account's liked/unliked state. Counts must reconcile with persisted like records; do not increment twice on retries.
+- Teacher profiles must show real Followers, Following, and Likes totals. A follow action must create or remove one relationship for the signed-in account, prevent self-follow if that is the chosen product rule, and avoid duplicate relationships.
+- Provide a way to view follower/following lists subject to privacy and role rules. Counts should update from confirmed server results and handle loading, offline, and error states honestly.
+- Do not expose private account details or bypass existing Founder/teacher approval and moderation rules.
+
+### Urdu–Sindhi–English translator
+
+- Include translation among Urdu, Sindhi, and English, with explicit source/target language selection and a clear swap action where valid.
+- Preserve meaning and educational/business context rather than translating terms word-for-word without context. Support common education, admissions, jobs, scholarships, and business vocabulary; show alternate meanings or a short context note when a term is ambiguous.
+- Make uncertainty visible, allow users to suggest a correction, and route submitted corrections through the existing Founder moderation process before changing shared dictionary content.
+- Keep this translator distinct from the existing science dictionary and its correction-report workflow unless the UI clearly explains the relationship; do not remove or overwrite the existing dictionary.
+
+### Verification checklist
+
+- Build a page-by-page control matrix before implementation; include controls hidden behind tabs, menus, dialogs, and role-gated views.
+- Test each action as Student, approved Teacher, unapproved Teacher, and Founder where applicable.
+- Test repeated taps, network failure/retry, empty states, permission denial, and stale counts.
+- Verify like/follow counts against stored relationships, including unlike/unfollow and account switching.
+- Verify translation direction, Urdu/Sindhi rendering and text wrapping, context-sensitive vocabulary, and moderated correction submission.
+- Preserve all existing features and data. This document records requirements only; it does not authorize live database changes, deployments, or PR merge.
+
