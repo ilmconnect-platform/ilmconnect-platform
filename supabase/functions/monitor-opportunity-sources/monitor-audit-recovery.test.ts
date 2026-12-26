@@ -238,3 +238,34 @@ Deno.test("thrown recovery journal does not escape after a prior finalization fa
   assertEquals(result.recoveryJournal, "failed");
   assertEquals(primaryCalls, 0);
 });
+
+Deno.test("both thrown persistence adapters remain explicitly unconfirmed", async () => {
+  let journalCalls = 0;
+  const result = await resolveMonitorAuditFailure(base, {
+    recordFailure: async () => {
+      throw new Error("database adapter threw");
+    },
+    writeJournal: async () => {
+      journalCalls++;
+      throw new Error("journal adapter threw");
+    },
+  });
+
+  assertEquals(result.persistence, "unconfirmed");
+  assertEquals(result.failureAudit, "failed");
+  assertEquals(result.recoveryJournal, "failed");
+  assertEquals(journalCalls, 1);
+});
+
+Deno.test("thrown primary audit plus disabled journal is not mistaken for persistence", async () => {
+  const result = await resolveMonitorAuditFailure(base, {
+    recordFailure: async () => {
+      throw new Error("database adapter threw");
+    },
+    writeJournal: async () => "disabled",
+  });
+
+  assertEquals(result.persistence, "unconfirmed");
+  assertEquals(result.failureAudit, "failed");
+  assertEquals(result.recoveryJournal, "disabled");
+});
