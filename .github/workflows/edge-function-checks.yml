@@ -82,6 +82,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Test configurable AI policy guard boundaries
+        run: deno test supabase/functions/ai-policy/policy-guard.test.ts
+
       - name: Test private dictionary correction report validation
         run: deno test supabase/functions/submit-dictionary-correction/report-utils.test.ts
 
