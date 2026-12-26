@@ -17,6 +17,16 @@ create table public.profiles (
   id uuid primary key,
   role text not null check (role in ('founder','student','teacher'))
 );
+create function public.finance_test_is_founder()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, auth
+as $ select exists(select 1 from public.profiles where id=auth.uid() and role='founder') $;
+revoke all on function public.finance_test_is_founder() from public, anon;
+grant execute on function public.finance_test_is_founder() to authenticated;
+
 create table public.finance_fund_sources (
   id uuid primary key,
   source_kind text not null check (source_kind in ('unrestricted','scholarship','teacher_support')),
@@ -89,19 +99,19 @@ alter table public.finance_audit_events enable row level security;
 
 create policy finance_founder_read_sources on public.finance_fund_sources
 for select to authenticated using (
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='founder')
+  public.finance_test_is_founder()
 );
 create policy finance_founder_read_allocations on public.finance_allocations
 for select to authenticated using (
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='founder')
+  public.finance_test_is_founder()
 );
 create policy finance_founder_read_expenses on public.finance_expense_requests
 for select to authenticated using (
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='founder')
+  public.finance_test_is_founder()
 );
 create policy finance_founder_read_audit on public.finance_audit_events
 for select to authenticated using (
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='founder')
+  public.finance_test_is_founder()
 );
 
 grant usage on schema public to anon, authenticated;
@@ -206,4 +216,6 @@ insert into public.finance_allocations(id,source_id,purpose,allocated_amount) va
 ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','operations',5000),
 ('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002','scholarship',5000),
 ('30000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000003','teacher_support',3000),
-('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000004','operations',2000);
+('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000004','operations',2000),
+('30000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000002','operations',500),
+('30000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000003','scholarship',500);
