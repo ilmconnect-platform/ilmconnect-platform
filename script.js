@@ -1,6 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { lookupDictionaryWord } from "./dictionary-core.js";
 import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
+import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow } from "./social-service.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -954,13 +955,13 @@ function renderHomeFeedPosts(subject = "all") {
               <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.subject || "").toUpperCase())}</span>
             </div>
           </div>
-          <button type="button" class="follow-btn ${isFollowed ? "following" : ""}" onclick="followTeacher('${escapeHtml(p.teacherName)}', this)">
+          <button type="button" class="follow-btn ${isFollowed ? "following" : ""}" data-teacher-id="${escapeHtml(p.teacherId)}" onclick="followTeacher('${escapeHtml(p.teacherName)}', '${escapeHtml(p.teacherId)}', this)">
             ${isFollowed ? "Following" : "+ Follow"}
           </button>
         </div>
         <div class="video-box">${mediaHtml}</div>
         <div class="action-row">
-          <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>${p.likes || 0}</span> Likes</button>
+          <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>—</span> Likes</button>
           <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')">💬 <span>${p.notesCount || 0}</span> Notes</button>
           <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
           <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
@@ -988,45 +989,30 @@ function syncStaticFollowButtons() {
   });
 }
 
-function followTeacher(teacherName, btn) {
-  const session = getSession();
-  const myName = session?.displayName || "";
-  if (myName && teacherName === myName) {
-    openModalSheet("<h3>Note</h3><p class='meta'>You cannot follow your own profile.</p>");
-    return;
-  }
-
-  const list = getJson(IC_STORAGE.following, []);
-  const idx = list.indexOf(teacherName);
-  const nowFollowing = idx < 0;
-  if (idx >= 0) list.splice(idx, 1);
-  else list.unshift(teacherName);
-  setJson(IC_STORAGE.following, list);
-
-  if (btn) {
-    btn.classList.toggle("following", nowFollowing);
-    btn.textContent = nowFollowing ? "Following" : "+ Follow";
-  }
-
-  renderHomeFeedPosts(activeSubjectFilter);
-  renderProfileStats();
+async function followTeacher(teacherName, teacherId, btn) {
+  if (!teacherId) { openModalSheet("<h3>Follow unavailable</h3><p class='meta'>Teacher account ID is unavailable.</p>"); return; }
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error('Please sign in to follow teachers.');
+    if (data.user.id === teacherId) throw new Error('You cannot follow your own profile.');
+    const summary = await getTeacherSocialSummary(supabase, data.user.id, teacherId);
+    await setTeacherFollow(supabase, data.user.id, teacherId, !summary.isFollowing);
+    renderHomeFeedPosts(activeSubjectFilter);
+  } catch (error) { openModalSheet("<h3>Follow not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); if (btn) btn.disabled = false; }
 }
 
-function togglePostLike(postId, btn) {
-  const liked = new Set(getJson(IC_STORAGE.likes, []));
-  const posts = getJson(IC_STORAGE.lectures, []);
-  const post = posts.find((p) => p.id === postId);
-  if (!post) return;
-  if (liked.has(postId)) { liked.delete(postId); post.likes = Math.max(0, (post.likes || 0) - 1); }
-  else { liked.add(postId); post.likes = (post.likes || 0) + 1; }
-  setJson(IC_STORAGE.likes, Array.from(liked));
-  setJson(IC_STORAGE.lectures, posts);
-  if (btn) {
-    btn.classList.toggle("liked", liked.has(postId));
-    const sp = btn.querySelector("span");
-    if (sp) sp.textContent = post.likes;
-  }
-  renderProfileStats();
+async function togglePostLike(postId, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error('Please sign in to like lectures.');
+    const summary = await getLectureSocialSummary(supabase, data.user.id, postId);
+    await setLectureLike(supabase, data.user.id, postId, !summary.isLiked);
+    const updated = await getLectureSocialSummary(supabase, data.user.id, postId);
+    if (btn) { btn.classList.toggle('liked', updated.isLiked); const count = btn.querySelector('span'); if (count) count.textContent = String(updated.likesCount); }
+  } catch (error) { openModalSheet("<h3>Like not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
+  finally { if (btn) btn.disabled = false; }
 }
 
 function toggleSavePost(postId, btn) {
