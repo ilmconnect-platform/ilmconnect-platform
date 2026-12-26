@@ -1048,13 +1048,12 @@ function toggleSavePost(postId, btn) {
 async function sharePostSimple(postId) {
   const post = getJson(IC_STORAGE.lectures, []).find((p) => p.id === postId);
   if (!post) return;
-  const text = `${post.cls} • ${post.title} — ${post.mediaUrl || location.href}`;
-  if (navigator.share) {
-    try { await navigator.share({ title: post.title, text, url: post.mediaUrl || location.href }); return; } catch (e) {}
-  }
   const shareUrl = new URL(location.href);
   shareUrl.hash = "lecture-" + encodeURIComponent(postId);
   const shareText = `${post.cls} • ${post.title} — ${shareUrl.toString()}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: post.title, text: shareText, url: shareUrl.toString() }); return; } catch (e) {}
+  }
   openModalSheet(`<h3>Share lesson</h3><p class="meta">Share this IlmConnect lesson with a student.</p><textarea id="shareLessonText" readonly style="width:100%;min-height:82px;margin-top:8px;padding:10px;border-radius:10px;">${escapeHtml(shareText)}</textarea><button type="button" class="follow-btn" style="margin-top:8px;" onclick="copyShareLessonText()">Copy share text</button><button type="button" class="download-cta" onclick="closeModalSheet()">Close</button>`);
 }
 
