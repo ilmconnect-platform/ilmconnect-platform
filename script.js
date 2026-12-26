@@ -977,7 +977,7 @@ function renderHomeFeedPosts(subject = "all") {
   hydrateSocialFeed(posts);
 }
 
-async function hydrateSocialFeed(posts) {
+async async function hydrateSocialFeed(posts) {
   if (!isOnlineDataAvailable()) return;
   let userId;
   try { const auth = await supabase.auth.getUser(); userId = auth?.data?.user?.id; } catch (e) { return; }
@@ -1114,24 +1114,34 @@ function renderProfilePhoto() {
 
 function renderProfileStats() {
   renderProfilePhoto();
-  const session = getSession();
   const posts = getJson(IC_STORAGE.lectures, []);
-  const following = getJson(IC_STORAGE.following, []);
-  const myName = session?.displayName || "";
-  const myPosts = posts.filter(
-    (p) => (session?.userId && p.teacherId === session.userId) || (myName && p.teacherName === myName)
-  );
-  const postLikes = posts.reduce((s, p) => s + (p.likes || 0), 0);
-  const staticLikes = Number(localStorage.getItem(IC_STORAGE.staticLikes) || 0) || 0;
-  const totalNotes = posts.reduce((s, p) => s + (p.notesCount || 0), 0);
+  const session = getSession();
+  const myPosts = posts.filter((p) => session?.userId && p.teacherId === session.userId);
+  const setTxt = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  setTxt('statFollowers', '—');
+  setTxt('statFollowing', '—');
+  setTxt('statLikes', '—');
+  setTxt('statNotes', '—');
+  if (!isOnlineDataAvailable()) return;
+  refreshOwnSocialStats(myPosts);
+}
 
-  const validFollowing = following.filter((name) => name && name !== myName);
-
-  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  setTxt("statFollowers", "—");
-  setTxt("statFollowing", validFollowing.length);
-  setTxt("statLikes", postLikes + staticLikes);
-  setTxt("statNotes", totalNotes);
+async function refreshOwnSocialStats(myPosts) {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) return;
+    const userId = data.user.id;
+    const [followingResult, teacherSummary, lectureSummaries] = await Promise.all([
+      supabase.from('teacher_follows').select('teacher_id', { count: 'exact', head: true }).eq('follower_id', userId),
+      getTeacherSocialSummary(supabase, userId, userId),
+      Promise.all(myPosts.filter((p) => p.id).map((p) => getLectureSocialSummary(supabase, userId, p.id)))
+    ]);
+    if (!followingResult.error && Number.isInteger(followingResult.count)) { const el = document.getElementById('statFollowing'); if (el) el.textContent = String(followingResult.count); }
+    if (!teacherSummary.error) { const el = document.getElementById('statFollowers'); if (el) el.textContent = String(teacherSummary.followersCount); }
+    const totalLikes = lectureSummaries.reduce((sum, item) => sum + item.likesCount, 0);
+    const likesEl = document.getElementById('statLikes'); if (likesEl) likesEl.textContent = String(totalLikes);
+    const notesEl = document.getElementById('statNotes'); if (notesEl) notesEl.textContent = '—';
+  } catch (error) { /* Keep unavailable placeholders when the database cannot confirm counts. */ }
 }
 
 function renderTeacherProfileVideos() {
