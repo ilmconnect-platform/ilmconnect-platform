@@ -1199,3 +1199,13 @@ Students can:
 - The scoped audit confirms complete monitor-handler failure-injection coverage is still not present. Existing unit tests cover the audit helper, primary/fallback outcomes, and recovery adapter separately; the design document continues to require end-to-end handler tests against disposable Postgres and an independent journal before deployment.
 - The independent journal provider remains unselected and unconfigured. An HTTP 2xx is only endpoint acknowledgement, not proof of retention or independent operation. If primary and fallback Postgres writes fail and no configured journal acknowledges, the response remains explicitly `audit_persistence=unconfirmed`.
 - No production secrets, flags, schedules, migrations, deployments, PR merge, or NJP activation were changed. PR #1 remains Draft and unmerged.
+
+## Milestone — Social system database foundation (26 December 2026)
+
+- Added a branch-only migration defining `teacher_follows`, `lecture_likes`, and `lecture_comments`, with unique relationship keys, foreign keys, bounded comment text, supporting indexes, and RLS.
+- Follow insertion is limited to the authenticated user's own relationship and approved teacher profiles. A private-schema boolean helper checks approval without exposing full profile rows or email fields through the profile table.
+- Likes and comments are limited to lectures already visible to students (`approved` or `published`). Users can remove only their own social rows; direct update privileges are not granted.
+- Added a disposable PostgreSQL fixture and integration test covering RLS enablement, anon denial, duplicate follows, identity spoofing, unapproved teachers, unpublished lectures, blank comments, and counts derived from persisted rows.
+- Wired the social SQL integration test and a frontend regression test into the existing GitHub Actions workflow.
+- Removed the synthetic `posts.length * 12` follower calculation from teacher and own-profile displays. Until the frontend is connected to persisted follow rows, the UI shows an unavailable marker rather than a fabricated number.
+- **Not complete yet:** social UI/API integration, real cross-account browser tests, like/comment pagination and moderation/reporting, and CI execution results. The migration has not been applied to Supabase; no production schema, deployment, PR state, or NJP setting was changed.
