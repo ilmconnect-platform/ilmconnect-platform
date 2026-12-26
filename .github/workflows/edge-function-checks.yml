@@ -34,6 +34,7 @@ on:
     branches:
       - main
       - feature/lecture-upload-size-hardening
+      - feature/finance-restrictions-test-design
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
@@ -262,3 +263,37 @@ jobs:
         run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225190000_reject_null_test_review_decisions.sql
       - name: Verify NULL Founder test review decision is rejected without mutation
         run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.integration.sql
+  finance-restrictions-postgres:
+    name: Restricted funds PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ilmconnect_finance_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ilmconnect_finance_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: ilmconnect_finance_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Build disposable finance-only fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/finance-restrictions.bootstrap.sql
+      - name: Verify restricted-fund and Founder finance invariants
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/finance-restrictions.integration.sql
