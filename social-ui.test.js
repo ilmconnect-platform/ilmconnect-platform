@@ -10,3 +10,17 @@ test("teacher follower counts are never synthesized from lecture totals", () => 
   assert.match(source, /Followers: — \(server count pending\)/);
   assert.match(source, /setTxt\(["']statFollowers["'],\s*["']—["']\)/);
 });
+
+test("feed follow and like actions use authenticated Supabase social records", () => {
+  assert.match(source, /setTeacherFollow\(supabase, data\.user\.id, teacherId/);
+  assert.match(source, /setLectureLike\(supabase, data\.user\.id, postId/);
+  assert.match(source, /getTeacherSocialSummary\(supabase, userId, post\.teacherId\)/);
+  assert.match(source, /getLectureSocialSummary\(supabase, userId, post\.id\)/);
+  assert.doesNotMatch(source, /post\.likes\s*=\s*\(post\.likes\s*\|\|\s*0\)\s*\+\s*1/);
+});
+
+test("feed comments are persisted through the authenticated comments service", () => {
+  assert.match(source, /listLectureComments\(supabase, postId\)/);
+  assert.match(source, /addLectureComment\(supabase, data\.user\.id, postId/);
+  assert.match(source, /data-social-comments=/);
+});
