@@ -68,3 +68,8 @@ test("each live feed card visibly exposes Like, Comments, Share and Save control
   assert.match(source, /sharePostSimple\('/);
   assert.match(source, /toggleSavePost\('/);
 });
+
+test("opportunity screen does not present unverified sample scholarships as live listings", () => {
+  assert.match(homeHtml, /Verified opportunities only/);
+  assert.doesNotMatch(homeHtml, /Sindh Endowment Scholarship|HEC \/ Ehsaas Need-Based|Pre-Medical \/ MDCAT Merit/);
+});
