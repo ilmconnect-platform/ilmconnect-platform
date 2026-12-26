@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { lookupDictionaryWord } from "./dictionary-core.js";
 import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
-import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow } from "./social-service.js";
+import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment } from "./social-service.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -1037,30 +1037,26 @@ async function sharePostSimple(postId) {
   openModalSheet(`<h3>Share (${escapeHtml(post.cls)})</h3><p class="meta" style="word-break:break-all;">${escapeHtml(text)}</p>`);
 }
 
-function openPostNotesModal(postId) {
-  const allNotes = getJson(IC_STORAGE.notes, {});
-  const list = allNotes[postId] || [];
-  const rows = list.map((n) => `<div class="dict-row">${escapeHtml(n)}</div>`).join("") || `<div class="meta">No notes yet.</div>`;
-  openModalSheet(`
-    <h3>Notes &amp; Comments</h3>
-    <div class="dict-result">${rows}</div>
-    <input type="text" id="newNoteInput" placeholder="Write a note..." style="width:100%;margin-top:8px;padding:10px;border-radius:10px;" />
-    <button type="button" class="follow-btn" style="margin-top:8px;" onclick="submitPostNote('${postId}')">Post Note</button>
-  `);
+async function openPostNotesModal(postId) {
+  openModalSheet("<h3>Comments</h3><p class='meta'>Loading comments…</p>");
+  try {
+    const rows = await listLectureComments(supabase, postId);
+    const html = rows.map((row) => "<div class='dict-row'><p>" + escapeHtml(row.body) + "</p><span class='meta'>" + escapeHtml(new Date(row.created_at).toLocaleString()) + "</span></div>").join('') || "<p class='meta'>No comments yet.</p>";
+    const panel = document.getElementById('appModalPanel');
+    if (!panel) return;
+    panel.innerHTML = "<h3>Comments</h3><div class='dict-result'>" + html + "</div><textarea id='socialCommentInput' maxlength='1000' placeholder='Write a comment…' style='width:100%;margin-top:8px;padding:10px;border-radius:10px;'></textarea><button type='button' class='follow-btn' style='margin-top:8px;' onclick=\"submitSocialComment('" + escapeHtml(postId) + "')\">Post Comment</button><button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
+  } catch (error) { openModalSheet("<h3>Comments unavailable</h3><p class='meta'>Sign in and connect to the internet to load comments.</p>"); }
 }
 
-function submitPostNote(postId) {
-  const text = (document.getElementById("newNoteInput")?.value || "").trim();
-  if (!text) return;
-  const allNotes = getJson(IC_STORAGE.notes, {});
-  allNotes[postId] = [...(allNotes[postId] || []), text];
-  setJson(IC_STORAGE.notes, allNotes);
-  const posts = getJson(IC_STORAGE.lectures, []);
-  const post = posts.find((p) => p.id === postId);
-  if (post) { post.notesCount = (post.notesCount || 0) + 1; setJson(IC_STORAGE.lectures, posts); }
-  closeModalSheet();
-  renderHomeFeedPosts(activeSubjectFilter);
-  renderProfileStats();
+async function submitSocialComment(postId) {
+  const input = document.getElementById('socialCommentInput');
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error('Please sign in to comment.');
+    await addLectureComment(supabase, data.user.id, postId, input?.value || '');
+    closeModalSheet();
+    renderHomeFeedPosts(activeSubjectFilter);
+  } catch (error) { openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
 }
 
 function openTeacherProfileModal(teacherName) {
@@ -1561,7 +1557,7 @@ Object.assign(window, {
   saveAdminScope, switchTab, filterFeed, toggleFollow, toggleLike, toggleSave, checkMcq,
   toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
-  submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
+  submitPostNote, submitSocialComment, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
