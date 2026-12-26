@@ -1079,14 +1079,11 @@ function submitPostNote(postId) {
 
 function openTeacherProfileModal(teacherName) {
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName);
-  const followed = new Set(getJson(IC_STORAGE.following, []));
-  const isFollowingThisTeacher = followed.has(teacherName);
   const totalLikes = posts.reduce((acc, p) => acc + (p.likes || 0), 0);
-  const followersCount = (posts.length ? posts.length * 12 : 0) + (isFollowingThisTeacher ? 1 : 0);
   const rows = posts.length
     ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ ${p.likes || 0})</span></div>`).join("")
     : `<div class="meta">No uploaded videos yet.</div>`;
-  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: ${followersCount} • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
+  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: — (server count pending) • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
 }
 
 function renderProfilePhoto() {
@@ -1121,7 +1118,7 @@ function renderProfileStats() {
   const validFollowing = following.filter((name) => name && name !== myName);
 
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  setTxt("statFollowers", myPosts.length ? myPosts.length * 12 : 0);
+  setTxt("statFollowers", "—");
   setTxt("statFollowing", validFollowing.length);
   setTxt("statLikes", postLikes + staticLikes);
   setTxt("statNotes", totalNotes);
