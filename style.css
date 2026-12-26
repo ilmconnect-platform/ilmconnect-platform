@@ -345,10 +345,6 @@ body {
 .ic-empty-feed-hint {padding:18px 12px;margin:8px 0;color:#a9c1e7;text-align:center;font-size:11px;border:1px dashed rgba(101,169,255,.35);border-radius:14px;background:rgba(5,24,65,.45)}
 .app-view {animation:icFadeIn .2s ease-out}
 @keyframes icFadeIn {from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:none}}
-.bottom-nav.ic-bottom-nav {left:50%;transform:translateX(-50%);width:min(560px,100%);padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(3,14,48,.96);border-top:1px solid #236ec2;box-shadow:0 -7px 24px rgba(0,80,190,.22);backdrop-filter:blur(16px);grid-template-columns:repeat(5,1fr)}
-.ic-bottom-nav .nav-item {color:#9eb8e5;font-size:19px}
-.ic-bottom-nav .nav-item span {font-size:9px}
-.ic-bottom-nav .nav-item.active {color:#65d8ff;text-shadow:0 0 12px #0d9dff}
 .login-strip {background:linear-gradient(100deg,#073eaa,#087ce8);border:1px solid #57d8ff}
 @media (min-width:700px) {
  .app-shell {max-width:760px;padding-left:20px;padding-right:20px}
