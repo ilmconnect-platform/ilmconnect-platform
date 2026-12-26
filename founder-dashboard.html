@@ -401,7 +401,7 @@ document.addEventListener("keydown",event=>{
  if(target){event.preventDefault();document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}
  if(event.key==="4"){event.preventDefault();location.href="./founder-test-review.html";}
 });
-\ninit().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
+init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
 </script>
 </body>
 </html>
