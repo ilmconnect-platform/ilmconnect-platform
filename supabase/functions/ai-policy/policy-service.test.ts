@@ -156,3 +156,44 @@ Deno.test("cannot activate a changed draft revision using an older approval", as
     throw new Error("A changed draft revision must not inherit an older approval.");
   }
 });
+
+Deno.test("active-pointer write failure propagates and asks the transaction to roll back", async () => {
+  const events: string[] = [];
+  const repository = {
+    async transaction<T>(work: (tx: PolicyActivationTransaction) => Promise<T>) {
+      try {
+        return await work({
+          async getActiveVersion() { return "v4"; },
+          async getDraft() { return { revision: "rev-5", baseVersion: "v4" }; },
+          async getApproval() { return { approvedRevision: "rev-5" }; },
+          async appendActivationAudit() {
+            events.push("audit");
+            return { durable: true as const, receiptId: "audit-456" };
+          },
+          async setActiveVersion() {
+            events.push("pointer_write");
+            throw new Error("active pointer write failed");
+          },
+        });
+      } catch (error) {
+        events.push("rollback");
+        throw error;
+      }
+    },
+  };
+
+  let thrown = false;
+  try {
+    await activateApprovedPolicy({
+      actor: "founder",
+      draftId: "draft-1",
+      requestedRevision: "rev-5",
+      repository,
+    });
+  } catch (error) {
+    thrown = error instanceof Error && error.message === "active pointer write failed";
+  }
+  if (!thrown || !events.includes("audit") || !events.includes("pointer_write") || !events.includes("rollback")) {
+    throw new Error("Pointer write failure must propagate so the repository transaction can roll back.");
+  }
+});
