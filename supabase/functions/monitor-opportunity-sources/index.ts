@@ -6,7 +6,7 @@ import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 import { finalizeMonitoringRunWithFailureAudit, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
 import { createMonitorAuditRecoveryDependencies } from "./monitor-audit-recovery.ts";
 import { createMonitorFailureResponse } from "./monitor-failure-response.ts";
-import { getMonitorRequestRejection } from "./monitor-request-guard.ts";
+import { createMonitorRequestGateResponse } from "./monitor-request-guard.ts";
 
 type OpportunitySource = {
   id: string;
@@ -99,13 +99,8 @@ async function checkSource(source: OpportunitySource) {
 }
 
 Deno.serve(async (req: Request) => {
-  const rejection = getMonitorRequestRejection(
-    req.method,
-    req.headers.get("x-monitor-secret") ?? "",
-    MONITOR_SECRET,
-    constantTimeEqual,
-  );
-  if (rejection) return json({ error: rejection.error }, rejection.status);
+  const rejection = createMonitorRequestGateResponse(req, MONITOR_SECRET, constantTimeEqual, json);
+  if (rejection) return rejection;
 
   let activeRunId: string | null = null;
   let confirmedRunId: string | null = null;
