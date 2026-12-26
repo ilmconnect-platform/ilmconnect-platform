@@ -2,25 +2,29 @@ import { activateApprovedPolicy, type PolicyActivationTransaction } from "./poli
 
 function makeRepository(options: {
   auditFails?: boolean;
+  invalidAuditReceipt?: boolean;
   stale?: boolean;
-  approvedRevision?: string;
+  missingDraft?: boolean;
+  missingApproval?: boolean;
+  approvedRevision?: string | null;
 } = {}) {
   const events: string[] = [];
   const tx: PolicyActivationTransaction = {
     async getActiveVersion() { events.push("read_active"); return "v4"; },
     async getDraft(id) {
       events.push("read_draft:" + id);
+      if (options.missingDraft) return null;
       return { revision: "rev-5", baseVersion: options.stale ? "v3" : "v4" };
     },
     async getApproval() {
       events.push("read_approval");
-      return options.approvedRevision === null ? null : {
-        approvedRevision: options.approvedRevision ?? "rev-5",
-      };
+      if (options.missingApproval || options.approvedRevision === null) return null;
+      return { approvedRevision: options.approvedRevision ?? "rev-5" };
     },
     async appendActivationAudit() {
       events.push("append_audit");
       if (options.auditFails) throw new Error("audit storage unavailable");
+      if (options.invalidAuditReceipt) return { durable: true as const, receiptId: "" };
       return { durable: true as const, receiptId: "audit-123" };
     },
     async setActiveVersion() { events.push("activate_pointer"); },
@@ -78,6 +82,37 @@ Deno.test("audit outage fails closed and never changes active pointer", async ()
   }
   if (!mock.events.includes("transaction_rollback")) {
     throw new Error("Audit failure must throw through the transaction to force rollback.");
+  }
+});
+
+Deno.test("invalid durable audit receipt fails closed and rolls back", async () => {
+  const mock = makeRepository({ invalidAuditReceipt: true });
+  const result = await activateApprovedPolicy({
+    actor: "founder", draftId: "draft-1", requestedRevision: "rev-5",
+    repository: mock.repository,
+  });
+  if (result.ok || result.reason !== "audit_unavailable") {
+    throw new Error("An empty audit receipt must fail closed.");
+  }
+  if (mock.events.includes("activate_pointer") || !mock.events.includes("transaction_rollback")) {
+    throw new Error("Invalid receipt must roll back before active pointer changes.");
+  }
+});
+
+Deno.test("missing draft and missing approval are rejected before audit or activation", async () => {
+  for (const options of [{ missingDraft: true }, { missingApproval: true }]) {
+    const mock = makeRepository(options);
+    const result = await activateApprovedPolicy({
+      actor: "founder", draftId: "draft-1", requestedRevision: "rev-5",
+      repository: mock.repository,
+    });
+    const expected = options.missingDraft ? "draft_not_found" : "not_approved";
+    if (result.ok || result.reason !== expected) {
+      throw new Error(`Expected ${expected} for missing prerequisite.`);
+    }
+    if (mock.events.includes("append_audit") || mock.events.includes("activate_pointer")) {
+      throw new Error("Missing prerequisites must not write audit or activate.");
+    }
   }
 });
 
