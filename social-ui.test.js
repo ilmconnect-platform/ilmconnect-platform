@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("./script.js", import.meta.url), "utf8");
+const homeHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const styles = readFileSync(new URL("./style.css", import.meta.url), "utf8");
 
 test("teacher follower counts are never synthesized from lecture totals", () => {
   assert.doesNotMatch(source, /posts\.length\s*\*\s*12/);
@@ -45,4 +47,24 @@ test("feed social hydration is async and cached teacher video likes are not disp
   assert.match(source, /async function hydrateSocialFeed\(posts\)/);
   assert.match(source, /data-own-video-likes=/);
   assert.doesNotMatch(source, /p\.likes \|\| 0/);
+});
+
+test("home dashboard follows the new IlmConnect learning-first structure", () => {
+  for (const section of ["ic-hero", "ic-shortcut-grid", "ic-mission-strip", "ic-feed-head", "ic-bottom-nav"]) {
+    assert.ok(homeHtml.includes(section), "missing refreshed home section: " + section);
+  }
+  const start = homeHtml.indexOf('<main id="view-home"');
+  const end = homeHtml.indexOf('<section id="view-dictionary"', start);
+  assert.ok(start >= 0 && end > start, "home section boundaries should exist");
+  const home = homeHtml.slice(start, end);
+  assert.ok(home.includes('id="dynamicFeedContainer"'));
+  assert.doesNotMatch(home, /2\.4K|186 Notes|Newton's 3rd Law/);
+  assert.match(styles, /IlmConnect refreshed luminous learning shell/);
+});
+
+test("each live feed card visibly exposes Like, Comments, Share and Save controls", () => {
+  assert.match(source, /data-social-like=/);
+  assert.match(source, /data-social-comments=/);
+  assert.match(source, /sharePostSimple\('/);
+  assert.match(source, /toggleSavePost\('/);
 });
