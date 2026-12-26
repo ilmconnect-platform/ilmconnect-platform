@@ -76,6 +76,9 @@ Deno.test("audit outage fails closed and never changes active pointer", async ()
   if (mock.events.includes("activate_pointer")) {
     throw new Error("Active pointer must remain unchanged after audit failure.");
   }
+  if (!mock.events.includes("transaction_rollback")) {
+    throw new Error("Audit failure must throw through the transaction to force rollback.");
+  }
 });
 
 Deno.test("stale base version and mismatched approval revision are rejected", async () => {
