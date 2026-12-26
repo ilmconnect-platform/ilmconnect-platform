@@ -918,8 +918,8 @@ function renderHomeFeedPosts(subject = "all") {
   const container = document.getElementById("dynamicFeedContainer");
   if (!container) return;
 
-  const followed = new Set(getJson(IC_STORAGE.following, []));
-  const likedIds = new Set(getJson(IC_STORAGE.likes, []));
+  const followed = new Set();
+  const likedIds = new Set();
   const savedIds = new Set(getJson(IC_STORAGE.saved, []).map((x) => x.id));
 
   let posts = getJson(IC_STORAGE.lectures, []);
@@ -935,7 +935,7 @@ function renderHomeFeedPosts(subject = "all") {
   });
 
   container.innerHTML = posts.map((p) => {
-    const isFollowed = followed.has(p.teacherName);
+    const isFollowed = followed.has(p.teacherId);
     const isLiked = likedIds.has(p.id);
     const isSaved = savedIds.has(p.id);
     const mediaHtml =
@@ -961,8 +961,8 @@ function renderHomeFeedPosts(subject = "all") {
         </div>
         <div class="video-box">${mediaHtml}</div>
         <div class="action-row">
-          <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)">♥ <span>—</span> Likes</button>
-          <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')">💬 <span>${p.notesCount || 0}</span> Notes</button>
+          <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)" data-social-like="${escapeHtml(p.id)}">♥ <span>—</span> Likes</button>
+          <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')" data-social-comments="${escapeHtml(p.id)}">💬 <span>—</span> Comments</button>
           <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
           <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
         </div>
@@ -974,6 +974,24 @@ function renderHomeFeedPosts(subject = "all") {
   }).join("");
 
   syncStaticFollowButtons();
+  hydrateSocialFeed(posts);
+}
+
+async function hydrateSocialFeed(posts) {
+  if (!isOnlineDataAvailable()) return;
+  const auth = await supabase.auth.getUser();
+  const userId = auth?.data?.user?.id;
+  if (!userId) return;
+  await Promise.all(posts.filter((p) => p.id && p.teacherId).map(async (post) => {
+    try {
+      const [lecture, teacher] = await Promise.all([getLectureSocialSummary(supabase, userId, post.id), getTeacherSocialSummary(supabase, userId, post.teacherId)]);
+      const likeButton = document.querySelector('[data-social-like="' + CSS.escape(post.id) + '"]');
+      if (likeButton) { likeButton.classList.toggle("liked", lecture.isLiked); const count = likeButton.querySelector("span"); if (count) count.textContent = String(lecture.likesCount); }
+      const commentButton = document.querySelector('[data-social-comments="' + CSS.escape(post.id) + '"]');
+      if (commentButton) { const count = commentButton.querySelector("span"); if (count) count.textContent = String(lecture.commentsCount); }
+      document.querySelectorAll('.follow-btn[data-teacher-id="' + CSS.escape(post.teacherId) + '"]').forEach((button) => { button.classList.toggle("following", teacher.isFollowing); button.textContent = teacher.isFollowing ? "Following" : "+ Follow"; });
+    } catch (e) { /* Unconfirmed values remain unavailable. */ }
+  }));
 }
 
 function syncStaticFollowButtons() {
