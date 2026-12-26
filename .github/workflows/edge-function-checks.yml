@@ -274,3 +274,5 @@ jobs:
         run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226100000_create_transactional_ai_policy_activation.sql
       - name: Verify Founder approval, audit receipt, and transaction rollback
         run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.integration.sql
+      - name: Verify concurrent AI policy activations serialize to one winner
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test bash supabase/tests/ai-policy-activation-concurrency.sh
