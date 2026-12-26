@@ -7,6 +7,8 @@ function makeRepository(options: {
   missingDraft?: boolean;
   missingApproval?: boolean;
   approvedRevision?: string | null;
+  approvalBaseMismatch?: boolean;
+  approvalHashMismatch?: boolean;
 } = {}) {
   const events: string[] = [];
   const tx: PolicyActivationTransaction = {
@@ -19,7 +21,7 @@ function makeRepository(options: {
     async getApproval() {
       events.push("read_approval");
       if (options.missingApproval || options.approvedRevision === null) return null;
-      return { approvedRevision: options.approvedRevision ?? "rev-5", approvedBaseVersion: "v4", approvedContentHash: "sha256-rev-5" };
+      return { approvedRevision: options.approvedRevision ?? "rev-5", approvedBaseVersion: options.approvalBaseMismatch ? "v3" : "v4", approvedContentHash: options.approvalHashMismatch ? "sha256-other" : "sha256-rev-5" };
     },
     async appendActivationAudit() {
       events.push("append_audit");
@@ -133,6 +135,22 @@ Deno.test("stale base version and mismatched approval revision are rejected", as
   });
   if (mismatchResult.ok || mismatchResult.reason !== "not_approved") {
     throw new Error("Mismatched approval must be rejected.");
+  }
+});
+
+Deno.test("approval must match the exact draft base version and content hash", async () => {
+  for (const options of [{ approvalBaseMismatch: true }, { approvalHashMismatch: true }]) {
+    const mock = makeRepository(options);
+    const result = await activateApprovedPolicy({
+      actor: "founder", draftId: "draft-1", requestedRevision: "rev-5",
+      repository: mock.repository,
+    });
+    if (result.ok || result.reason !== "not_approved") {
+      throw new Error("Approval with a different base version or content hash must be rejected.");
+    }
+    if (mock.events.includes("append_audit") || mock.events.includes("activate_pointer")) {
+      throw new Error("Mismatched approval must not write audit or activate.");
+    }
   }
 });
 
