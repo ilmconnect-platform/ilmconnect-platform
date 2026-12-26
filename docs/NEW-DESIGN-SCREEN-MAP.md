@@ -128,3 +128,19 @@ Treat every visible interactive control as a functional contract:
 - Verify translation direction, Urdu/Sindhi rendering and text wrapping, context-sensitive vocabulary, and moderated correction submission.
 - Preserve all existing features and data. This document records requirements only; it does not authorize live database changes, deployments, or PR merge.
 
+## Initial code audit — known functional gaps to resolve before release
+
+Read-only inspection of the current branch's `index.html` and `script.js` found these issues in the legacy/sample feed path. They are recorded as blockers, not silently treated as completed features:
+
+- The sample lecture card's Like handler changes a browser-local static counter; it is not tied to the signed-in account's persisted like relationship.
+- The sample lecture card's Follow handler only changes a button's visual state. The newer teacher-follow helper stores teacher names in local storage, not durable account-to-teacher relationships.
+- The profile Followers display is currently derived from a fabricated multiplier of the profile's own post count, not actual follower records.
+- The sample Share action opens an informational modal; it does not invoke the device share sheet or provide a reliable copy-link action. A separate post-sharing helper attempts Web Share for locally stored posts.
+- The sample "Download Lecture & Notes PDF" control calls `openLecturePdfInfo()`; that function was not found in the inspected `script.js`. Confirm all page scripts and provide a real authorized download flow before marking this control functional.
+- The sample Play/Comments actions currently open informational preview modals rather than playing the sample video or loading persisted comments.
+- The generated dynamic-post path has separate local-storage like/save/note helpers; these are not equivalent to server-persisted, cross-device account relationships.
+
+Required remediation: replace demo-only handlers with authenticated, server-backed actions; derive counts from persisted records; provide secure signed download URLs for approved resources; and test behavior across accounts/devices. Do not infer that a visual state change proves a server operation succeeded.
+
+This audit is limited to the inspected feed path and files; it is not a claim that every control on every page has been audited. Continue the full page-by-page inventory before theme rollout. No application code, database, or live configuration was changed by this audit.
+
