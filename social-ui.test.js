@@ -87,3 +87,12 @@ test("Founder control center uses the refreshed theme, real-data labels and matc
   assert.match(founderHtml, /Shared luminous blue Founder control theme/);
   assert.doesNotMatch(founderHtml, /1\.2K|892 Likes|245 Posts/);
 });
+
+test("lesson sharing uses a platform deep link and never exposes private media URLs", () => {
+  assert.match(source, /shareUrl\.hash = "lecture-" \+ encodeURIComponent\(postId\)/);
+  assert.match(source, /navigator\.share\(\{ title: post\.title, text: shareText, url: shareUrl\.toString\(\) \}\)/);
+  assert.match(source, /async function copyShareLessonText\(\)/);
+  assert.match(source, /function scrollToSharedLecture\(\)/);
+  assert.match(source, /data-lecture-id=/);
+  assert.doesNotMatch(source, /navigator\.share\(\{ title: post\.title, text, url: post\.mediaUrl/);
+});
