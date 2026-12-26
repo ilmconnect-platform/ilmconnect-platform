@@ -77,3 +77,18 @@ Branch: `feature/lecture-upload-size-hardening`
 - No live Supabase migrations, Edge Function deployment, NJP activation, schedules, or production configuration changes.
 - No merge, PR-ready transition, or Live deployment without explicit Founder approval.
 - Automated CI success does not replace real-device testing or accessibility review.
+
+
+## Everyday-help and daily-use scope — confirmed from the project plan
+
+The existing project plan explicitly includes these broader, non-lecture support areas:
+
+- Government jobs and scholarship/opportunity information (with official-source verification and clear eligibility/deadline details).
+- College and university information.
+- Admission guidance.
+- Test reminders as a future automation item.
+- Teacher-follow notifications, automatic result calculation, progress tracking, and smart lecture recommendations as future automation items.
+
+Important scope distinction: the reviewed project plan does not currently establish a separate, comprehensive general-purpose daily-utilities module (for example weather, maps, bill payment, calculator, or health services). Do not present such items as previously approved or implemented. Keep them out of the confirmed feature inventory until the Founder confirms the intended original list. The existing “additional services” phase remains a roadmap label, not proof that every possible utility was approved.
+
+The screen-map and theme implementation must preserve all confirmed items above and must not silently replace or remove them.
