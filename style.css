@@ -21,13 +21,15 @@ body {
   background: radial-gradient(circle at top, #0c2236 0%, var(--bg-main) 55%);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
-  padding-bottom: 138px;
+  min-height: 100dvh;
+  padding-bottom: calc(138px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-header {
@@ -37,7 +39,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
   background: rgba(6, 12, 20, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -177,7 +179,8 @@ body {
 /* Bigger 6-Tab Bottom Navigation */
 .bottom-nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
-  width: 100%; max-width: 480px; min-height: 76px; padding: 6px 4px;
+  width: 100%; max-width: 480px; min-height: 76px;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   display: grid; grid-template-columns: repeat(6, 1fr);
   background: rgba(6, 12, 20, 0.97); backdrop-filter: blur(12px);
   border-top: 1px solid var(--border); z-index: 40;
@@ -201,3 +204,61 @@ body {
   width: 100%; max-width: 480px; margin: 0 auto; background: var(--bg-card);
   border-top-left-radius: 18px; border-top-right-radius: 18px; padding: 18px; border: 1px solid var(--border);
 }
+
+
+/* Tablet and desktop layout: preserve the mobile app layout while using
+   available space on larger screens. */
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 760px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    max-width: 760px;
+  }
+
+  .modal-sheet {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-sheet-panel {
+    max-width: 640px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+  }
+
+  #view-home {
+    max-height: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-shell {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    min-height: 58px;
+    padding-top: 3px;
+    padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nav-item {
+    gap: 2px;
+    font-size: 11px;
+  }
+}
+
+
+/* Profile photo preview */
+.profile-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-photo-preview {
+  width: 64px; height: 64px; flex: 0 0 64px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--teal); background: var(--bg-soft);
+}
+.profile-photo-preview[hidden] { display: none; }

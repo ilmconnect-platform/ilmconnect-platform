@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="IlmConnect - Platform — Founded by Sadoro" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="IlmConnect" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="IlmConnect is a learning platform for students and teachers, with educational lectures, study notes, practice tests, and learning resources." />
+  <link rel="canonical" href="https://ilmconnect-platform.github.io/ilmconnect-platform/" />
   <meta name="theme-color" content="#060c14" />
   <meta name="google-site-verification" content="tAc4J4fye4O37FV3pqkkwvo2g0C-Bxk5AnV8A24ZqEU" />
   <link rel="manifest" href="manifest.json" />
@@ -216,11 +220,12 @@
 
     <section id="view-dictionary" class="app-view" data-module="dictionary">
       <div class="card">
-        <h3>Smart Dictionary (اردو → سنڌي)</h3>
+        <h3>Multilingual Study Dictionary (English • اردو • سنڌي)</h3>
+        <p class="meta">Curated starter meanings are shown when available. Entries still need subject-expert review; unverified automatic translations are not presented as scientific definitions.</p>
         <div class="form-group">
-          <label for="dictSubjectSelect">Subject (Optional — Auto-detects if left on All)</label>
+          <label for="dictSubjectSelect">Subject (Select a subject when the term may have multiple meanings)</label>
           <select id="dictSubjectSelect" class="select-input" onchange="updateDictionaryPreview()">
-            <option value="all" selected>All Subjects (Auto-Detect)</option>
+            <option value="all" selected>All Subjects (select a subject for ambiguous terms)</option>
             <option value="physics">Physics</option>
             <option value="biology">Biology</option>
             <option value="chemistry">Chemistry</option>
@@ -230,8 +235,9 @@
           </select>
         </div>
         <div class="search-box">
-          <input type="text" id="dictInput" placeholder="لفظ یا ٹاپک لکھیں (مثلاً nice, good, goat, mitosis)..." oninput="updateDictionaryPreview()" />
+          <input type="text" id="dictInput" placeholder="Enter an English word or science term (e.g. cell, atom, mitosis)..." oninput="updateDictionaryPreview()" />
         </div>
+        <p id="dictTrustStatus" class="meta" role="status" aria-live="polite">Curated starter entries • Expert review and AI service are not connected yet.</p>
         <div id="dictResult" class="dict-result">
           <div class="dict-row" dir="ltr"><strong>Word:</strong> <span id="dictEn">Photosynthesis</span></div>
           <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span id="dictUr">وہ عمل جس کے ذریعے پودے روشنی سے کیمیائی توانائی بناتے ہیں۔</span></div>
@@ -240,6 +246,45 @@
         <button type="button" class="download-cta" onclick="searchOnYouTube()">
           Watch Topic Lectures on YouTube
         </button>
+        <div class="card" style="margin-top:14px;">
+          <h3>Suggest a Dictionary Correction</h3>
+          <p class="meta">Signed-in learners can send a correction for Founder review. Do not include personal contact details.</p>
+          <form id="dictionaryReportForm" class="profile-form" onsubmit="submitDictionaryCorrection(event)">
+            <div class="form-group">
+              <label for="dictionaryReportTerm">English term</label>
+              <input id="dictionaryReportTerm" type="text" maxlength="80" placeholder="Term to correct" required />
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportSubject">Subject</label>
+              <select id="dictionaryReportSubject" class="select-input" required>
+                <option value="physics">Physics</option><option value="biology">Biology</option>
+                <option value="chemistry">Chemistry</option><option value="maths">Mathematics</option>
+                <option value="computer">Computer Science</option><option value="english">English</option>
+                <option value="all">All subjects</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportCategory">Issue type</label>
+              <select id="dictionaryReportCategory" class="select-input" required>
+                <option value="incorrect_meaning">Incorrect meaning</option>
+                <option value="incorrect_explanation">Incorrect explanation</option>
+                <option value="wrong_subject">Wrong subject</option>
+                <option value="spelling_or_script">Spelling / script issue</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportCorrection">Suggested correction (optional)</label>
+              <textarea id="dictionaryReportCorrection" rows="3" maxlength="500" placeholder="Write the corrected meaning or explanation"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="dictionaryReportDetails">Extra context (optional)</label>
+              <textarea id="dictionaryReportDetails" rows="2" maxlength="500" placeholder="Explain what should be reviewed"></textarea>
+            </div>
+            <button id="dictionaryReportSubmit" type="submit" class="download-cta">Send for Founder Review</button>
+            <p id="dictionaryReportStatus" class="meta" role="status" aria-live="polite"></p>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -256,49 +301,17 @@
         </div>
       </div>
 
-      <div id="publishedTestsList" class="card">
-        <h3>Published Tests (Class 6–12, MDCAT, Other)</h3>
-        <div id="testsFeed" class="dict-result"><span class="meta">Loading tests...</span></div>
+      <div class="card" id="publishedTestsList">
+        <h3>Published Tests</h3>
+        <p class="meta">طلبہ کے لیے صرف منظور شدہ اور شائع شدہ ٹیسٹ دستیاب ہیں۔ ٹیسٹ کی فہرست، بورڈ اور کلاس کے فلٹر کے لیے محفوظ ٹیسٹ صفحہ استعمال کریں۔</p>
+        <a class="download-cta" href="student-tests.html">طلبہ کے ٹیسٹ دیکھیں</a>
       </div>
 
-      <div class="card" data-role-upload="teacher-or-founder">
-        <div class="card-header">
-          <div>
-            <h3>Teacher Topic-Wise MCQs Builder</h3>
-            <span class="meta">Write topic &amp; questions below for Class 6–12, MDCAT, or Other</span>
-          </div>
-          <button type="button" class="follow-btn" onclick="toggleTeacherBuilder()">Hide / Show</button>
-        </div>
-        <div id="teacherBuilderPanel" style="display:block; margin-top:10px;">
-          <form id="testForm" onsubmit="createTeacherTest(event)" class="profile-form">
-            <div class="form-group">
-              <label for="testTitle">Topic / Test Title</label>
-              <input type="text" id="testTitle" placeholder="e.g. Chapter 3: Laws of Motion MCQs" required />
-            </div>
-            <div class="form-group">
-              <label for="testClass">Category / Class</label>
-              <select id="testClass" class="select-input">
-                <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-                <option>Class 9</option><option>Class 10</option>
-                <option selected>Class 11</option><option>Class 12</option>
-                <option>MDCAT</option><option>Other</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="questionText">Question</label>
-              <textarea id="questionText" rows="2" placeholder="Enter MCQ question"></textarea>
-            </div>
-            <div class="form-group"><label for="optionA">Option A</label><input type="text" id="optionA" placeholder="Option A" /></div>
-            <div class="form-group"><label for="optionB">Option B</label><input type="text" id="optionB" placeholder="Option B" /></div>
-            <div class="form-group"><label for="optionC">Option C</label><input type="text" id="optionC" placeholder="Option C" /></div>
-            <div class="form-group"><label for="optionD">Option D</label><input type="text" id="optionD" placeholder="Option D" /></div>
-            <div class="form-group"><label for="correctAnswer">Correct Answer (A / B / C / D or exact text)</label><input type="text" id="correctAnswer" placeholder="e.g. B" /></div>
-            <button type="button" class="follow-btn" onclick="addMcqQuestion()">+ Add Question to List</button>
-            <div id="questionList" class="dict-result" style="margin-top:8px;"></div>
-            <button type="submit" class="download-cta" style="margin-top:10px;">Publish Topic MCQs</button>
-            <p id="testStatus" class="meta" style="color:#18d2b8;"></p>
-          </form>
-        </div>
+      <div class="card" id="secureTeacherTestBuilder">
+        <h3>Teacher Test Builder</h3>
+        <p class="meta">استاد کے بنائے ہوئے ٹیسٹ منظوری کے لیے جمع ہوتے ہیں۔ Founder کی منظوری کے بعد ہی طلبہ انہیں دیکھ سکتے ہیں۔</p>
+        <a class="follow-btn" href="teacher-test-create.html">محفوظ ٹیسٹ بنائیں</a>
+        <a class="follow-btn" href="teacher-results.html">ٹیسٹ کے نتائج دیکھیں</a>
       </div>
     </section>
 
@@ -332,6 +345,26 @@
           </div>
 
           <div class="form-group">
+            <label for="lectureBoard">Education Board</label>
+            <select id="lectureBoard" class="select-input">
+              <option value="">Board not specified</option>
+              <option>Sindh</option><option>Punjab</option><option>Federal (FBISE)</option>
+              <option>Khyber Pakhtunkhwa</option><option>Balochistan</option>
+              <option>AJK</option><option>Gilgit-Baltistan</option><option>Cambridge</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lectureChapter">Chapter / Topic</label>
+            <input type="text" id="lectureChapter" maxlength="160" placeholder="e.g. Chapter 3 — Cell Structure" />
+          </div>
+          <div class="form-group">
+            <label for="lectureMedium">Teaching language</label>
+            <select id="lectureMedium" class="select-input">
+              <option value="">Not specified</option><option>Urdu</option><option>Sindhi</option><option>English</option><option>Mixed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label for="lectureSubject">Subject</label>
             <select id="lectureSubject" class="select-input">
               <option value="biology">Biology</option>
@@ -351,6 +384,18 @@
             </div>
 
             <div class="camera-box">
+              <div class="form-group">
+                <label for="cameraFilterSelect">Camera preview filter</label>
+                <select id="cameraFilterSelect" class="select-input" onchange="applyCameraFilter(this.value)">
+                  <option value="natural" selected>Natural • Original</option>
+                  <option value="bright">Clear Light</option>
+                  <option value="warm">Warm Tone</option>
+                  <option value="cool">Cool Blue</option>
+                  <option value="village-green">Village Green • Green &amp; Earth</option>
+                  <option value="mono">Classic Black &amp; White</option>
+                </select>
+                <span class="meta">Selected filter is applied to preview and recorded video when your browser supports filtered recording; safe fallback is used otherwise.</span>
+              </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="follow-btn" onclick="openLiveCamera()">📷 Open Camera</button>
                 <button type="button" class="follow-btn" onclick="captureCameraVideo()">⏺ Record / Capture</button>
@@ -389,6 +434,37 @@
           <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
         </div>
 
+        <div class="form-group" style="margin-top:16px;">
+          <label for="lectureSearchInput">Find a lecture</label>
+          <input id="lectureSearchInput" type="search" class="select-input" placeholder="Search title or teacher…" oninput="filterLectureLibrary()" />
+        </div>
+        <div class="media-switch-tabs">
+          <select id="lectureBoardFilter" class="select-input" aria-label="Filter by education board" onchange="filterLectureLibrary()">
+            <option value="">All boards</option><option>Sindh</option><option>Punjab</option><option>Federal (FBISE)</option>
+            <option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>AJK</option><option>Gilgit-Baltistan</option><option>Cambridge</option><option>Other</option>
+          </select>
+          <input id="lectureChapterFilter" class="select-input" type="search" placeholder="Filter chapter / topic…" oninput="filterLectureLibrary()" />
+        </div>
+        <div class="media-switch-tabs" aria-label="Filter lecture library">
+          <select id="lectureClassFilter" class="select-input" aria-label="Filter by class" onchange="filterLectureLibrary()">
+            <option value="">All classes</option>
+            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option>Class 10</option><option>Class 11</option>
+            <option>Class 12</option><option>MDCAT</option><option>Other</option>
+          </select>
+          <select id="lectureSubjectFilter" class="select-input" aria-label="Filter by subject" onchange="filterLectureLibrary()">
+            <option value="">All subjects</option>
+            <option value="biology">Biology</option><option value="physics">Physics</option>
+            <option value="chemistry">Chemistry</option><option value="mdcat">MDCAT</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="media-switch-tabs">
+          <select id="lectureTypeFilter" class="select-input" aria-label="Filter by file type" onchange="filterLectureLibrary()">
+            <option value="">Videos and PDFs</option><option value="video">Videos only</option><option value="pdf">PDF notes only</option>
+          </select>
+          <button type="button" class="follow-btn" id="refreshLectureLibrary" onclick="refreshLectureLibrary()">↻ Refresh</button>
+        </div>
+        <p id="lectureLibraryStatus" class="meta" role="status" aria-live="polite">Loading approved learning resources…</p>
         <div id="lecturesList" class="dict-result"></div>
       </div>
     </section>
@@ -408,6 +484,7 @@
     <section id="view-profile" class="app-view" data-module="profile">
       <div class="card">
         <div class="profile-top-bar">
+          <img id="profilePhotoPreview" class="profile-photo-preview" alt="Profile picture" hidden />
           <div>
             <h3 id="profileDisplayName">Profile</h3>
             <p id="activeAccountInfo" class="meta" style="color:#18d2b8;"></p>
@@ -430,9 +507,23 @@
           </div>
           <div class="form-group">
             <label for="profilePhotoFile">Profile Picture</label>
-            <input type="file" id="profilePhotoFile" accept="image/*" onchange="saveProfilePhoto(this)" />
+            <input type="file" id="profilePhotoFile" accept="image/*" capture="user" onchange="prepareProfilePhotoEditor(this)" />
+            <div id="profilePhotoEditor" style="display:none;margin-top:12px;padding:12px;border:1px solid #31506d;border-radius:12px;">
+              <p class="meta">Preview your picture. Adjust zoom or rotate before saving.</p>
+              <canvas id="profilePhotoCanvas" width="320" height="320" style="display:block;width:min(100%,320px);aspect-ratio:1;margin:10px auto;border-radius:12px;background:#10243a;touch-action:pan-y;"></canvas>
+              <label for="profilePhotoZoom">Zoom</label>
+              <input id="profilePhotoZoom" type="range" min="1" max="3" step="0.1" value="1" oninput="updateProfilePhotoPreview()" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="follow-btn" onclick="rotateProfilePhoto(-90)">↶ Rotate</button>
+                <button type="button" class="follow-btn" onclick="rotateProfilePhoto(90)">Rotate ↷</button>
+                <button type="button" class="follow-btn" onclick="commitProfilePhotoEdit()">Save picture</button>
+                <button type="button" class="follow-btn" onclick="cancelProfilePhotoEdit()">Cancel</button>
+              </div>
+            </div>
+            <p id="profilePhotoStatus" class="meta" role="status" aria-live="polite"></p>
           </div>
           <div id="founderPermissionPanel" style="display:none;">
+            <a href="founder-opportunity-review.html" class="follow-btn" style="display:inline-block;margin:8px 0;text-decoration:none;">Private Government Jobs &amp; Scholarships Review →</a>
             <label for="adminScopeSelect">Founder Control Scope</label>
             <select id="adminScopeSelect" class="select-input" onchange="saveAdminScope()">
               <option value="approve_only">Approve Lectures Only</option>
@@ -565,6 +656,6 @@
       }
     }
   </script>
-  <script type="module" src="script.js?v=20261222"></script>
+  <script type="module" src="script.js?v=20261224-dictionary"></script>
 </body>
 </html>

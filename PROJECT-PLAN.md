@@ -450,3 +450,752 @@ Students can:
 - Both lecture buckets remain public, so public URL downloads bypass RLS. Private bucket configuration and actual Android/browser download tests remain release blockers. MIME and size restrictions at bucket level are also still unset.
 - Supabase migrations applied: `scope_lecture_storage_object_reads`, `split_lecture_storage_founder_read_policy`.
 - GitHub documentation commit: 7f73a3432351858c8f4efa456309e02b7e637369.
+
+
+## Milestone 33 — Lecture storage limits aligned with frontend (22 December 2026)
+
+- Rechecked live Supabase Storage configuration: both `lecture-pdfs` and `lecture-videos` are private.
+- Confirmed the PDF bucket is limited to 25 MiB and accepts only `application/pdf`.
+- Set the video bucket limit to 50 MiB and confirmed its allowlist is MP4, WebM, and QuickTime video MIME types.
+- Updated the lecture uploader's client-side video limit from 200 MiB to 50 MiB so it matches the server-enforced bucket limit; PDF remains 25 MiB.
+- Change committed on branch `feature/lecture-upload-size-hardening`; it has not been merged into `main` or deployed.
+- Remaining release checks: verify the Supabase project's global upload limit, run real mobile uploads and playback with approved-teacher/student/founder accounts, and test private-object denial for pending/rejected lectures and signed URL expiry.
+- This is a configuration and frontend-limit alignment step, not a claim that the complete lecture publishing workflow is production-ready.
+
+## Milestone 34 — Student lecture library discovery (22 December 2026)
+
+- Added search by lecture title or teacher name in the Lectures area.
+- Added filters for class, subject, and media type (video/PDF), plus a manual refresh action.
+- The library is populated from the existing approved/published Supabase lecture sync; pending or rejected submissions are not added to the student list.
+- Each result opens through the existing secure lecture-media handler, which obtains a fresh signed URL after checking the current publication status.
+- Verified the new controls, render/filter functions, global exports, and refresh wiring by re-fetching the branch files.
+- The database currently has no board or chapter columns in `public.lectures`, so those filters are deliberately not shown yet. Add board/chapter metadata only with a coordinated schema migration, uploader update, and RLS/security review.
+- This UI work is committed to `feature/lecture-upload-size-hardening`; it is not merged or deployed. Real-device and multi-role acceptance tests remain required.
+
+
+## Milestone 35 — Board, chapter, and teaching-language metadata (22 December 2026)
+
+- Applied a non-destructive Supabase migration adding nullable `board_name`, `chapter_title`, `medium`, and `language_code` columns to `public.lectures`.
+- Added board, chapter/topic, and teaching-language fields to the teacher lecture submission form.
+- Updated lecture submission to persist the new metadata, and the approved lecture sync to carry it into the student library.
+- Added student library filters for education board and chapter/topic; lecture cards show board, chapter, and teaching language.
+- Re-fetched the changed files and confirmed the UI controls, insert fields, mapper, filter predicates, and display fields; re-queried Supabase to confirm all four columns exist.
+- Existing records remain valid because the new columns are nullable. Historical lectures have no inferred board/chapter/language values and display as unspecified until their owners update them.
+- This remains on the feature branch and is not merged/deployed. End-to-end tests with real teacher, founder, and student accounts remain required.
+
+## Milestone 36 — Assessment workflow access review (22 December 2026)
+
+- Re-fetched the teacher authoring, student catalogue, test-taking, teacher-results, and founder moderation pages from the feature branch to review the full assessment path.
+- Confirmed the authoring page requires a fresh Supabase user lookup and an approved teacher profile; test creation is routed through the server-side `create_teacher_test` RPC, which validates question types, four MCQ options, private answer keys, positive marks, and total-mark consistency.
+- Confirmed the founder review page checks the database founder role before loading the queue, and the `founder_review_test` RPC rechecks founder authorization and validates question totals and MCQ keys before publishing.
+- Rechecked live RLS policies: students can read published question content and their own attempts/answers; teacher and founder answer-key access is separate from student access; teachers can read attempts only for their own tests.
+- Rechecked the live `start_test` RPC: it verifies student role, publication status, availability window, and attempt limit, and serializes concurrent starts by locking the student's profile row.
+- Important release gap: the current student catalogue lets a student change board/class filters, and the server-side `start_test` RPC does not yet compare a test's board/class with the student's profile. The live profiles table currently has no student profile rows, so the canonical stored values and normalization rules cannot be validated safely. Do not claim class-restricted access is complete; define and test canonical profile board/class values with real test accounts before adding this enforcement.
+- No database or frontend behavior was changed in this review. End-to-end testing remains outstanding for separate approved-teacher, student, and founder accounts, including concurrent attempts, timeout/reconnect behavior, written grading, and unauthorized access.
+
+
+## Milestone 37 — Foreign-key query performance hardening (22 December 2026)
+
+- Supabase's performance advisor identified 19 public-schema foreign keys without a covering index.
+- Added a non-destructive migration with one index for each reported foreign-key column. No RLS policies, grants, or row visibility rules were changed.
+- Applied the migration to the connected Supabase project and verified that the number of public-schema foreign keys without a covering index is now zero.
+- The advisor may still report unrelated multiple-permissive-policy or unused-index notices; those require query-pattern and access-matrix review rather than blind policy changes or index removal.
+- The feature remains on feature/lecture-upload-size-hardening; it is not merged or deployed.
+
+
+## Milestone 38 — Server-side student test eligibility enforcement (22 December 2026)
+
+- Updated the live `start_test` RPC so a student must have a non-empty educational board and class in their profile.
+- The RPC now compares the student's board and `education_level` with the test board and `class_level` on the server, using case-insensitive and whitespace-trimmed comparisons. A mismatch is rejected even if the student manually changes catalogue filters or calls the RPC directly.
+- Preserved the student profile row lock and maximum-attempt check. Hardened the function with an empty search path and fully qualified public-schema table references.
+- Verified the deployed function contains both eligibility checks, has an empty search path, and remains executable by authenticated users and postgres only.
+- No student profiles currently exist in the live project, so real-account positive and negative end-to-end tests are still required before release.
+
+
+## Milestone 39 — Assessment RPC search-path hardening (22 December 2026)
+
+- Reviewed the six assessment/teacher-review SECURITY DEFINER RPCs reported by the Supabase security advisor.
+- Confirmed each function contains a role or ownership check and that authenticated execution is intentional for the current app workflow; anonymous execution is disabled.
+- Changed the four remaining assessment RPCs that used `search_path = public` to an empty search path. Their application table references are schema-qualified.
+- Verified all six reviewed RPCs now have an empty search path; authenticated execution remains enabled and anonymous execution remains disabled.
+- Added migration `20261222150000_harden_test_rpc_search_paths.sql` to the feature branch.
+- The advisor may continue to flag authenticated SECURITY DEFINER functions because they are callable by signed-in users; this is not described as a warning-free security state. Role/ownership checks and real-account negative tests remain required.
+
+
+## Milestone 40 — Student answer-save permission alignment (22 December 2026)
+
+- Compared the student test page's answer-save request with the live column-level privileges and RLS policies on `test_answers`.
+- Confirmed authenticated students may insert answer identity/content fields, but direct updates are intentionally limited to `selected_option` and `answer_text`; attempt/question identifiers and grading fields are not updateable by students.
+- Updated the student autosave flow to insert missing answer rows with conflict-ignore behavior, then update only the two student-editable answer-content columns for existing rows.
+- This preserves the database rule that students cannot reassign an answer to another attempt/question or change awarded marks/reviewer metadata.
+- Re-fetched the committed page and verified the autosave function now sends only the permitted update fields. Browser testing with a real student account is still required to confirm PostgREST behavior and network-reconnect handling.
+- The change remains on `feature/lecture-upload-size-hardening`; it has not been merged or deployed.
+
+## 41. Reliable test-answer autosave and submission
+- Serialized answer-save requests so autosave, visibility-change, reconnect and manual-submit saves do not overlap.
+- Answer-save operations now return an explicit success/failure result.
+- Manual submission is blocked when the latest answer save fails before the attempt deadline; the student is asked to retry after checking connectivity.
+- Automatic submission at the configured expiry remains available even when the network is unavailable, preserving the server-side deadline behavior.
+- Verified the updated frontend file on the feature branch after commit. Real student-account browser testing is still required before release.
+
+### Milestone 42 — Final-answer freeze during test submission
+- Re-reviewed the student test autosave and submission flow after Milestone 41.
+- Found a remaining race: students could continue editing answers while the final save request was in flight, so the submission RPC could run after a stale snapshot had been saved.
+- Updated `take-test.html` to disable answer inputs before the final save, restore them if a manual save fails while time remains, and restore them after a submission RPC error only while the attempt is still within its deadline.
+- Re-fetched the committed file and verified the input-freeze and recovery paths are present.
+- Database baseline checked: no student or teacher profiles and no tests, questions, attempts, or answers currently exist; only one founder profile exists. Real student/teacher/founder end-to-end testing therefore remains outstanding.
+- This is a code-level reliability improvement, not a claim of completed browser or real-account testing.
+
+
+### Milestone 43 — Login authentication hardening (22 December 2026)
+
+- Reviewed the login page and found that non-email/provider buttons could create a local role session without completing Supabase authentication, and that missing profile records could fall back to the role selected in the UI.
+- Updated login so an active Supabase email/password session is required before a local display session is saved or the user is redirected.
+- The role is now resolved from the authenticated user's database profile; a missing or unreadable profile no longer falls back to the role selected on the login screen.
+- Account sign-up flows that require email confirmation no longer create a local session before confirmation.
+- Google, phone, and Facebook buttons now clearly report that those providers are not configured instead of pretending to sign users in.
+- Re-fetched the committed login page and verified these safeguards are present. This is a code-level check only; real account login, email confirmation, and provider configuration still need browser testing.
+- Change is on `feature/lecture-upload-size-hardening` and is not merged or deployed.
+
+
+### Milestone 44 — PWA app icon and cache correction (22 December 2026)
+
+- Found that the web app manifest referenced two PNG icon files that were not present in the repository, and the existing wide wordmark was not suitable as the primary square app icon.
+- Added a square IlmConnect SVG app icon, updated the manifest to use the existing square icon asset, and removed references to missing PNG files.
+- Bumped the service-worker cache version and added the new icon to its precache list so clients can receive the updated asset after a new service-worker install.
+- Re-fetched all three assets and parsed the manifest successfully. This does not yet prove installability on every Android browser; verify through a real-device install test after deployment.
+- Changes remain on the feature branch and are not merged or deployed.
+
+
+### Milestone 45 — Refresh current security baseline (22 December 2026)
+
+- Rechecked the live lecture bucket records and confirmed both buckets are private with the expected 25 MiB PDF and 50 MiB video limits and MIME allowlists.
+- Rechecked current lecture storage SELECT policies; the earlier broad public read policy is absent. Real HTTP/browser access-denial tests remain outstanding.
+- Rechecked profile column privileges: authenticated users cannot update the privileged `role` or `teacher_public_status` columns, although they can update their own permitted profile fields.
+- Inspected the auth-user creation trigger: new profiles are created as students; teacher requests create pending applications and do not grant teacher role or approval.
+- Updated `SUPABASE-SECURITY-REVIEW.md` to distinguish earlier findings from the currently verified state.
+- Remaining: enable leaked-password protection in the Supabase Auth dashboard, rerun Security Advisor, and complete real-account role-based negative tests. No warning-free or production-ready claim is made.
+
+
+### Milestone 46 — Active teacher authorization for written grading (22 December 2026)
+
+- Re-reviewed the live written-answer grading RPC after the security advisor reported authenticated access to SECURITY DEFINER functions.
+- Found that the previous authorization accepted the assigned teacher based on test ownership even if that account's teacher approval status had later been removed or suspended.
+- Updated `grade_written_test_answer` to require either the founder role or the assigned teacher with both `role = teacher` and `teacher_public_status = approved` at grading time.
+- Preserved answer ownership checks, written-question-only grading, per-question mark limits, review audit entries, and final-result calculation.
+- Applied the migration to the connected Supabase project and added the matching migration file to `feature/lecture-upload-size-hardening`.
+- Verified the deployed function still uses an empty search path and retains authenticated-only execution. Real-account positive/negative grading tests remain outstanding.
+- This security hardening is on the feature branch and is not merged or deployed.
+
+
+### Milestone 47 — Secure official opportunity-source registry (22 December 2026)
+
+- Added `public.opportunity_sources` as a structured allowlist foundation for official Pakistani government-job and scholarship sources.
+- The registry records opportunity category, jurisdiction, official domain, listing URL, original-document requirement, activation state, check interval, and last-check/last-success/error metadata.
+- Enabled RLS and added a founder-only authenticated read policy. Browser clients receive SELECT only; writes are reserved for trusted server-side service-role workflows.
+- Added an index for active sources by category and jurisdiction.
+- Applied the migration to the connected Supabase project and committed the matching migration to `feature/lecture-upload-size-hardening`.
+- Verified RLS is enabled, one founder-read policy exists, and the table has 14 columns.
+- No sources have been activated and no monitoring schedule or Edge Function is deployed yet. The registry is a secure schema foundation, not a functioning 24/7 monitoring service.
+
+
+## 48. Official opportunity source registry and monitor scaffold (22 December 2026)
+- Seeded eight manually checked official sources: National Jobs Portal, FPSC, SPSC, BPSC, HEC Scholarships, Sindh Educational Endowment Fund, PPSC, and KPPSC.
+- All eight source rows are deliberately inactive with a six-hour proposed check interval; no public opportunity listings are created from this seed.
+- Added `supabase/functions/monitor-opportunity-sources/index.ts` as a source-health-check scaffold. It requires a separate server secret, uses server-side credentials, checks exact HTTPS host allowlists, refuses redirects, caps response size, applies request timeouts, and records monitoring runs.
+- The function intentionally does not parse, verify, or publish jobs/scholarships. Source-specific parsers, original-ad verification, eligibility/date extraction, and review logic remain required.
+- The function has not been deployed and no cron schedule has been activated. No 24/7 monitoring claim is made.
+- Official source references checked: National Jobs Portal (NJP), FPSC, SPSC, BPSC, HEC Scholarships, SEEF, PPSC, and KPPSC official sites.
+
+- Follow-up correction: normalized three source host allowlist values to the exact hostnames used in their HTTPS listing URLs (`www.fpsc.gov.pk`, `www.bpsc.gob.pk`, `www.hec.gov.pk`); scanner rejects hostname mismatches by design.
+
+- Expanded the inactive official source registry with Punjab Public Service Commission and Khyber Pakhtunkhwa Public Service Commission after checking their official commission domains and advertisement pages.
+
+### Milestone 49 — Opportunity monitor schema compatibility review (22 December 2026)
+- Compared the source-health Edge Function's database fields against the live `opportunity_sources` and `monitoring_runs` column definitions.
+- Confirmed the run-log fields used by the scaffold (`task_name`, `status`, `finished_at`, `items_discovered`, `items_verified`, `items_published`, `error_summary`, and `details`) exist in the connected database.
+- Confirmed the source registry's health fields (`last_checked_at`, `last_success_at`, `last_error`, and `updated_at`) exist.
+- Confirmed browser RLS exposes only founder SELECT on `opportunity_sources`; no browser policies are present for `monitoring_runs` or `opportunities`. The future Edge Function must use server-side credentials and must not expose them to the browser.
+- Confirmed there are no deployed Edge Functions and no `pg_cron` schedule table in this project at the time of review. The monitor remains an undeployed scaffold, not an active service.
+- Checked the PR again: open, draft, unmerged; the latest GitHub response reports it as mergeable. It remains intentionally unmerged pending end-to-end testing and release review.
+
+
+### Milestone 50 — Monitor failure-audit reliability review (22 December 2026)
+- Reviewed the source-health monitor's per-source success and failure paths.
+- Corrected the failure path so a failed database update of a source's `last_error` is reflected in the run result instead of being silently ignored.
+- Confirmed the monitor still performs health checks only and never inserts or updates opportunity listings.
+- Re-fetched the updated function and project plan from the feature branch. No Edge Function deployment or schedule was created; inactive source records remain inactive.
+
+
+### Milestone 51 — Opportunity subsystem access and constraints review (22 December 2026)
+- Rechecked RLS and browser grants for `opportunity_sources`, `monitoring_runs`, `opportunities`, `founder_notifications`, and `platform_settings`.
+- Confirmed RLS is enabled on all five tables. The source registry grants authenticated SELECT only under its founder-only policy; it has no browser write grants.
+- Confirmed the other four tables have no policies and no anon/authenticated table grants, so they remain fail-closed to browser roles.
+- Inspected database constraints for source types/check intervals, monitoring status/counters, and opportunity category/status/confidence/deadline ordering.
+- Confirmed the source registry has eight records (six government-job sources and two scholarship sources), all inactive with a six-hour interval.
+- No database permissions or source activation were changed. This review does not make the monitor operational; deployment, secure scheduling, parsers, verification, quarantine/review, and end-to-end tests remain outstanding.
+
+
+### Milestone 52 — Opportunity monitor failure-path hardening (22 December 2026)
+- Hardened per-source error recording so a failed or rejected database write is reflected in the run result; a thrown database request no longer escapes that source-level error handler.
+- Added a best-effort final failure update for a monitoring run when a fatal error occurs after the run record has been created.
+- Re-fetched the monitor source and README to verify both failure paths and the documentation are present.
+- GitHub Actions has no workflow run for the current PR head, so no automated Edge Function build/test result is available. The function remains undeployed and unscheduled; runtime validation is still required before activation.
+
+
+### Milestone 53 — Edge Function CI type-check gate (22 December 2026)
+- Added a GitHub Actions workflow that runs Deno's type checker for the opportunity source monitor when Edge Function files or the workflow itself change in a pull request or push to the tracked branches.
+- The workflow uses read-only repository permissions and does not deploy functions, access project secrets, activate sources, or schedule monitoring.
+- Workflow execution is pending GitHub Actions processing; no passing result is claimed yet.
+- Supabase currently reports no deployed Edge Functions. Deployment and scheduling remain blocked pending secure secret configuration and runtime tests.
+
+### Milestone 54 — First automated Edge Function type-check passed (22 December 2026)
+- Rechecked GitHub Actions run 51090865990 for commit 84d1bcbe4169facf65d118e57844344ecc1c6c82.
+- The "Edge Function checks" workflow completed with conclusion `success`; its "Deno type check" job and "Type-check opportunity source monitor" step both completed successfully.
+- This confirms the monitor source passes Deno's static type check in the configured CI environment. It does not prove live network behavior, database integration, source parsing, opportunity verification, or production readiness.
+- The Edge Function remains undeployed and unscheduled; all eight official source records remain inactive. No 24/7 monitoring is active.
+
+
+## Milestone 55 — Monitor helper tests and response cleanup (22 December 2026)
+- Extracted the source URL allowlist validator, due-time calculation, and constant-time secret comparison into a small pure helper module.
+- Added Deno unit tests for matching/mismatching secrets, missing/elapsed/recent/malformed timestamps, and accepted/rejected source URLs.
+- Updated GitHub Actions to run the helper unit tests before the Deno type check.
+- Rejected redirects, non-success responses, and unexpected content types now have their response bodies cancelled before the source check exits.
+- This is still a source-health checker only: no job or scholarship discovery, document verification, or publication is implemented.
+- GitHub Actions run `51093694718` completed successfully: `Test opportunity source monitor helpers` and `Type-check opportunity source monitor` both passed for the code and workflow changes.
+- The Edge Function remains undeployed and unscheduled; all eight registered official sources remain inactive.
+
+
+## Milestone 56 — Oversized response cleanup (22 December 2026)
+- The source monitor now cancels the response body when the Content-Length header already exceeds the configured 1.5 MB limit, avoiding an unread response stream on this rejection path.
+- GitHub Actions pull-request run 51093817928 passed both the monitor helper unit tests and Deno type check for the updated pull-request head.
+- This remains a source-health check only. No opportunity extraction, verification, or publication is enabled; the function remains undeployed and unscheduled.
+
+## Milestone 57 — bounded response stream cleanup tests (22 December 2026)
+- Extracted the monitor's bounded response-body reader into a pure helper shared by the Edge Function and Deno tests.
+- The helper cancels oversized bodies when either the Content-Length header or actual streamed bytes exceed the 1.5 MB limit, and attempts cancellation when stream reading fails.
+- Added tests proving both header-based and streamed-size rejections cancel the response body.
+- GitHub Actions run `51099721683` passed the monitor helper tests and Deno type-check for commit `a38f2a409ebf674cc986ea68958991f9a462094a`.
+- This remains source-health checking only. It does not discover, verify, or publish jobs/scholarships; the Edge Function remains undeployed and unscheduled, and all eight official sources remain inactive.
+
+## Milestone 58 — exact-limit response-body tests (22 December 2026)
+- Added positive-path tests confirming the bounded response reader accepts a body whose total size is exactly the configured limit and correctly reports an empty response body as zero bytes.
+- The monitor helper-test step and Deno type-check step both passed in GitHub Actions run `51100480444` for code commit `fd2fc6b629b706ebdf919106b9055aa8b1d381ab`.
+- The source monitor remains a health-check scaffold only; no opportunity discovery, issuer verification, or automatic publication is implemented. It remains undeployed and unscheduled; all eight official source records remain inactive.
+
+
+## Milestone 59 — malformed response-header and cancellation-path hardening (22 December 2026)
+- Refined the bounded response reader so an oversized streamed body triggers one cancellation attempt rather than a second cancellation from the generic error handler.
+- Added a regression test asserting the oversized-stream cancellation callback runs exactly once.
+- Added a test showing a malformed `Content-Length` value cannot bypass the streamed 1.5 MB response-size cap; the body is still rejected and cancelled when its actual bytes exceed the limit.
+- These are helper-level regression tests; CI results for the latest commits are pending and will be recorded only after GitHub Actions reports completion.
+- The monitor remains a source-health checker only, is not deployed or scheduled, and all eight official source records remain inactive. No job or scholarship is automatically discovered or published.
+
+
+## Milestone 60 — Source URL whitespace validation regression fix (22 December 2026)
+- Reviewed the failed Deno helper-test logs for the source URL validator. The whitespace guard used an incorrectly escaped regular expression, so a URL with leading whitespace was accepted by the URL parser.
+- Corrected the guard to reject raw whitespace before URL parsing; retained exact HTTPS-host matching, credential/port rejection, malformed-URL checks, and parser-confusion regression coverage.
+- Fix committed as `999b1642fc0c25e9664d31256e7ddbcc89744ce6`.
+- The corrected source file was re-fetched from GitHub and the regular expression was verified. A fresh GitHub Actions run for this fix has not yet appeared; no passing CI result is claimed.
+- The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no opportunity discovery, verification, or publication is active.
+
+### Milestone 61 — Source URL whitespace regression tests passed (22 December 2026)
+- GitHub Actions run `51105337344` completed with conclusion `success` for the whitespace-validation regression tests.
+- The `Test opportunity source monitor helpers` step passed, including the new cases for embedded spaces and tab characters in source URLs.
+- The `Type-check opportunity source monitor` step also passed.
+- This confirms the helper tests and static type check pass in CI; it does not prove live source availability, Edge Function deployment, opportunity parsing, issuer/document verification, or automatic publication.
+- The source monitor remains undeployed and unscheduled. All eight official sources remain inactive; no 24/7 monitoring is active.
+
+
+## Milestone 62 — Opportunity candidate review gate and CI validation (22 December 2026)
+- Added a pure pre-review gate for candidate government jobs and scholarships. It checks required title/issuer, exact HTTPS official-domain matching for the canonical page and original advertisement, a SHA-256 document hash, a safe HTTPS application URL, non-empty eligibility details, and calendar-valid publication/opening/deadline dates with consistent ordering.
+- The gate always returns `verification_pending`; passing it means only that a candidate is structurally complete enough for human verification. It does not authenticate the issuer, inspect document contents, independently prove eligibility, or authorize publication.
+- Added eight focused candidate-gate tests and included them in the Edge Function CI workflow alongside the existing monitor helper tests.
+- GitHub Actions run `51107359010` completed successfully for commit `2939436773dde9027e27d8143824a0993e482c6c`: both the helper-test step and Deno type-check step passed. The combined suite ran 17 tests (9 monitor helper tests and 8 candidate-gate tests).
+- A preceding CI run exposed a date-regex escaping defect and an overly broad test expectation; both were corrected, and the later run passed. The duplicate Milestone 61 entry was also removed from this plan.
+- This remains an isolated validation foundation, not a live discovery or publication pipeline. The Edge Function is undeployed and unscheduled; all eight official source rows remain inactive.
+
+## Milestone 63 — Private opportunity candidate intake queue (22 December 2026)
+
+- Added `public.opportunity_candidates` as a separate private intake table for government-job and scholarship candidates. It stores the source reference, official domain, canonical listing URL, original-document URL and SHA-256, dates, eligibility payload, candidate snapshot, deduplication key, gate reasons, and review metadata.
+- The database enforces required fields, supported opportunity types, non-empty eligibility objects, 64-character SHA-256 hashes, and date ordering.
+- RLS is enabled. No browser-facing RLS policies exist; `anon` and `authenticated` have no table privileges. The server-side `service_role` has the required table privileges.
+- Verified live: RLS enabled; anon SELECT false; authenticated SELECT false; service_role SELECT/INSERT true; zero RLS policies; zero candidate rows.
+- This is storage groundwork only. Candidate discovery, candidate-gate persistence, evidence inspection, human review UI, and publication workflow are not yet wired. No candidate is verified or published by this milestone.
+
+## Milestone 64 — Candidate-to-queue mapping helper (22 December 2026)
+
+- Added `candidate-queue.ts` to map candidate records into the private opportunity candidate table's exact column shape.
+- Structurally complete candidates map to `verification_pending`; failed candidates map to `quarantined` with gate reasons retained. The mapper requires a non-empty deduplication key and normalizes title, issuer, official domain, and SHA-256 fields.
+- Added three Deno tests for the pending mapping, quarantine mapping, and missing deduplication key. CI now includes the mapper test file.
+- This is a pure mapping helper only. It is not yet connected to a discovery parser or database insert worker; no automated opportunity ingestion is running.
+
+## Milestone 65 — Idempotent private candidate persistence helper (22 December 2026)
+
+- Added `candidate-persistence.ts` to insert mapped candidate rows into `public.opportunity_candidates` through the Supabase REST endpoint using server-side service-role credentials.
+- The helper requires an HTTPS database URL and uses PostgREST `resolution=ignore-duplicates` on the unique deduplication key. Repeated discoveries therefore do not overwrite existing candidate review status or notes.
+- Added four tests covering successful insertion, duplicate handling, HTTPS enforcement, and sanitized database errors. CI now includes the persistence test file.
+- This helper is not yet called by a source-specific parser, and the Edge Function remains undeployed. It does not discover, verify, or publish opportunities.
+
+## Milestone 66 — Candidate ingestion orchestration (22 December 2026)
+
+- Added `candidate-ingestion.ts` to connect the structural review gate, queue-row mapper, and private Supabase persistence helper in one dependency-injected workflow.
+- Structurally complete candidates are stored as `verification_pending`; candidates failing the gate are still stored as `quarantined` with their gate reasons retained. Duplicate discoveries are reported without overwriting existing review state.
+- Added three orchestration tests for review-pending insertion, quarantine insertion, and duplicate handling; included the new test file in the Deno CI workflow.
+- GitHub Actions run `51112437866` completed successfully after correcting a TypeScript narrowing issue in the test capture. All five test files passed, and the Deno type-check step passed.
+- This is still a reusable ingestion layer, not a source parser or active discovery service. No official source has been activated, no Edge Function has been deployed or scheduled, and no opportunity is automatically published.
+
+## Milestone 67 — National Jobs Portal evidence parser (22 December 2026)
+
+- Added a source-specific NJP job-detail parser that accepts exactly one schema.org `JobPosting` JSON-LD record and exactly one clearly labelled same-host original-advertisement PDF link.
+- It rejects wrong-host or HTTP detail pages, ambiguous multiple postings, invalid/missing publication or deadline dates, missing descriptions, and absent/ambiguous original PDF links. Safe HTTPS application destinations are retained separately.
+- Eligibility is not guessed: the description is preserved as evidence and explicitly marked for manual extraction. Parser output is evidence only, not a verified candidate.
+- Added parser tests for valid extraction, missing original PDF, multiple postings, lookalike/HTTP hosts, and invalid dates/missing descriptions; wired the tests into Deno CI.
+- Remaining before ingestion: fetch the original PDF with strict size/time/redirect limits, compute its SHA-256, extract and validate the advertisement text, bind the detail page to the approved source registry row, and only then call the candidate gate/queue workflow.
+- NJP remains inactive; this parser is not connected to scheduled monitoring, and no opportunity is auto-published.
+
+## Milestone 68 — NJP listing-link discovery and registry alignment (22 December 2026)
+
+- Added a conservative listing-page parser that extracts only unique same-host links under the NJP jobs path. It strips script/style blocks before scanning, rejects unsafe schemes, credentials, custom ports, lookalike hosts, and unrelated paths, and does not infer issuer, dates, eligibility, or advertisement documents from link text.
+- Added tests for unique links, duplicate fragments, external/protocol-relative links, unsafe schemes, invalid page hosts, and script-embedded anchors.
+- Checked the connected Supabase registry: the National Jobs Portal row is inactive and uses the exact host `www.njp.gov.pk` with listing URL `https://www.njp.gov.pk/jobs/live`. The listing parser and detail parser are aligned to this registered host.
+- Included both NJP parser test files in the Deno CI workflow. GitHub Actions run `51114530979` completed successfully: 36 tests passed, 0 failed, and the Deno type-check step passed.
+- The listing and detail parsers remain evidence-only helpers; they are not connected to a network fetcher or candidate persistence worker. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunities are automatically published.
+
+## Milestone 68 — NJP listing discovery and exact-host alignment (22 December 2026)
+
+- Added a separate listing-page link extractor for the official `www.njp.gov.pk` live-jobs page. It returns only unique same-host `/jobs/` detail links and does not invent issuer, dates, eligibility, document, or application metadata.
+- Aligned the National Jobs Portal registry row with the official `www.njp.gov.pk` host and `https://www.njp.gov.pk/jobs/live` listing page. The migration was applied to Supabase and verified; the source remains inactive.
+- The listing-link extractor and detail-evidence parser are both covered by Deno CI. Latest PR run `51114373161` succeeded: 36 tests passed, 0 failed, and Deno type-check passed.
+- The parser chain is still not wired into scheduled discovery or candidate persistence. Original PDF retrieval, SHA-256 hashing, document text review, and source-row binding remain before ingestion. No source is active and no opportunity is auto-published.
+
+
+## Milestone 69 — Bounded official NJP HTML fetch helper (22 December 2026)
+
+- Added `njp-fetch.ts`, a dependency-injected server-side fetch helper restricted to the exact registered `https://www.njp.gov.pk` host. It refuses credentials, custom ports, raw whitespace/backslashes, redirects, non-success HTTP responses, and non-HTML/XHTML content.
+- Enforces a 15-second abort timeout and a 1.5 MiB streamed response cap (with Content-Length pre-check); decodes UTF-8 strictly and returns source HTML only, without interpreting job metadata.
+- Added five Deno tests covering safe request settings, redirects/status/content type, declared and streamed oversize responses, exact-host rejection, invalid options, and timeout abort. Added the test to the CI command.
+- The fetch helper is not yet wired to NJP listing/detail parsers, original-PDF download/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published.
+
+
+## Milestone 70 — NJP listing-to-detail evidence discovery (22 December 2026)
+
+- Added `njp-discovery.ts` to connect the exact-host, bounded HTML fetch helper to the NJP listing-link and detail-evidence parsers.
+- Each run fetches one listing page and checks no more than ten discovered detail pages sequentially. The result preserves structured evidence or parser rejection reasons; unsafe/failed detail fetches remain rejected.
+- Added three Deno tests for the listing-to-detail path, incomplete detail evidence, and redirect rejection; included the tests in CI. GitHub Actions push run `51116080571` completed successfully with **44 tests passed, 0 failed** and Deno type-check successful; PR check run `51116200027` also completed successfully.
+- This helper is not wired to the active monitor, source registry, PDF retrieval/hash, or candidate persistence. NJP remains inactive; no Edge Function or schedule is deployed, and no opportunity is automatically published. The parser fixtures have not been validated against live NJP HTML.
+
+
+## Milestone 71 — Bounded NJP original PDF retrieval and SHA-256 (22 December 2026)
+
+- Added `njp-pdf.ts`: exact `www.njp.gov.pk` HTTPS host validation, no redirects, 15-second timeout, 10 MiB streamed body cap, Content-Length pre-check, strict PDF content type, and PDF signature validation.
+- Computes SHA-256 over the exact downloaded bytes and returns the digest with byte count and source URL. This is an integrity fingerprint only; it is not an authenticity or issuer verification result.
+- Added five Deno tests and included them in CI. Run `51117621756` completed successfully with **49 tests passed, 0 failed** and Deno type-check successful.
+- The PDF helper is not yet wired into NJP discovery or candidate persistence. NJP remains inactive; no Edge Function/schedule is deployed, no unattended PDF retrieval is active, and no listing is auto-published.
+
+
+## Milestone 72 — NJP discovery now binds original PDF integrity evidence (22 December 2026)
+
+- Integrated `fetchAndHashOfficialNJPPdf` into `njp-discovery.ts`: after an unambiguous detail parse, the helper fetches the exact same-host original advertisement PDF and attaches SHA-256 and byte count to the evidence result.
+- A listing/detail result is rejected if its original PDF cannot pass exact-host HTTPS, no-redirect, PDF MIME/signature, timeout, and bounded-size checks. Requests remain sequential and the run remains capped at ten detail pages.
+- Updated discovery tests for successful hash attachment, incomplete detail rejection without PDF fetch, and unsafe PDF retrieval rejection. CI run `51117831880` passed with **50 tests passed, 0 failed** and Deno type-check successful.
+- This is still evidence collection only. No eligibility extraction from PDF, candidate gate/persistence integration, scheduled monitor, deployed Edge Function, source activation, or automatic publication is enabled. NJP remains inactive.
+
+
+## Milestone 73 — Explicit eligibility extraction gate (22 December 2026)
+
+- Strengthened `assessCandidateForReview()` so descriptive source text and placeholder objects cannot satisfy the eligibility requirement.
+- Candidates marked `requiresManualExtraction: true` are rejected from the structurally complete-for-review path. At least one non-empty, recognized named criterion (such as education, qualification, age, domicile, experience, or another supported eligibility field) must be extracted.
+- Added tests for placeholder-only descriptions, recognized extracted criteria, and unknown eligibility keys. Passing still results only in `verification_pending`; it is not a verification or publication decision.
+- GitHub Actions push run `51118893522` completed successfully; Deno tests and type-check passed.
+- NJP's current parser deliberately emits `requiresManualExtraction: true`, so its present evidence cannot pass this gate. PDF text extraction and a reviewed field-mapping layer are still required. NJP remains inactive; no source monitor is deployed/scheduled and no listings are auto-published.
+
+
+## Milestone 74 — NJP evidence-to-candidate mapping (22 December 2026)
+
+- Added a narrow adapter from successful NJP detail/PDF evidence into the shared opportunity-candidate shape. It carries through the exact title, issuer, official URLs, dates, application URL, and PDF SHA-256 without inventing an application opening date or eligibility criteria.
+- The adapter explicitly retains `requiresManualExtraction: true`; the strengthened candidate gate therefore marks the mapped row `quarantined`, not `verification_pending`.
+- Added a stable document-hash deduplication key: the same original PDF is idempotent, while changed PDF bytes receive a different key.
+- Added tests proving the mapper preserves the registry source ID when supplied, does not invent eligibility, and produces a quarantined queue row. Added the test to CI.
+- This is a tested mapping layer only. It does not query the registry for a source ID, call candidate persistence, activate NJP, deploy an Edge Function, schedule monitoring, or publish listings. Those integrations remain gated on PDF text extraction and evidence-backed eligibility mapping.
+
+
+## Milestone 75 — Bounded NJP PDF text extraction foundation (22 December 2026)
+
+- Researched Deno-compatible PDF extraction options. Added a pinned JSR dependency, `@lino/pdf-parse@0.3.3`; its JSR package documentation explicitly lists Deno support and exposes page text plus page count.
+- Added `njp-pdf-text.ts` to extract selectable text from already bounded PDF bytes. Extraction is limited to 30 pages and 120,000 combined characters, preserves page numbers, and rejects malformed parser output, empty/scanned PDFs, and documents exceeding limits.
+- Text is retained only as untrusted evidence. This code does not infer eligibility, dates, issuer authenticity, or publication status. No field mapping, candidate persistence, source activation, deployment, or schedule is enabled.
+- Added injected-parser tests and wired them into the Deno CI workflow. The actual JSR dependency and Edge Function runtime compatibility still require CI confirmation before the helper can be relied on.
+- NJP remains inactive. No opportunity is automatically published.
+
+
+## Milestone 76 — Evidence-backed NJP eligibility line extraction (22 December 2026)
+
+- Added a conservative PDF-text mapper that recognizes only explicitly labelled, single-line eligibility criteria from a small allowlist (qualification, education, degree, discipline, age, domicile, experience, gender, nationality, quota, marks, field of study, documents, and eligibility criteria).
+- Every extracted criterion retains the exact source line and page number. Conflicting repeated values are withheld; unlabelled prose, unsupported labels, placeholders, oversized lines, and wrapped continuation lines are not used to invent values.
+- Added an optional evidence-aware NJP candidate mapping path. Candidates with at least one unambiguous named criterion can enter `verification_pending` with page evidence and an explicit manual-verification flag. Candidates with no extractable criteria remain quarantined.
+- This is not an eligibility decision: a human must compare the page-level evidence with the complete original advertisement. No OCR, date extraction, source registry lookup, candidate persistence, live discovery wiring, deployment, scheduling, or publication is enabled.
+- Added focused Deno tests and included them in CI.
+
+
+## Milestone 77 — Original-PDF evidence review and private NJP intake foundation (22 December 2026)
+
+- Added `njp-eligibility-review.ts` to re-check every extracted eligibility criterion against the same page and exact source line in text re-extracted from the original PDF. The discovery-time and reviewed-document SHA-256 values must match.
+- Missing pages/lines, altered labels or values, invalid evidence, document-hash mismatches, and unresolved conflicts hold the record for correction. A successful integrity check still requires a separate human approval; it does not verify the issuer, determine an applicant's eligibility, or publish a listing.
+- Added `njp-ingestion.ts` to route one already-discovered NJP record into the private candidate queue. It validates the registry UUID and PDF signature, hashes the supplied PDF bytes, performs the evidence review, and sends failures to `quarantined`; passing evidence is only `verification_pending`.
+- Queried the live source registry read-only and confirmed the National Jobs Portal row: source ID `116936c1-91ab-44d6-8b3a-167d9127d26c`, exact host `www.njp.gov.pk`, listing URL `https://www.njp.gov.pk/jobs/live`, original-document requirement enabled, and source still inactive.
+- Verified the live candidate table has RLS enabled, no public/authenticated SELECT privilege, service_role INSERT/SELECT privilege, and currently zero candidate rows. No real NJP candidate was inserted during this step.
+- Added focused tests for original-PDF evidence review and safe queue ingestion. CI run `51125779209`: **77 unit tests passed, 0 failed**, and Deno type-check passed.
+- Added a non-blocking live NJP smoke test. The GitHub runner could not fetch the official page (network request failed before HTML was returned), so live markup compatibility is **not yet confirmed**. Do not treat this as a parser pass.
+- NJP remains inactive. The helper is not wired to the scheduled source monitor or deployed as an Edge Function; no live monitoring, scheduler, or automatic publishing is enabled.
+
+
+## Milestone 78 — Exact NJP source-registry lookup (22 December 2026)
+- Added a read-only source registry lookup helper and Deno tests. It queries the exact National Jobs Portal name and `www.njp.gov.pk` host, then validates the single returned UUID, registered listing URL, and original-PDF requirement.
+- Missing, duplicate, or mismatched records are rejected; the existing inactive status is preserved and cannot trigger discovery. No source activation, live crawl, candidate insert, or publication occurs.
+
+
+## Milestone 79 — Registry-gated NJP discovery orchestration (22 December 2026)
+- Added a small orchestration layer that performs the exact source-registry lookup before invoking bounded NJP listing/detail discovery.
+- Inactive, missing, duplicate, or mismatched registry states stop before any NJP network request. The active path uses only the listing URL returned by the validated registry row.
+- Added tests proving inactive and invalid states do not call discovery, and the active state passes the registered listing URL. Included the new test in the Deno CI workflow.
+- This remains an isolated helper and is not wired into the deployed monitor or a scheduler. It does not persist candidates, verify, or publish. NJP remains inactive.
+- CI run 51126736578 completed successfully for the preceding registry lookup milestone: unit/type-check job succeeded. Its non-blocking live NJP smoke-test step failed to fetch the official site, so live parser compatibility is still unconfirmed. The newly added orchestration test has been added to the workflow but its own run has not yet been observed.
+
+## Milestone 80 — Registry-gated NJP private PDF intake (23 December 2026)
+- Connected the exact source-registry gate to bounded NJP discovery and sequential original-PDF retrieval. Each PDF is re-fetched from the official NJP host and the exact bytes are passed into the existing hash and original-page eligibility evidence review.
+- Candidates can enter only the private queue as `verification_pending` or `quarantined`; duplicate document hashes are reported without overwriting earlier decisions. No automatic verification or publication is possible in this path.
+- Added tests proving inactive/missing/ambiguous/mismatched sources stop before discovery or writes, active sources use only the registered listing URL, and original PDF bytes plus the registry UUID are passed into the private ingestion helper.
+- This is not deployed or scheduled and is not wired into the existing monitor Edge Function. NJP remains inactive. No live crawl or candidate insertion was performed. CI for this new integration still needs to be observed.
+
+
+### Milestone 80 verification update — 23 December 2026
+- GitHub Actions run `51266446139`: **85 unit tests passed, 0 failed**; Deno type-check passed.
+- The non-blocking live NJP smoke test again failed before receiving HTML (`NJP official page request failed`). This confirms a CI-runner network/access problem only; it does not confirm parser compatibility. Keep NJP inactive until the official listing and representative detail pages can be fetched and parsed from an authorized runtime.
+- The registry-gated private-intake orchestration remains un-deployed and unscheduled. No candidate was inserted and no opportunity was published during this verification.
+
+
+## 21. Founder-only private government jobs and scholarship candidate review (23 December 2026)
+- Added a dedicated server-side review Edge Function separate from the source monitor and candidate ingestion helpers.
+- The function verifies the access token with Supabase Auth and independently checks the matching database profile role before any private candidate read or update.
+- The live database was inspected before implementation: `opportunity_candidates` has RLS enabled, no authenticated/anon policies, and table grants only for `service_role` and `postgres`. No policy was relaxed and no public table access was added.
+- Founder review can record a review note while keeping the candidate in `verification_pending`, or reject it. A quarantined candidate cannot be cleared by the review-only action.
+- The endpoint has no approval-to-publication action and never writes to the public `opportunities` table. NJP remains inactive and the endpoint is not deployed or connected to the founder UI yet.
+- Added Deno unit tests and CI type-checking for the endpoint.
+- Remaining before founder use: immutable append-only review event history, original-PDF secure preview/download handling, frontend founder review UI, deployment/auth integration tests, and end-to-end authorization tests using separate founder and non-founder accounts.
+
+
+## 22. Founder review interface and immutable decision history (23 December 2026)
+- Added a Founder-only entry point inside the existing Founder permission panel and a standalone mobile-friendly private review screen that keeps the main app layout/styles unchanged.
+- The review screen displays issuer, official domain, original document URL/hash, eligibility evidence, automated gate reasons, application dates/URL, review notes, and decision history.
+- Browser rendering escapes untrusted candidate content. Original document links are opened only when HTTPS host matches the registered official domain; application links require HTTPS. This is an external official link, not a PDF proxy or embedded preview.
+- Added and applied the private review-events migration. The event table has RLS enabled, no anon/authenticated policies or grants, and service_role SELECT/INSERT only. A trigger appends the previous/new status, reviewer, action, note, and timestamp.
+- Live database verification confirmed RLS, no policies, the trigger, and restricted service-role grants. The event table is empty because no review action has been taken.
+- Supabase security advisor's no-policy notice for this table is intentional. It also reports existing SECURITY DEFINER RPC warnings on unrelated functions; no unrelated RPCs were modified.
+- Still pending: deploy the review Edge Function, verify Founder vs non-Founder behavior using separate accounts, add end-to-end tests, and build an allowlisted secure PDF preview/storage flow. The screen is not live until the PR is merged and static site is published.
+- No candidate was created or published. NJP source remains inactive.
+
+
+## Milestone 81 — NJP durable work-ledger invariant regression coverage (24 December 2026)
+
+- Extended `supabase/tests/njp-work-queue.integration.sql` with negative database cases for missing source IDs, lease tokens without valid leased state, incomplete completion metadata, unknown statuses, stale lease fields on non-leased rows, and completed rows retaining a lease token.
+- Added coverage for the inverse lease invariant: a non-leased row cannot retain `lease_expires_at` without a lease token.
+- GitHub Actions run `51615593420` for commit `f26af87387840cd3ef6a711ee36db89ac51cdb74` completed successfully: Deno job and NJP PostgreSQL integration job both passed. The Deno helper suite reported **274 passed, 0 failed**; the separate review/preview test suite reported **34 passed, 0 failed**. SQL integration and concurrent-claim checks passed.
+- The optional live NJP compatibility test was **skipped** because the GitHub runner could not reach the official host. This is not evidence of live parser compatibility; keep NJP inactive until a reachable, representative live listing/detail/PDF test succeeds.
+- The following commit `f26af87387840cd3ef6a711ee36db89ac51cdb74` adds the final inverse lease-expiry negative case. Its CI run is still pending at the time of this note.
+- The queue migrations remain isolated to disposable PostgreSQL CI for these tests; no live Supabase migration, source activation, Edge Function deployment, schedule, or publication was performed. PR #1 remains open, Draft, and unmerged.
+
+
+## 16. AI-assisted multilingual science dictionary
+
+### Required learner experience
+- Accept an English word or scientific term typed by a learner; detect likely subject context from the selected subject and the term itself.
+- Return the English term, a clear Urdu meaning and explanation, and a clear Sindhi meaning and explanation.
+- Cover Biology, Chemistry, Physics, Mathematics, Computer Science and general English vocabulary.
+- For scientific terms, explain the concept in learner-friendly language rather than returning only a literal word-for-word translation.
+- Where useful, include pronunciation, part of speech, a short example sentence and a subject label.
+
+### Accuracy and trust rules
+- Use curated, reviewed terminology records first for high-confidence scientific definitions.
+- AI-generated explanations must be grounded in reliable subject knowledge and must preserve the scientific concept across English, Urdu and Sindhi.
+- Use the selected subject and surrounding phrase to resolve words with multiple meanings; never assume one translation fits every context.
+- Clearly label uncertain or machine-translated results as needing review. Never present an unverified fallback translation as a confirmed scientific definition.
+- Keep English source terms visible so students and teachers can compare terminology.
+- Allow users to report an incorrect meaning; route reports into an admin review queue before changing trusted dictionary entries.
+- Cache only reviewed results as trusted entries. Keep generated suggestions separate until reviewed.
+- Do not expose AI provider secrets in browser JavaScript. Any future AI provider call must go through a secured server-side endpoint with rate limits, input validation and safe error handling.
+
+### Acceptance tests before release
+- Verify common and advanced Biology, Chemistry and Physics terms in all three languages.
+- Test ambiguous words in different subject contexts (for example, cell in Biology versus a room/cell in general English).
+- Confirm Urdu and Sindhi scripts render right-to-left correctly while English terms remain left-to-right.
+- Test unknown words, spelling variations, empty input, offline mode, slow responses and out-of-order responses.
+- Confirm a failed AI request never silently falls back to a misleading or fabricated meaning.
+- Have a qualified subject reviewer validate the scientific meaning and native-language wording before a result is marked trusted.
+
+### Implementation status
+- The current browser dictionary uses a small curated, subject-aware English-to-Urdu/Sindhi starter set in `dictionary-core.js`; unknown terms do not use an automatic translation fallback.
+- The starter entries are not yet expert-reviewed and must not be treated as a complete or fully verified scientific dictionary.
+- A secure AI-backed multilingual dictionary endpoint, reviewed terminology store and the acceptance tests above remain future implementation work.
+
+
+## 17. Dictionary frontend trust and fallback hardening
+
+- Updated the dictionary heading and input guidance to make the English, Urdu and Sindhi scope explicit.
+- Added a visible trust/status message and selected-subject label.
+- Removed the generic MyMemory translation fallback. A word-for-word automatic translation is not a reliable scientific definition, so unknown terms now say that no reviewed entry is available instead of showing a potentially misleading result.
+- Empty input no longer silently substitutes the word “Bad”.
+- Existing local entries remain a small starter list; they are not represented as a complete AI dictionary or as reviewed for every subject context.
+- Verified the updated branch files were fetched back from GitHub and confirmed the automatic translation endpoint is no longer called by the dictionary.
+- Remaining: build a secured server-side AI endpoint, reviewed terminology store, subject-aware definitions, report/correction workflow, and automated accuracy/UI tests. No AI provider key is placed in browser code.
+
+
+## 18. Subject-aware curated dictionary core
+
+- Extracted the local dictionary into `dictionary-core.js` so lookup behavior can be tested independently from the browser UI.
+- Expanded the curated starter set to 20 English terms across Biology, Chemistry, Physics and general English, with Urdu and Sindhi meanings plus learner-friendly explanations. Added terms include osmosis, diffusion, respiration, ecosystem, velocity, acceleration, mass, proton, compound and evaporation.
+- Added subject-aware disambiguation for terms such as `cell` and `nucleus`; when the subject is not selected, the UI asks for context rather than guessing.
+- Added clear mismatch and unknown-term states. The dictionary does not fall back to generic machine translation.
+- The UI now shows Urdu and Sindhi meanings plus short explanations, and identifies the selected subject.
+- Expanded `dictionary-core.test.js` to 12 regression tests covering normalization, blank input, science definitions, ambiguous terms, subject mismatch, unknown terms and the additional Biology/Physics/Chemistry vocabulary. GitHub Actions runs this test on relevant changes.
+- These are curated local starter records, not a connected AI dictionary, not yet expert-reviewed, and not a claim that every scientific term is covered. AI-backed expansion, expert review workflow and wider terminology coverage remain future work.
+
+## 19. Dictionary correction-report validation foundation
+
+- Added `dictionary-report-core.js` as a pure validation layer for future learner reports about incorrect meanings, explanations, subject labels, or spelling/script.
+- Reports accept only known subject/category values and bounded text fields; Unicode text is normalized, control characters are removed, and malformed/oversized input is rejected.
+- The report payload deliberately contains only the term, subject, category, suggested correction, and optional details. It does not add a student name, email, phone number, or account identifier.
+- Contact-like email addresses and phone numbers are rejected from free-text fields to discourage students from submitting personal contact details.
+- Added Node regression tests for valid reports, Unicode normalization, allowlists, invalid input, field limits, contact-detail rejection, and required context.
+- CI now runs the report validator tests alongside the subject-aware dictionary tests and watches both new files on pull requests and feature-branch pushes.
+- This is only a tested validation contract. There is no report form, authenticated submission endpoint, database table, persistence, or admin review queue yet; no report is submitted or stored by this code.
+
+
+## 21. Private dictionary correction report submission foundation (24 December 2026)
+- Added a dedicated authenticated submission Edge Function for learner dictionary correction reports.
+- The endpoint verifies the Supabase Auth bearer token server-side and accepts POST requests only from the IlmConnect GitHub Pages origin (or non-browser clients without an Origin header).
+- Request bodies are bounded by byte size and read timeout; input is strictly limited to term, subject, category, correction and details.
+- Server-side validation rejects email addresses, phone numbers, URLs, social handles and direct-contact requests from every free-text field.
+- The private database table stores the authenticated submitter UUID for abuse controls, but never stores email, phone number or public contact fields.
+- Row Level Security is enabled and direct table access is revoked from anon and authenticated roles; only the server-side service role can insert or read reports.
+- A database trigger serializes per-user submissions and limits each account to five reports per hour.
+- No report form is connected to the live app and no Edge Function deployment is performed as part of this source-only change. The report is saved only after a signed-in user explicitly submits it through the endpoint.
+- CI covers the report validation helper and type-checks the endpoint.
+
+### Remaining dictionary report work
+- Add the multilingual Urdu, Sindhi and English report form to the dictionary UI.
+- Build a founder-only review queue and immutable review history.
+- Add integration tests for authenticated submission, rate limiting, unauthorized access and direct Data API denial.
+- Apply the migration and deploy the Edge Function only after the PR review and CI pass.
+
+
+## 22. Dictionary report database integration coverage (24 December 2026)
+- Added disposable PostgreSQL integration coverage for the private dictionary correction report migration.
+- CI verifies RLS is enabled, direct anon/authenticated table access is revoked, and the server service role has only the required select/insert privileges.
+- CI verifies that the table contains no direct email/phone columns and rejects email addresses, phone numbers, URLs, social handles and direct-contact requests at the database constraint layer.
+- CI verifies the per-account five-reports-per-hour trigger and confirms rate limits are isolated between accounts.
+- These checks run only against the disposable CI PostgreSQL service; the live Supabase project has not been changed.
+
+
+## 23. NJP source-pause concurrency safeguard (25 December 2026)
+- Added a database completion guard that locks the leased work item and its exact NJP source-registry row before completing work.
+- The guard re-checks the active registry identity while holding the row lock, preventing a worker from completing against a source that was concurrently paused.
+- Added an integration test for pausing a source after a work item is leased, including the paused state remaining recoverable and completion succeeding after the source is reactivated.
+- Added a separate concurrent-session race test: one session pauses the source while another attempts completion; the completion must wait for the pause transaction and then return false.
+- GitHub Actions run 51718033682 passed both jobs: Deno type checks and NJP PostgreSQL integration tests, including migration application, concurrent claims, the new pause/completion race, and private dictionary-report constraints.
+- All SQL integration checks use the disposable CI PostgreSQL fixture. No live Supabase migration, Edge Function deployment, NJP activation, scheduled monitoring, or automatic publishing was performed.
+
+### Remaining validation
+- Review the complete feature-branch diff against main before considering any merge; the PR remains draft and unmerged.
+- Keep the end-to-end NJP ingestion and original-document verification workflow private and disabled until a separate review authorizes activation.
+- Continue validating worker recovery and audit behavior without changing live services.
+
+
+## 24. NJP claim/source-pause concurrency safeguard (25 December 2026)
+- Added `20261225110000_serialize_njp_claims_with_source_pause.sql` so queue claiming locks both eligible work items and the exact active NJP source-registry rows; `SKIP LOCKED` prevents a claim from proceeding while a pause transaction owns the source row.
+- Added `njp-work-queue-claim-source-pause-race.sh` to exercise a concurrent pause/claim attempt against the disposable PostgreSQL fixture and assert that no item is leased.
+- Added the migration and race test to the Edge Function checks workflow.
+- Verified Deno type-check and PostgreSQL integration jobs succeeded in push run 51718262107, pull-request run 51718267562, and push run 51718273479. The latter includes the latest claim/pause race test.
+- All database checks ran only against disposable CI PostgreSQL. No live Supabase migration, NJP activation, Edge Function deployment, scheduled monitoring, or automatic publishing was performed.
+
+### Next validation
+- Review queue transition invariants and the interaction between lease expiry, source pause, retries, and terminal failure.
+- Keep the PR draft and unmerged pending a complete feature-branch diff review.
+
+## 25. NJP claim-before-pause ordering validation (25 December 2026)
+- Added `njp-work-queue-claim-before-pause-race.sh` to exercise the opposite transaction order from the existing pause-before-claim test: a claim holds the eligible source-row lock first, then a concurrent pause waits for the claim transaction to finish.
+- Added the new race test to the PostgreSQL integration job in `.github/workflows/edge-function-checks.yml`.
+- Verified the new test file and workflow step are present on the feature branch.
+- GitHub Actions push run 51718796660 completed successfully on workflow commit `10ede2026cd5ca9be0b7b49eec40b0a6523c69f8`; its PostgreSQL job explicitly passed “Verify source pause waits for an in-flight NJP claim”.
+- Pull-request run 51718783186 completed successfully on test commit `15bb1de7727c4d0b01c8fd148c6524ebdc0fd386`; Deno and PostgreSQL jobs passed. That PR run predates the workflow-step addition, so the push run above is the authoritative run for the newly added step.
+- Earlier push run 51718775665 also passed the existing PostgreSQL and Deno jobs, but did not yet contain the new claim-before-pause workflow step.
+- These are disposable CI PostgreSQL checks only. No live Supabase migration, NJP activation, Edge Function deployment, scheduled monitoring, automatic publishing, or PR merge was performed.
+
+### Next validation
+- Review all queue transition functions and their lock ordering for deadlock risks across claim, complete, fail, retry, and source-pause paths.
+- Check the complete feature-branch diff against `main` before changing the PR from Draft.
+
+## 26. NJP CI source-registry fixture parity (25 December 2026)
+
+- Reviewed the disposable PostgreSQL bootstrap against the committed opportunity source registry schema and found that the fixture omitted required registry columns and did not enforce the production unique key.
+- Updated the CI-only `opportunity_sources` fixture to include the registry's required source type, jurisdiction, activity, timing, and audit fields, plus the unique `(official_domain, listing_url)` constraint.
+- Updated all NJP concurrency, pause-race, queue integration, and opportunity review audit fixtures to insert complete source records. The queue integration fixture now uses distinct official source keys where it requires multiple source rows, and a separate inactive test-domain row for the paused-source case.
+- The first CI attempts exposed the expected fixture mismatches (missing `source_type`, then duplicate official source key); both were corrected before the final validation.
+- Final validation for commit `145a467695e67917003c63917fd45d4edec23556`: Push run `51719247605` passed, and PR run `51719254221` passed. Both included the NJP PostgreSQL integration job and Deno type-check job.
+- This work changes only repository test fixtures. It does not apply migrations to live Supabase, activate NJP, start monitoring, publish opportunities, merge the Draft PR, or deploy the site.
+
+
+## 27. NJP worker transition review and lock-semantics clarification (25 December 2026)
+
+- Reviewed the committed claim, completion, failure, retry, lease-expiry, and source-pause SQL paths against the disposable PostgreSQL integration tests.
+- Confirmed the integration suite exercises stale and expired lease tokens, lease reclamation with a fresh token, exhausted retry budgets, retryable and terminal failure transitions, paused-source claim blocking, completion after reactivation, and both pause/claim transaction orders.
+- The PR CI run for plan commit `736233452b37b44feb9a3c574a95c5f8cbbd3246` completed successfully: Deno type check and NJP PostgreSQL integration jobs both passed (run `51719393977`).
+- During review, corrected an inaccurate SQL comment: `SKIP LOCKED` applies to the work-item lock; the source registry's `FOR SHARE` lock waits for a concurrent pause transaction, then the active-source predicate is evaluated before a lease is granted. This is a documentation-only correction to the migration; behavior is unchanged.
+- The correction is committed as `077ada6f63fa5584a39001fea959acf1788f190f`; subsequent PR CI run `51719614875` passed both Deno type check and NJP PostgreSQL integration tests.
+- No live Supabase migration, NJP activation, scheduled monitoring, candidate ingestion, public publishing, PR merge, or site deployment was performed. PR #1 remains Draft and unmerged.
+
+### Remaining validation
+- Continue full feature-branch diff review and the remaining end-to-end checks for real founder/student/teacher accounts.
+- Keep NJP inactive until a separate authorization explicitly permits live parser testing and controlled activation.
+
+
+## 28. NJP paused-source worker failure and retry recovery (25 December 2026)
+
+- Extended the disposable PostgreSQL queue integration test to cover a worker that reports a genuine failure after its exact NJP source has been paused.
+- The test confirms the valid in-flight lease can transition to `retryable_failure`, but the paused source cannot be claimed again.
+- After the source is reactivated and the retry time is eligible, the same work item is reclaimed with a fresh lease and its attempt count increments to two; completion then succeeds using the fresh token.
+- Validation for commit `9be1de5cb03452025b3291965dd937378752c0a5`: PR run `51719997020` and push run `51719991398` both passed Deno type check and NJP PostgreSQL integration tests.
+- These tests ran against disposable CI PostgreSQL only. NJP remains inactive; no live Supabase migration, Edge Function deployment, live parser run, scheduled monitoring, candidate publishing, PR merge, or site deployment was performed.
+
+### Remaining validation
+- Continue reviewing the full PR diff for authorization boundaries, original-document evidence integrity, and safe retry/idempotency behavior.
+- Keep PR #1 Draft and unmerged; do not activate NJP or deploy until explicitly authorized.
+
+## 29. Camera filter recording safeguards (25 December 2026)
+
+- Added six allow-listed camera filter presets: Natural, Bright, Warm, Cool, Village Green, and Monochrome.
+- Live camera preview applies the selected preset. Where Canvas frame filtering and capture are supported, the recording pipeline applies the selected filter to recorded video frames and carries over the camera audio track.
+- The recording pipeline reports a preview-only fallback when filtered recording is unavailable; it does not claim that the recorded file contains the filter in that fallback case.
+- Added regression coverage that verifies every preset is active during frame drawing, the Canvas filter is reset after drawing, invalid presets fall back to Natural, and invalid video dimensions are rejected.
+- Added a failure-path safeguard so the Canvas filter is reset in a `finally` block even if frame drawing throws; added a regression test for that exception path.
+- GitHub Actions push run `51734512214` and pull-request run `51734514763` both passed after commit `e88bba33a5d8e9cd669c88594a44b884f9d0248c`; both Deno type-check and NJP PostgreSQL integration jobs completed successfully.
+- These are automated code-level checks only. Actual camera behavior, filter quality, audio/video synchronization, recording compatibility, and performance still require physical Android/iPhone browser testing. No merge or live deployment was performed.
+
+### Remaining camera validation
+- Test camera permission, front/rear camera selection, filter switching during recording, audio capture, stop/restart, and upload on supported Android and iPhone browsers.
+- Verify unsupported-browser fallback messaging and confirm no camera/microphone tracks remain active after stop or failure.
+
+## 30. Camera safeguards CI and release-diff review (25 December 2026)
+
+- Re-ran the complete PR workflow after the camera-filter exception-cleanup and plan-documentation changes. PR workflow run `51734649872` completed successfully: NJP PostgreSQL integration tests and Deno type-check jobs both passed.
+- Confirmed the PR remains open, Draft, and unmerged at head `79f48260ff31ea7f474ce5e7c74eee8434e15188`.
+- Compared `main` with `feature/lecture-upload-size-hardening`: the feature branch is 985 commits ahead and 2 commits behind; GitHub reports 141 changed files in the PR comparison. This is a substantial release diff and must not be treated as a routine small change.
+- Reviewed representative PR patches for camera recording, sign-in role resolution, PWA caching, and profile lecture-status rendering. The login flow no longer creates a local fallback session when server role verification fails; social sign-in buttons explicitly report that provider sign-in is not configured. Service-worker changes avoid caching signed/private media and keep navigation network-first.
+- This is a scoped code review, not a complete manual review of all 141 files. The two commits behind `main` must be reconciled and the complete diff reviewed before any merge decision.
+- CI used disposable PostgreSQL and automated checks. It did not exercise live Supabase account permissions, real device camera/audio behavior, or production deployment.
+
+### Release gate
+- Keep PR #1 Draft and unmerged.
+- Review and reconcile the 2 commits by which the feature branch trails `main`; do not blindly merge or rebase a large branch.
+- Complete the remaining file-by-file security/behavior review and real-device plus distinct-role end-to-end acceptance tests before considering release.
+
+
+## Teacher scholarships and international professional opportunities (25 December 2026)
+- Scholarships must support teachers as well as students; teacher opportunities are a first-class audience, not an afterthought.
+- Include Pakistan-based and international opportunities relevant to teachers, such as postgraduate study scholarships, research fellowships, teacher-training awards, professional-development programmes, exchange programmes and education conferences where funding is offered.
+- Match opportunities against a teacher's declared profile and verified eligibility: country of residence/citizenship where relevant, subject or teaching discipline, highest qualification, teaching experience, career stage, language ability and programme-specific requirements.
+- Clearly distinguish fully funded, partially funded, tuition-only, stipend, travel-supported and self-funded opportunities. Never describe a partial award as fully funded.
+- Show the host country, eligible applicant countries, teacher/applicant category, covered costs, language requirements, travel and visa conditions where stated, official deadline, current status, original announcement/document and official application link.
+- International opportunities must not be shown as eligible merely because they are labelled "international"; verify the official call's eligible nationalities and applicant categories.
+- Keep student and teacher opportunity categories distinct while allowing an opportunity to target both where the official rules permit.
+- Preserve the official-source allowlist, original-document evidence, private candidate review queue, founder approval and audit trail. Uncertain eligibility or unverifiable sources must remain quarantined for founder review.
+- Future implementation work: extend the opportunity data model with applicant audience and eligibility dimensions; add teacher-specific profile matching; curate verified international source domains; add tests for country, nationality, qualification, experience and funding-coverage matching; then validate with founder review before enabling any source.
+
+
+## 31. Lecture upload limit regression fix and full CI verification (25 December 2026)
+
+- Corrected the PDF/video upload-size regression test: its source-boundary strings and regular-expression assertion previously contained over-escaped backslashes, so the test could not reliably locate and inspect the production helper/function.
+- The corrected test now checks the 25 MiB PDF and 50 MiB video limits, verifies the helper returns the expected byte values, and confirms the mode-specific limit is established before the file-size comparison.
+- Confirmed the GitHub Actions workflow executes the complete `lecture-upload.test.js` file with `node --test lecture-upload.test.js`; this includes the corrected size-limit test, not only the timeout/cancellation cases.
+- Commit `47b940b9ccad3ea5b14bf03ff51c16b2428a56a9` was validated by push workflow run `51804904899` (run #1653). Both jobs completed successfully: Deno type check and NJP PostgreSQL integration tests. The PostgreSQL job also passed the source-pause/claim race checks, private dictionary report constraints, lecture-storage cleanup isolation, answer-key role isolation, permanent single-Founder guard, active-attempt question visibility, approved-teacher result access, and NULL review-decision guards.
+- The camera filter/recording compatibility automated test and lecture upload timeout/cancellation test steps also passed. These are automated checks only and do not prove real-device camera access, actual recording quality, audio/video synchronization, or upload behavior on the Founder's Vivo phone.
+- Current PR #1 head remains `47b940b9ccad3ea5b14bf03ff51c16b2428a56a9`, open and Draft. GitHub's comparison currently reports the feature branch has diverged from `main` (1161 commits ahead and 3 behind); the merge state is dirty. Do not blindly merge/rebase this large branch. Reconcile the three newer base commits and review the complete release diff in a controlled, separately verified step.
+- No PR merge, live deployment, NJP activation, scheduled monitoring, candidate publishing, or live Supabase migration was performed.
+
+### Remaining release gates
+- Reconcile the feature branch with the current `main` history without losing feature work; rerun full CI after any reconciliation.
+- Continue file-by-file security and behavior review of the PR diff.
+- Complete real-account Founder, student, approved-teacher and suspended/unapproved-teacher acceptance tests.
+- Complete physical Vivo Android browser testing for camera permissions, live preview, filter switching, recording, audio, stop/restart, saved file and private lecture upload.
+- Keep PR #1 Draft and unmerged; do not deploy or activate NJP until separately authorized.
+
+
+## 32. Main-branch divergence audit before reconciliation (25 December 2026)
+
+- Inspected the three commits on `main` after the PR merge base `5bc4d8be57e6163cda5ac1b88527b6a55e14ff6e`; they are not safe to absorb blindly:
+  - `07646731f2d3b74858c3c167b009ff2db2e5ef5d` added `supabase/functions/monitor-opportunity-sources/njp-work-item-worker.ts`.
+  - `d802d184bbf4bfbc3d89ed14ceec98cdccd92d74` removed that same worker from `main` with the explicit rationale that it was unreviewed.
+  - `936deae58f332a3cf614087746c90d8979b565c1` added the approved-teacher test-result read-policy migration.
+- The Draft PR branch still contains the NJP worker and its associated tests, while current `main` intentionally does not. This is a deliberate release-review boundary, not a routine sync conflict. Keep the worker inactive and un-deployed; complete a dedicated security/retry/lease review before considering whether it should be retained in the PR.
+- Both `main` and the feature branch contain `20261225180000_restrict_test_result_reads_to_approved_teachers.sql`, but the contents differ. The branch version additionally defines an RLS update policy for approved assigned teachers to grade answers; the current main version contains the read policies only. The separate branch migration for the grading RPC checks approval, and the PostgreSQL result-access integration test explicitly verifies that approved teachers can grade while suspended/unassigned teachers cannot. Reconcile the migration deliberately so the grading permission is not accidentally dropped or duplicated.
+- The branch is 1161 commits ahead and 3 behind according to GitHub's PR comparison, with a dirty merge state. The PR head remains open, Draft and unmerged. No merge, rebase, main-branch write, NJP activation, live migration, or deployment was attempted.
+- Next safe step: review the NJP worker against its lease, source-pause, retry, idempotency and private-document evidence tests; then prepare a controlled reconciliation plan for the two divergent areas and rerun the complete CI suite before any release decision.
+
+
+## 33. NJP worker, PDF and private-storage security review (25 December 2026)
+
+- Reviewed the durable worker implementation, all 13 worker unit cases, the official-PDF fetcher, private-document storage helper, claim/complete database functions, and the approved-teacher result-access migration and integration test.
+- Positive controls confirmed in code: worker batch size is bounded (1–25); lease duration (30–1800 seconds) and retry delay (5–86400 seconds) are bounded; claim/complete/fail RPC calls use lease tokens; RPC responses are JSON/content-type checked and capped at 256 KiB; redirects are rejected; queue rows require UUIDs and matching source/document SHA-256 evidence; the worker accepts only HTTPS NJP URLs; original PDF download is capped at 10 MiB, checks PDF content type/signature and SHA-256; private object storage is source/hash keyed, private, no-store, size bounded, and re-hashes any pre-existing object before reuse; cleanup accepts only the canonical source/hash path.
+- The claim function is service-role-only and claims only work belonging to the exact active NJP registry entry. Completion is also service-role-only, checks the live active registry entry, exact unexpired lease token, and same-source candidate ownership. The disposable PostgreSQL integration run passed the source pause/claim and pause/completion concurrency cases.
+- The 13 worker tests cover empty batches, successful hash-verified completion, changed-PDF retry, malformed leases, oversized RPC bodies, timeouts, stale leases, duplicate handling, terminal failure accounting, invalid bounds, oversized claim batches and continuation after a failed failure-transition RPC.
+- Teacher-result access review also confirms row-level visibility is limited to the student, assigned approved teacher and Founder; the grading function independently checks approved teacher status and assignment, and the integration test checks suspended/unassigned teacher denial.
+- No new code defect was confirmed during this scoped read-only audit. This is not a complete penetration test or a full review of every PR file. The worker remains behind disabled feature flags; NJP remains inactive and no live candidate ingestion or publication was performed.
+- Remaining high-priority review items: reconcile the branch-only worker with the explicit removal commit on main; reconcile the differing approved-teacher RLS migration definitions; run the entire CI suite after reconciliation; verify live Supabase configuration only after explicit deployment authorization; and test real-device camera/lecture workflows on Android and iPhone.
+
+
+## 34. Test-result grading policy and CI reconciliation follow-up (25 December 2026)
+
+- Re-read the feature-branch workflow definition and the test-result access migration. The workflow applies the test-result access migration in an isolated PostgreSQL database and then runs the dedicated result-access integration script; therefore this migration is a release-critical SQL path, not documentation-only behavior.
+- The feature-branch migration combines three read policies (answers, review audit, attempts) with an UPDATE policy on `test_answers` for approved assigned teachers. The branch also has a separate `grade_written_test_answer` SECURITY DEFINER function that independently verifies the caller is the Founder or the assigned approved teacher before changing marks and audit rows.
+- The UPDATE policy is broader than the grading RPC's intended operation: an authenticated approved assigned teacher may satisfy the row-level predicate for an answer row and potentially issue a direct table update, subject to the table's other grants/policies. Do not assume the RPC guard alone protects direct table writes while this policy exists. Before reconciliation, inspect table grants, existing policies, and every client call site. Prefer keeping grading mutations behind the validated RPC and removing direct UPDATE access/policy if the application does not require direct updates; if direct updates are required, constrain them with a column-level grant and an appropriate database-side guard/trigger rather than a row predicate alone.
+- The feature-branch workflow's SQL integration job explicitly applies `20261225180000_restrict_test_result_reads_to_approved_teachers.sql` and runs `test-result-access.integration.sql`. A reconciliation must preserve student-own-result reads, assigned-approved-teacher reads, Founder access, audit visibility, and denial for suspended/unassigned teachers, while testing that unauthorized direct answer mutation is impossible.
+- No migration was changed in this review because the full table grants, complete policy history, and all application call sites have not yet been established. This is a deliberate stop against making an unsafe permissions change from a partial view.
+- Next verification: inspect the complete migration history affecting `test_answers`, `test_attempts`, and `test_answer_review_audit`; inspect the result-page client code for direct writes versus RPC calls; expand the isolated PostgreSQL tests to cover direct UPDATE attempts; then implement a narrowly scoped migration and run the full CI workflow.
+- The latest known branch head before this documentation update was `5708e32a99f9e11dbb07b171b845fb7ce3d2ef6d`. No PR merge, rebase, deployment, live migration, or NJP activation was performed.
+
+
+## 35. Route written-answer grading through the guarded RPC (25 December 2026)
+
+- Added migration `20261225210000_route_test_answer_grading_through_rpc.sql` after the result-read policy migration. It removes the broad `test_answers` teacher UPDATE policy and revokes table-level and grading-column UPDATE privileges from PUBLIC, anon and authenticated. This prevents direct client writes from bypassing the grading function's audit insertion and result-total recalculation.
+- The migration revokes PUBLIC/anon execution on `grade_written_test_answer(uuid,numeric,text)` and explicitly grants execution to authenticated users. The function itself remains the single authenticated grading path and enforces Founder or assigned approved-teacher authorization, pending-review/graded attempt state and question mark bounds.
+- Expanded the disposable result-access fixture with anon role and a minimal RPC signature, retaining a deliberate column-level UPDATE grant before the migration so the test proves the migration removes that grant. Expanded integration assertions to verify authenticated has no direct UPDATE privileges, cannot update answer rows directly, and can execute the guarded RPC. Existing student/approved-teacher/Founder read visibility and suspended/unassigned denial checks remain.
+- Updated the GitHub Actions PostgreSQL job to apply the new migration after the approved-teacher result-read migration and before the integration assertions.
+- Commits: migration `ef1ca91130b020ef87993d55adbae56ea0b334b4`; fixture `9718641ed52ae8f711beef8af8450409e7460415`; integration test `7eca510414889f7068ae1a6925013eae7a21a1ad`; CI workflow `d9854f6b0167146db1d9b7c8ddb04bc7c92572ff`.
+- GitHub Actions run `51806355017` (#1657) started for the CI workflow change. At the time of this note it was still in progress; no passing result is claimed yet.
+- This change is on the feature branch only. No live Supabase migration, PR merge, deployment, or NJP activation was performed.
+
+
+## 31. Main-branch divergence audit (25 December 2026)
+
+- Reviewed the three commits on `main` after the shared base: `07646731` introduced the lease-safe NJP worker, `d802d184` deliberately removed that worker from `main` as unreviewed, and `936deae5` added approved-teacher restrictions for private test results and review history.
+- The feature branch's current NJP worker is not a simple copy of the removed implementation. It additionally bounds streamed RPC response bodies, validates JSON content types and UTF-8, enforces RPC timeouts, requires an explicit persisted candidate ID or confirmed duplicate before completing a lease, and continues processing the batch if a failure-transition RPC is unavailable. Its tests cover these paths and retry/terminal/stale outcomes.
+- The feature branch's test-result migration contains the approved-student/teacher/Founder read rules from the latest `main` migration and also includes a separate approved-teacher grading UPDATE policy. Preserve that additional grading safeguard when reconciling; do not replace the feature migration with the shorter `main` version.
+- Reconciliation remains a controlled manual task: retain the reviewed feature worker, preserve the latest main result-read restrictions, compare the full migration and SQL integration fixtures, then rerun both CI jobs. Do not blindly rebase, force-push, merge, or activate the worker.
+- Current compare: feature branch is 1,207 commits ahead and 3 behind `main`; PR #1 remains Draft, open and unmerged. No live deployment, NJP activation, or production migration was performed.
+
+### 31.1 Controlled result-policy reconciliation (25 December 2026)
+- Reviewed the current merge-base comparison: the feature branch is 1,209 commits ahead and 3 commits behind `main`; the three commits resolve to one net file addition on `main` (the approved-teacher result-read migration). The NJP worker's add-then-remove history has no net worker file change on `main`, consistent with the deliberate removal recorded above.
+- Ported the current `main` result-read policy semantics into the feature migration while preserving the feature branch's additional approved-teacher grading UPDATE policy. The later RPC-only grading migration continues to revoke direct table writes, so the grading policy is subsequently dropped as intended; grading remains routed through the guarded RPC.
+- New commit: `a3b5080a690fdb81c1821fc250815bd8da2b336c` (`fix: align test result read policy with main security migration`).
+- GitHub Actions runs #1692 (push) and #1693 (pull_request) were queued/in progress when checked; no pass/fail conclusion is claimed yet.
+- No merge, rebase, deployment, production migration, NJP activation or schedule change was performed.
+
+
+### 31.2 Audit recovery response cleanup and CI verification (25 December 2026)
+- Updated the optional HTTPS audit-recovery adapter to best-effort cancel the provider response body after receiving the HTTP status. The response body is not used as proof of durable retention; cancellation errors do not change the acknowledgement result.
+- Added a regression test proving a successful 202 response is still acknowledged and its unused response stream is cancelled.
+- Commits: `e84ddc7025ffc5e28fe519aa118c315f9e6c6065` (`fix: cancel unused audit journal response bodies`) and `46f72bf4f12b58f05d2a57ea4a047a39c51c97ea` (`test: verify audit journal response cleanup`).
+- GitHub Actions run #1698 (run ID `51814198835`) completed successfully: Deno type-check and NJP/PostgreSQL integration jobs both passed. The PostgreSQL job also passed the existing isolated checks for role isolation, queue lease/concurrency behavior, private audit permissions, lecture cleanup, answer-key access, single-Founder protection, student question visibility, result access, and NULL decision guards.
+- The scoped audit confirms complete monitor-handler failure-injection coverage is still not present. Existing unit tests cover the audit helper, primary/fallback outcomes, and recovery adapter separately; the design document continues to require end-to-end handler tests against disposable Postgres and an independent journal before deployment.
+- The independent journal provider remains unselected and unconfigured. An HTTP 2xx is only endpoint acknowledgement, not proof of retention or independent operation. If primary and fallback Postgres writes fail and no configured journal acknowledges, the response remains explicitly `audit_persistence=unconfirmed`.
+- No production secrets, flags, schedules, migrations, deployments, PR merge, or NJP activation were changed. PR #1 remains Draft and unmerged.

@@ -1,4 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { lookupDictionaryWord } from "./dictionary-core.js";
+import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -17,59 +19,16 @@ const IC_STORAGE = {
   staticLikes: "ilmconnect_static_likes_count"
 };
 
-const LOCAL_UR_SD_DICT = {
-  bad: {
-    ur: "خراب، برا، بیکار، بدکار",
-    sd: "خراب، بڇڙو، بيڪار، بدڪار"
-  },
-  nice: {
-    ur: "اچھا، عمدہ، خوشگوار، بہترین",
-    sd: "سٺو، عمدو، سهڻو، بهترين"
-  },
-  good: {
-    ur: "اچھا، نیک، مفید، عمدہ",
-    sd: "سٺو، نيڪ، فائديمند، عمدو"
-  },
-  goat: {
-    ur: "بکری، بکرا",
-    sd: "ٻڪري، ٻاگڙ"
-  },
-  god: {
-    ur: "اللہ، رب، خالق",
-    sd: "الله، رب، خالق"
-  },
-  photosynthesis: {
-    ur: "ضیائی تالیف، پودوں کا خوراک بنانا",
-    sd: "فوٽو سنٿيسس، ٻوٽن جو خوراڪ ٺاهڻ"
-  },
-  inertia: {
-    ur: "جمود، سکون یا حرکت برقرار رکھنا",
-    sd: "جمود، حالت برقرار رکڻ"
-  },
-  atom: {
-    ur: "ایٹم، جوہر، ذرہ",
-    sd: "ايٽم، ائٽم، ذرو"
-  },
-  mitosis: {
-    ur: "خلیاتی تقسیم، مساوی تقسیم",
-    sd: "سيل جي ورهاست، مائيٽوسس"
-  },
-  cell: {
-    ur: "خلیہ، سیل، کمرہ",
-    sd: "گهرڙو، سيل، خانو"
-  },
-  force: {
-    ur: "قوت، طاقت، زور",
-    sd: "قوت، طاقت، زور"
-  }
-};
-
 let draftQuestions = [];
 let dictDebounceTimer = null;
 let cameraStream = null;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
+let lectureUploadInProgress = false;
+let cameraRecordingCanvas = null;
+let cameraRecordingStream = null;
+let cameraRecordingAnimationFrame = null;
 let activeSubjectFilter = "all";
 
 function isOnlineDataAvailable() {
@@ -140,13 +99,27 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     throw new Error("Your login session expired. Please sign in again.");
   }
 
-  await new Promise((resolve, reject) => {
+  try {
+    await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", uploadUrl, true);
+    // Avoid an upload spinner hanging forever on an unstable mobile connection.
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.ontimeout = () => reject(new Error("Upload timed out. Check your internet connection and try again."));
+    xhr.onabort = () => reject(new Error("Upload was cancelled before it completed."));
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
-    if (file.type) xhr.setRequestHeader("Content-Type", file.type);
+    const extensionContentType =
+      /\.pdf$/i.test(file.name) ? "application/pdf" :
+      /\.mp4$/i.test(file.name) ? "video/mp4" :
+      /\.webm$/i.test(file.name) ? "video/webm" :
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "application/octet-stream";
+    const declaredContentType = String(file.type || "").split(";")[0].trim().toLowerCase();
+    const inferredContentType = declaredContentType && declaredContentType !== "application/octet-stream"
+      ? declaredContentType
+      : extensionContentType;
+    xhr.setRequestHeader("Content-Type", inferredContentType);
     xhr.upload.onprogress = (evt) => {
       if (evt.lengthComputable && evt.total > 0) {
         const pct = Math.max(1, Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
@@ -168,8 +141,24 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     };
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(file);
-  });
+    });
+  } catch (error) {
+    const uploadError = new Error(error?.message || "Upload failed.");
+    uploadError.uploadPath = filePath;
+    uploadError.uploadBucket = bucket;
+    throw uploadError;
+  }
   return filePath;
+}
+
+async function cleanupFailedLectureUpload(bucket, filePath) {
+  if (!filePath) return { cleaned: false, error: null };
+  try {
+    const { error } = await supabase.storage.from(bucket).remove([filePath]);
+    return error ? { cleaned: false, error } : { cleaned: true, error: null };
+  } catch (error) {
+    return { cleaned: false, error };
+  }
 }
 
 async function fetchProfileRole(userId, fallbackRole) {
@@ -297,14 +286,139 @@ function saveProfileDetails() {
   openModalSheet("<h3>Saved</h3><p class='meta'>Profile settings updated.</p>");
 }
 
+let profilePhotoEditorImage = null;
+let profilePhotoEditorRotation = 0;
+
+function prepareProfilePhotoEditor(input) {
+  const file = input?.files?.[0];
+  const status = document.getElementById("profilePhotoStatus");
+  const editor = document.getElementById("profilePhotoEditor");
+  const say = (message) => { if (status) status.textContent = message; };
+  if (!file) return;
+  if (!String(file.type || "").toLowerCase().startsWith("image/")) {
+    say("Choose a valid image file."); input.value = ""; return;
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 2 * 1024 * 1024) {
+    say("Image must be smaller than 2 MB."); input.value = ""; return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => say("Could not read this image. Please try another file.");
+  reader.onload = () => {
+    const image = new Image();
+    image.onerror = () => say("This image could not be opened. Please try another file.");
+    image.onload = () => {
+      profilePhotoEditorImage = image;
+      profilePhotoEditorRotation = 0;
+      const zoom = document.getElementById("profilePhotoZoom");
+      if (zoom) zoom.value = "1";
+      if (editor) editor.style.display = "block";
+      updateProfilePhotoPreview();
+      say("Preview ready. Adjust the image, then save.");
+    };
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateProfilePhotoPreview() {
+  const image = profilePhotoEditorImage;
+  const canvas = document.getElementById("profilePhotoCanvas");
+  if (!image || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const zoomValue = Number(document.getElementById("profilePhotoZoom")?.value || 1);
+  const zoom = Number.isFinite(zoomValue) ? Math.min(3, Math.max(1, zoomValue)) : 1;
+  const side = Math.min(canvas.width, canvas.height);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(profilePhotoEditorRotation * Math.PI / 180);
+  const scale = side / Math.min(image.naturalWidth, image.naturalHeight) * zoom;
+  ctx.drawImage(image, -image.naturalWidth * scale / 2, -image.naturalHeight * scale / 2,
+    image.naturalWidth * scale, image.naturalHeight * scale);
+  ctx.restore();
+}
+
+function rotateProfilePhoto(degrees) {
+  if (!profilePhotoEditorImage) return;
+  profilePhotoEditorRotation = (profilePhotoEditorRotation + degrees + 360) % 360;
+  updateProfilePhotoPreview();
+}
+
+function cancelProfilePhotoEdit() {
+  profilePhotoEditorImage = null;
+  const editor = document.getElementById("profilePhotoEditor");
+  const input = document.getElementById("profilePhotoFile");
+  if (editor) editor.style.display = "none";
+  if (input) input.value = "";
+  const status = document.getElementById("profilePhotoStatus");
+  if (status) status.textContent = "Picture selection cancelled.";
+}
+
+function commitProfilePhotoEdit() {
+  const canvas = document.getElementById("profilePhotoCanvas");
+  const status = document.getElementById("profilePhotoStatus");
+  if (!profilePhotoEditorImage || !canvas) return;
+  try {
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Image export failed");
+    const meta = getJson(IC_STORAGE.profileMeta, {});
+    meta.photo = dataUrl;
+    setJson(IC_STORAGE.profileMeta, meta);
+    const savedMeta = getJson(IC_STORAGE.profileMeta, {});
+    if (!savedMeta || savedMeta.photo !== dataUrl) {
+      throw new Error("Profile photo could not be persisted");
+    }
+    profilePhotoEditorImage = null;
+    if (document.getElementById("profilePhotoEditor")) document.getElementById("profilePhotoEditor").style.display = "none";
+    const input = document.getElementById("profilePhotoFile");
+    if (input) input.value = "";
+    if (status) status.textContent = "Profile picture edited and saved.";
+    renderProfilePhoto();
+  } catch (error) {
+    if (status) status.textContent = "Could not save this image. Browser storage may be full.";
+  }
+}
+
 function saveProfilePhoto(input) {
   const file = input?.files?.[0];
   if (!file) return;
+
+  const status = document.getElementById("profilePhotoStatus");
+  const setStatus = (message) => {
+    if (status) status.textContent = message;
+  };
+
+  if (!String(file.type || "").toLowerCase().startsWith("image/")) {
+    setStatus("Choose a valid image file.");
+    if (input) input.value = "";
+    return;
+  }
+
+  // Keep the encoded image small enough for browser localStorage limits.
+  const maxSize = 2 * 1024 * 1024;
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxSize) {
+    setStatus("Image must be smaller than 2 MB.");
+    if (input) input.value = "";
+    return;
+  }
+
   const reader = new FileReader();
+  reader.onerror = () => setStatus("Could not read this image. Please try another file.");
   reader.onload = () => {
-    const meta = getJson(IC_STORAGE.profileMeta, {});
-    meta.photo = reader.result;
-    setJson(IC_STORAGE.profileMeta, meta);
+    if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) {
+      setStatus("This image could not be processed. Please try another file.");
+      return;
+    }
+    try {
+      const meta = getJson(IC_STORAGE.profileMeta, {});
+      meta.photo = reader.result;
+      setJson(IC_STORAGE.profileMeta, meta);
+      setStatus("Profile picture saved.");
+      renderProfilePhoto();
+    } catch (error) {
+      setStatus("Could not save this image. Browser storage may be full.");
+    }
   };
   reader.readAsDataURL(file);
 }
@@ -334,9 +448,67 @@ function triggerNativeCameraFallback(status) {
   picker.click();
 }
 
+function getCameraConstraintProfiles() {
+  return [
+    {
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 30 }
+      },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    },
+    {
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 24, max: 30 }
+      },
+      audio: true
+    },
+    { video: { facingMode: { ideal: "environment" } }, audio: true },
+    { video: true, audio: false }
+  ];
+}
+
+function getCameraFilterCss(preset) {
+  const filters = {
+    natural: "none",
+    bright: "brightness(1.12) contrast(1.06) saturate(1.04)",
+    warm: "sepia(0.16) saturate(1.12) contrast(1.03)",
+    cool: "saturate(0.92) hue-rotate(8deg) contrast(1.04)",
+    "village-green": "saturate(1.12) hue-rotate(-9deg) contrast(1.05) brightness(1.02)",
+    mono: "grayscale(1) contrast(1.08)"
+  };
+  return Object.prototype.hasOwnProperty.call(filters, preset) ? filters[preset] : filters.natural;
+}
+
+function applyCameraFilter(preset) {
+  const video = document.getElementById("cameraPreview");
+  if (!video) return;
+  video.style.filter = getCameraFilterCss(preset);
+}
+
 async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
+
+  // Reuse an already-open camera stream instead of requesting a second one.
+  const activeVideoTrack = cameraStream?.getVideoTracks?.().find((track) => track.readyState === "live");
+  if (activeVideoTrack) {
+    if (video) {
+      video.srcObject = cameraStream;
+      applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
+      video.style.display = "block";
+      await video.play();
+    }
+    if (status) status.textContent = "Camera is already live. Tap Record / Capture.";
+    return;
+  }
+  if (cameraStream) releaseLiveCameraTracks();
+
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
       if (status) status.textContent = "Opening phone camera...";
@@ -344,11 +516,7 @@ async function openLiveCamera() {
       return;
     }
 
-    const constraintsList = [
-      { video: { facingMode: { ideal: "environment" } }, audio: true },
-      { video: true, audio: true },
-      { video: true, audio: false }
-    ];
+    const constraintsList = getCameraConstraintProfiles();
 
     let stream = null;
     for (const constraints of constraintsList) {
@@ -364,49 +532,256 @@ async function openLiveCamera() {
       return;
     }
 
+    // A permission prompt may resolve after the user has already backgrounded
+    // or left the page. Never attach a late camera stream in that situation.
+    if (document.visibilityState === "hidden") {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
     cameraStream = stream;
     if (video) {
       video.srcObject = cameraStream;
+      applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
       video.style.display = "block";
-      await video.play().catch(() => {});
+      await video.play();
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
   } catch (e) {
-    if (status) status.textContent = "Camera blocked — opening phone camera...";
+    releaseLiveCameraTracks();
+    if (status) status.textContent = "Camera preview could not start — opening phone camera...";
     triggerNativeCameraFallback(status);
   }
+}
+
+function getSupportedCameraRecorderMimeType(Recorder = globalThis.MediaRecorder) {
+  if (!Recorder) return "";
+  if (typeof Recorder.isTypeSupported !== "function") return "";
+  const candidates = [
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+  return candidates.find((type) => {
+    try { return Recorder.isTypeSupported(type); } catch (e) { return false; }
+  }) || null;
+}
+
+function getRecordedVideoFileDetails(blobType, recorderType) {
+  const rawType = String(blobType || recorderType || "").split(";")[0].trim().toLowerCase();
+  const formats = {
+    "video/mp4": { type: "video/mp4", extension: "mp4" },
+    "video/webm": { type: "video/webm", extension: "webm" },
+    "video/quicktime": { type: "video/quicktime", extension: "mov" }
+  };
+  return formats[rawType] || null;
+}
+
+function drawFilteredCameraFrame(context, video, preset) {
+  if (!context || !video || !video.videoWidth || !video.videoHeight) return false;
+  context.filter = getCameraFilterCss(preset);
+  try {
+    context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+    return true;
+  } finally {
+    context.filter = "none";
+  }
+}
+
+function cleanupCameraRecordingPipeline() {
+  if (cameraRecordingAnimationFrame !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(cameraRecordingAnimationFrame);
+  }
+  cameraRecordingAnimationFrame = null;
+  if (cameraRecordingStream) {
+    cameraRecordingStream.getTracks().forEach((track) => track.stop());
+    cameraRecordingStream = null;
+  }
+  cameraRecordingCanvas = null;
+}
+
+function createFilteredCameraRecordingStream(video, preset) {
+  if (!video || typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  if (!width || !height || typeof canvas.captureStream !== "function") return null;
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context || typeof context.drawImage !== "function" || !("filter" in context)) return null;
+
+  cameraRecordingCanvas = canvas;
+  const paintFrame = () => {
+    if (!cameraRecordingCanvas || !cameraRecordingStream) return;
+    const activePreset = document.getElementById("cameraFilterSelect")?.value || preset;
+    drawFilteredCameraFrame(context, video, activePreset);
+    cameraRecordingAnimationFrame = requestAnimationFrame(paintFrame);
+  };
+  const videoStream = canvas.captureStream(30);
+  cameraRecordingStream = videoStream;
+  paintFrame();
+
+  const tracks = [...videoStream.getVideoTracks()];
+  // Keep the original microphone tracks in the combined stream directly.
+  // Routing them through AudioContext can silently drop audio when a mobile
+  // browser suspends or rejects context.resume() during recording startup.
+  const sourceAudioTracks = cameraStream?.getAudioTracks?.() || [];
+  tracks.push(...sourceAudioTracks);
+  return new MediaStream(tracks);
 }
 
 function captureCameraVideo() {
   const status = document.getElementById("cameraStatus");
+  const video = document.getElementById("cameraPreview");
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    if (status) status.textContent = "A recording is already in progress. Tap Stop before starting another.";
+    return;
+  }
   if (!cameraStream || typeof MediaRecorder === "undefined") {
     triggerNativeCameraFallback(status);
     return;
   }
+
   recordedChunks = [];
-  mediaRecorder = new MediaRecorder(cameraStream);
-  mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-  mediaRecorder.onstop = () => {
-    const blob = new Blob(recordedChunks, { type: "video/webm" });
-    recordedVideoFile = new File([blob], `lecture-${Date.now()}.webm`, { type: "video/webm" });
-    if (status) status.textContent = "Recorded video ready to post.";
-  };
-  mediaRecorder.start();
-  if (status) status.textContent = "Recording... tap Stop when done.";
+  try {
+    const supportedType = getSupportedCameraRecorderMimeType(MediaRecorder);
+    if (supportedType === null) {
+      if (status) status.textContent = "This browser cannot record a compatible video here. Opening your phone camera...";
+      triggerNativeCameraFallback(status);
+      return;
+    }
+
+    const selectedFilter = document.getElementById("cameraFilterSelect")?.value || "natural";
+    let recordingStream = cameraStream;
+    let filterAppliedToRecording = false;
+    try {
+      const filteredStream = createFilteredCameraRecordingStream(video, selectedFilter);
+      if (filteredStream) {
+        recordingStream = filteredStream;
+        filterAppliedToRecording = true;
+      }
+    } catch (filterError) {
+      cleanupCameraRecordingPipeline();
+    }
+
+    mediaRecorder = supportedType
+      ? new MediaRecorder(recordingStream, { mimeType: supportedType })
+      : new MediaRecorder(recordingStream);
+
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data?.size > 0) recordedChunks.push(event.data);
+    };
+    mediaRecorder.onerror = () => {
+      recordedChunks = [];
+      cleanupCameraRecordingPipeline();
+      releaseLiveCameraTracks();
+      if (status) status.textContent = "Recording failed. Please try the phone camera option again.";
+    };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks);
+      // Release chunk references immediately; the Blob/File retains the data needed for upload.
+      recordedChunks = [];
+      const details = getRecordedVideoFileDetails(blob.type, mediaRecorder?.mimeType || supportedType);
+      cleanupCameraRecordingPipeline();
+      if (!blob.size || !details) {
+        recordedVideoFile = null;
+        releaseLiveCameraTracks();
+        if (status) status.textContent = "The recorded video format is not supported. Please record with your phone camera and select the video.";
+        return;
+      }
+      recordedVideoFile = new File([blob], `lecture-${Date.now()}.${details.extension}`, { type: details.type });
+      releaseLiveCameraTracks();
+      if (status) status.textContent = filterAppliedToRecording
+        ? "Filtered recording ready to post."
+        : "Recording ready to post. This browser saved the original camera image; the selected filter was preview-only.";
+    };
+    mediaRecorder.start();
+    if (status) status.textContent = filterAppliedToRecording
+      ? "Recording with selected filter... tap Stop when done."
+      : "Recording... tap Stop when done.";
+  } catch (error) {
+    recordedChunks = [];
+    cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
+    if (status) status.textContent = "Could not start recording. Opening your phone camera...";
+    triggerNativeCameraFallback(status);
+  }
+}
+
+function releaseLiveCameraTracks() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+  }
 }
 
 function stopLiveCamera() {
-  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-  if (cameraStream) {
-    cameraStream.getTracks().forEach((t) => t.stop());
-    cameraStream = null;
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  } else {
+    cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
   }
   const video = document.getElementById("cameraPreview");
   if (video) video.style.display = "none";
 }
 
+function cleanupCameraOnPageExit() {
+  const recordingActive = mediaRecorder && mediaRecorder.state !== "inactive";
+  if (recordingActive) {
+    // Let MediaRecorder dispatch its final dataavailable/stop events before
+    // releasing the source tracks used to build the recorded file.
+    try {
+      mediaRecorder.stop();
+    } catch (error) {
+      cleanupCameraRecordingPipeline();
+      releaseLiveCameraTracks();
+    }
+  } else {
+    cleanupCameraRecordingPipeline();
+    releaseLiveCameraTracks();
+  }
+  const video = document.getElementById("cameraPreview");
+  if (video) {
+    video.pause?.();
+    video.srcObject = null;
+    video.style.display = "none";
+  }
+}
+
+window.addEventListener("pagehide", cleanupCameraOnPageExit);
+
+function isLectureUploadFileTypeAllowed(file, isPdf) {
+  if (!file || typeof file.name !== "string") return false;
+  const allowedTypes = isPdf
+    ? ["application/pdf"]
+    : ["video/mp4", "video/webm", "video/quicktime"];
+  const extensionOk = isPdf
+    ? /\.pdf$/i.test(file.name)
+    : /\.(mp4|webm|mov)$/i.test(file.name);
+  if (!extensionOk) return false;
+  const declaredFileType = String(file.type || "").split(";")[0].trim().toLowerCase();
+  if (!declaredFileType || declaredFileType === "application/octet-stream") return true;
+  const expectedFileType = isPdf
+    ? "application/pdf"
+    : (/\.mp4$/i.test(file.name) ? "video/mp4" :
+      /\.webm$/i.test(file.name) ? "video/webm" :
+      /\.mov$/i.test(file.name) ? "video/quicktime" : "");
+  return allowedTypes.includes(declaredFileType) && declaredFileType === expectedFileType;
+}
+
+function getLectureUploadSizeLimit(isPdf) {
+  return (isPdf ? 25 : 50) * 1024 * 1024;
+}
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
+  if (lectureUploadInProgress) {
+    if (status) status.textContent = "A lecture upload is already in progress. Please wait for it to finish.";
+    return;
+  }
   const mode = window.currentLectureMediaMode === "pdf" ? "pdf" : "video";
   const videoInputFile = document.getElementById("videoOnlyInput")?.files?.[0] || null;
   const pdfInputFile = document.getElementById("pdfOnlyInput")?.files?.[0] || null;
@@ -433,24 +808,23 @@ async function publishTeacherLectureEnhanced() {
 
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
-  const allowedTypes = isPdf
-    ? ["application/pdf"]
-    : ["video/mp4", "video/webm", "video/quicktime"];
-  const extensionOk = isPdf
-    ? /\.pdf$/i.test(file.name)
-    : /\.(mp4|webm|mov)$/i.test(file.name);
-  const sizeLimit = isPdf ? 25 * 1024 * 1024 : 200 * 1024 * 1024;
-  if (!extensionOk || (file.type && !allowedTypes.includes(file.type))) {
+  const sizeLimit = getLectureUploadSizeLimit(isPdf);
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    if (status) status.textContent = "The selected file is empty or has an invalid size.";
+    return;
+  }
+  if (!isLectureUploadFileTypeAllowed(file, isPdf)) {
     if (status) status.textContent = isPdf
       ? "Only valid PDF files are accepted."
       : "Only MP4, WebM, or MOV video files are accepted.";
     return;
   }
   if (file.size > sizeLimit) {
-    if (status) status.textContent = `File is too large. Maximum allowed: ${isPdf ? "25 MB" : "200 MB"}.`;
+    if (status) status.textContent = `File is too large. Maximum allowed: ${isPdf ? "25 MB" : "50 MB"}.`;
     return;
   }
 
+  lectureUploadInProgress = true;
   setUploadLoader(true, "Checking account approval...", 1);
   let authUser;
   let profile;
@@ -471,6 +845,7 @@ async function publishTeacherLectureEnhanced() {
       throw new Error("Only an admin-approved teacher or founder can upload lecture content.");
     }
   } catch (e) {
+    lectureUploadInProgress = false;
     setUploadLoader(false, "", 0);
     if (status) status.textContent = e.message || "Account verification failed.";
     return;
@@ -481,6 +856,7 @@ async function publishTeacherLectureEnhanced() {
   const teacherName = profile.display_name || authUser.user_metadata?.display_name ||
     (profile.role === "founder" ? "IlmConnect Founder" : "Approved Teacher");
   let filePath = "";
+  let lectureRowSaved = false;
 
   try {
     filePath = await uploadMediaToSupabaseWithProgress(
@@ -501,27 +877,39 @@ async function publishTeacherLectureEnhanced() {
         file_url: filePath,
         teacher_name: teacherName,
         created_by: authUser.id,
-        publication_status: "pending"
+        publication_status: "pending",
+        board_name: document.getElementById("lectureBoard")?.value || null,
+        chapter_title: (document.getElementById("lectureChapter")?.value || "").trim() || null,
+        medium: document.getElementById("lectureMedium")?.value || null,
+        language_code: ({ Urdu: "ur", Sindhi: "sd", English: "en", Mixed: "mul" })[document.getElementById("lectureMedium")?.value || ""] || null
       }])
       .select("id")
       .single();
 
     if (insertError || !inserted) {
-      await supabase.storage.from(bucket).remove([filePath]);
       throw new Error(insertError?.message || "Lecture record could not be saved.");
     }
+    lectureRowSaved = true;
 
     recordedVideoFile = null;
     stopLiveCamera();
-    ["lectureTitle", "videoOnlyInput", "pdfOnlyInput", "lecturePdfFile"].forEach((id) => {
+    ["lectureTitle", "lectureChapter", "videoOnlyInput", "pdfOnlyInput", "lecturePdfFile"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
     if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
   } catch (e) {
+    if (!filePath && e?.uploadPath && e.uploadBucket === bucket) filePath = e.uploadPath;
     if (status) status.textContent = `Upload not completed: ${e.message || "Please try again."}`;
   } finally {
+    if (filePath && !lectureRowSaved) {
+      const cleanup = await cleanupFailedLectureUpload(bucket, filePath);
+      if (!cleanup.cleaned && status) {
+        status.textContent += " The uploaded file could not be automatically removed; it remains private and needs Founder cleanup.";
+      }
+    }
     setUploadLoader(false, "", 0);
+    lectureUploadInProgress = false;
   }
 }
 function renderHomeFeedPosts(subject = "all") {
@@ -577,7 +965,7 @@ function renderHomeFeedPosts(subject = "all") {
           <button type="button" class="act-btn" onclick="sharePostSimple('${p.id}')">↗ Share</button>
           <button type="button" class="act-btn ${isSaved ? "saved" : ""}" onclick="toggleSavePost('${p.id}', this)">${isSaved ? "✓ Saved" : "🔖 Save"}</button>
         </div>
-        <a class="download-cta" href="${escapeHtml(p.mediaUrl)}" download target="_blank" rel="noopener">
+        <a class="download-cta" href="#" onclick="return openLectureMedia(event, '${escapeHtml(p.id)}')" target="_blank" rel="noopener">
           ⬇ Download ${p.mediaType === "pdf" ? "Notes PDF" : "Video"}
         </a>
       </article>
@@ -701,7 +1089,24 @@ function openTeacherProfileModal(teacherName) {
   openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: ${followersCount} • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
 }
 
+function renderProfilePhoto() {
+  const image = document.getElementById("profilePhotoPreview");
+  if (!image) return;
+  const meta = getJson(IC_STORAGE.profileMeta, {});
+  const photo = typeof meta.photo === "string" && meta.photo.startsWith("data:image/")
+    ? meta.photo
+    : "";
+  if (photo) {
+    image.src = photo;
+    image.hidden = false;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+  }
+}
+
 function renderProfileStats() {
+  renderProfilePhoto();
   const session = getSession();
   const posts = getJson(IC_STORAGE.lectures, []);
   const following = getJson(IC_STORAGE.following, []);
@@ -743,13 +1148,58 @@ function renderSavedItems() {
     : `<div class="meta">No saved lectures yet.</div>`;
 }
 
+function filterLectureLibrary() { renderLecturesList(); }
+async function refreshLectureLibrary() {
+  const button = document.getElementById("refreshLectureLibrary");
+  const status = document.getElementById("lectureLibraryStatus");
+  if (button) { button.disabled = true; button.textContent = "Refreshing…"; }
+  try {
+    const result = await syncLecturesFromSupabase({ force: true });
+    if (status) {
+      if (result?.ok) {
+        status.textContent = result.count + " approved resource(s) available in the library.";
+      } else if (result?.reason === "offline") {
+        status.textContent = "You are offline. Showing the last successfully loaded lecture list.";
+      } else {
+        status.textContent = "Could not refresh lectures. Showing the last successfully loaded list; please try again.";
+      }
+    }
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "↻ Refresh"; }
+  }
+}
 function renderLecturesList() {
   const box = document.getElementById("lecturesList");
   if (!box) return;
+  const status = document.getElementById("lectureLibraryStatus");
   const items = getJson(IC_STORAGE.lectures, []);
-  box.innerHTML = items.length
-    ? items.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</span></div>`).join("")
-    : `<div class="meta">No lectures uploaded yet.</div>`;
+  const query = (document.getElementById("lectureSearchInput")?.value || "").trim().toLowerCase();
+  const cls = document.getElementById("lectureClassFilter")?.value || "";
+  const subject = document.getElementById("lectureSubjectFilter")?.value || "";
+  const type = document.getElementById("lectureTypeFilter")?.value || "";
+  const board = document.getElementById("lectureBoardFilter")?.value || "";
+  const chapter = (document.getElementById("lectureChapterFilter")?.value || "").trim().toLowerCase();
+  const filtered = items.filter((p) => {
+    const text = [p.title, p.teacherName].join(" ").toLowerCase();
+    return (!query || text.includes(query)) &&
+      (!cls || p.cls === cls) &&
+      (!subject || String(p.subject || "").toLowerCase() === subject) &&
+      (!type || (p.mediaType || "video") === type) &&
+      (!board || p.boardName === board) &&
+      (!chapter || String(p.chapterTitle || "").toLowerCase().includes(chapter));
+  });
+  if (status) status.textContent = filtered.length + " approved resource(s) shown • " + items.length + " available in the library.";
+  box.innerHTML = filtered.length
+    ? filtered.map((p) => `<article class="dict-row">
+        <strong>${escapeHtml(p.title || "Untitled lecture")}</strong>
+        <div class="meta">${escapeHtml(p.cls || "Class not specified")} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</div>
+        <div class="meta">${escapeHtml(p.boardName || "Board not specified")} • ${escapeHtml(p.chapterTitle || "Chapter not specified")} • ${escapeHtml(p.medium || "Language not specified")}</div>
+        <div class="meta">Teacher: ${escapeHtml(p.teacherName || "Verified Teacher")}</div>
+        <div class="actions" style="margin-top:8px;">
+          <button type="button" class="follow-btn" onclick="openLectureMedia(event, '${escapeHtml(p.id)}')">Open ${p.mediaType === "pdf" ? "PDF notes" : "lecture"}</button>
+        </div>
+      </article>`).join("")
+    : `<div class="meta">${items.length ? "No approved lectures match these filters. Try another class, subject or search." : "No approved lectures are available yet. Check again later."}</div>`;
 }
 
 function renderTestsList() {
@@ -875,23 +1325,59 @@ async function openLectureMedia(event, lectureId) {
 }
 
 async function refreshLectureMedia(element, lectureId) {
-  if (!element || element.dataset.refreshing === "1" || element.dataset.refreshed === "1") return;
+  if (!element || element.dataset.refreshing === "1" || element.dataset.refreshed === "1" || element.dataset.refreshFailed === "1") return;
   element.dataset.refreshing = "1";
   try {
     const freshUrl = await createFreshLectureSignedUrl(lectureId);
     element.dataset.refreshed = "1";
+    const markRefreshFailed = () => {
+      delete element.dataset.refreshed;
+      element.dataset.refreshFailed = "1";
+      element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
+    };
+    element.addEventListener("loadedmetadata", () => {
+      delete element.dataset.refreshed;
+      delete element.dataset.refreshFailed;
+    }, { once: true });
+    element.addEventListener("error", markRefreshFailed, { once: true });
     element.src = freshUrl;
     if (typeof element.load === "function") element.load();
-    element.addEventListener("loadedmetadata", () => { delete element.dataset.refreshed; }, { once: true });
   } catch (e) {
+    element.dataset.refreshFailed = "1";
     element.title = "Lecture link expired or content is no longer available. Refresh the feed.";
   } finally { delete element.dataset.refreshing; }
 }
-async function syncLecturesFromSupabase() {
-  if (!isOnlineDataAvailable()) return;
+function createLectureSyncCoordinator(runSync, now = () => Date.now(), cooldownMs = 15000) {
+  let inFlight = null;
+  let lastSuccessAt = 0;
+
+  return function requestLectureSync({ force = false } = {}) {
+    if (inFlight) return inFlight;
+    if (!force && lastSuccessAt && now() - lastSuccessAt < cooldownMs) {
+      return Promise.resolve({ ok: true, skipped: true, reason: "cooldown", count: 0 });
+    }
+
+    const task = Promise.resolve()
+      .then(() => runSync())
+      .then((result) => {
+        if (result?.ok) lastSuccessAt = now();
+        return result;
+      })
+      .finally(() => {
+        if (inFlight === task) inFlight = null;
+      });
+    inFlight = task;
+    return task;
+  };
+}
+
+async function performLectureSyncFromSupabase() {
+  if (!isOnlineDataAvailable()) return { ok: false, reason: "offline", count: 0 };
   try {
     const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
-    if (error || !Array.isArray(data)) return;
+    if (error || !Array.isArray(data)) {
+      return { ok: false, reason: "query_failed", count: 0 };
+    }
 
     // A successful server response is authoritative, including an empty result.
     // This prevents old locally cached pending/unpublished lectures lingering in the feed.
@@ -914,6 +1400,9 @@ async function syncLecturesFromSupabase() {
         title: r.title,
         cls: r.class_level || r.category || "Class 11",
         subject: (r.subject || "physics").toLowerCase(),
+        boardName: r.board_name || "",
+        chapterTitle: r.chapter_title || "",
+        medium: r.medium || "",
         mediaType,
         mediaUrl: urlData.signedUrl,
         teacherName: r.teacher_name || "Verified Teacher",
@@ -928,83 +1417,130 @@ async function syncLecturesFromSupabase() {
     renderHomeFeedPosts(activeSubjectFilter);
     renderLecturesList();
     renderTeacherProfileVideos();
-  } catch (e) {}
-}
-
-function normalizeForCompare(str) {
-  return String(str || "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "")
-    .trim();
-}
-
-function compactShortMeanings(raw, word) {
-  if (!raw) return "";
-  const cleaned = String(raw)
-    .replace(/\(.*?\)/g, " ")
-    .replace(/MYMEMORY WARNING.*/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!cleaned || !/[\u0600-\u06FF]/.test(cleaned)) return "";
-  if (normalizeForCompare(cleaned) === normalizeForCompare(word)) return "";
-
-  const parts = cleaned
-    .split(/[،,؛;|/]+/)
-    .map((p) => p.trim())
-    .filter((p) => p && p.length <= 28 && !/^(کا|کی|کے|جو|جي|ء|مطلب|معنی|معنا)$/.test(p));
-
-  const unique = [];
-  for (const p of parts) {
-    if (!unique.includes(p)) unique.push(p);
-    if (unique.length >= 4) break;
-  }
-  return unique.join("، ");
-}
-
-async function translateWordDirect(word, lang) {
-  try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${lang}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const raw = data?.responseData?.translatedText || "";
-    return compactShortMeanings(raw, word);
+    return { ok: true, count: mapped.length };
   } catch (e) {
-    return "";
+    return { ok: false, reason: "sync_failed", count: 0 };
+  }
+}
+
+const requestLectureSync = createLectureSyncCoordinator(performLectureSyncFromSupabase);
+function syncLecturesFromSupabase(options) {
+  return requestLectureSync(options);
+}
+
+async function submitDictionaryCorrection(event) {
+  event?.preventDefault?.();
+  const form = document.getElementById("dictionaryReportForm");
+  const status = document.getElementById("dictionaryReportStatus");
+  const button = document.getElementById("dictionaryReportSubmit");
+  if (!form || !status || !button) return;
+
+  const payload = buildDictionaryCorrectionReport({
+    term: document.getElementById("dictionaryReportTerm")?.value,
+    subject: document.getElementById("dictionaryReportSubject")?.value,
+    category: document.getElementById("dictionaryReportCategory")?.value,
+    correction: document.getElementById("dictionaryReportCorrection")?.value,
+    details: document.getElementById("dictionaryReportDetails")?.value
+  });
+  if (payload.status !== "valid") {
+    const messages = {
+      invalid_term: "Enter a valid term (maximum 80 characters).",
+      invalid_subject: "Select a valid subject.",
+      invalid_category: "Select a valid issue type.",
+      invalid_correction: "Correction must be 1–500 characters.",
+      invalid_details: "Context must be 1–500 characters.",
+      contact_details_not_allowed: "Personal contact details and social handles are not allowed.",
+      more_context_required: "Please add a short explanation for an 'Other' report."
+    };
+    status.textContent = messages[payload.reason] || "Please check the report fields.";
+    return;
+  }
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    status.textContent = "Please sign in before submitting a correction report.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Sending your report securely…";
+  try {
+    const { data, error } = await supabase.functions.invoke("submit-dictionary-correction", {
+      body: payload.report
+    });
+    if (error) {
+      let message = error.message || "The report service is unavailable.";
+      try {
+        const context = error.context;
+        if (context && typeof context.json === "function") {
+          const response = await context.json();
+          if (response?.error) message = response.error;
+        }
+      } catch (e) {}
+      throw new Error(message);
+    }
+    if (!data?.ok || typeof data.reportId !== "string") {
+      throw new Error("The report could not be confirmed. Please try again later.");
+    }
+    form.reset();
+    status.textContent = "Report submitted. It is private and waiting for Founder review.";
+  } catch (error) {
+    status.textContent = error?.message || "The report could not be submitted. Please try again later.";
+  } finally {
+    button.disabled = false;
   }
 }
 
 function updateDictionaryPreview() {
   clearTimeout(dictDebounceTimer);
-  const rawWord = ((document.getElementById("dictInput")?.value) || "").trim() || "Bad";
-  const key = rawWord.toLowerCase();
-  const local = LOCAL_UR_SD_DICT[key];
+  const input = document.getElementById("dictInput");
+  const subjectSelect = document.getElementById("dictSubjectSelect");
+  const box = document.getElementById("dictResult");
+  const trust = document.getElementById("dictTrustStatus");
+  if (!box || !input) return;
 
-  dictDebounceTimer = setTimeout(async () => {
-    const box = document.getElementById("dictResult");
-    if (!box) return;
+  const rawWord = input.value.trim();
+  const subject = subjectSelect?.value || "all";
+  const subjectLabel = subjectSelect?.selectedOptions?.[0]?.textContent || "All Subjects";
 
+  dictDebounceTimer = setTimeout(() => {
+    const result = lookupDictionaryWord(rawWord, subject);
+    if (result.status === "empty") {
+      box.innerHTML = '<p class="meta">Enter an English word or scientific term to look up.</p>';
+      if (trust) trust.textContent = "No word entered • No meaning has been guessed.";
+      return;
+    }
+
+    let message = "";
+    if (result.status === "needs_subject") {
+      message = "This word has more than one meaning. Select the correct subject to see its verified meaning.";
+    } else if (result.status === "subject_mismatch") {
+      message = "No reviewed entry is available for this word in the selected subject. Check the subject selection.";
+    } else if (result.status === "not_found") {
+      message = "No reviewed dictionary entry is available yet. No automatic translation is shown as a confirmed meaning.";
+    }
+
+    if (message) {
+      box.innerHTML = `
+        <div class="dict-row" dir="ltr"><strong>English term:</strong> <span>${escapeHtml(rawWord)}</span></div>
+        <div class="dict-row"><strong>Selected subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
+        <p class="meta">${escapeHtml(message)}</p>
+      `;
+      if (trust) trust.textContent = "Curated dictionary lookup • Subject context or a matching entry is required.";
+      return;
+    }
+
+    const entry = result.entry;
     box.innerHTML = `
-      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(local?.ur || "تلاش جاری ہے...")}</span></div>
-      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(local?.sd || "ڳولا جاري آهي...")}</span></div>
+      <div class="dict-row" dir="ltr"><strong>English term:</strong> <span>${escapeHtml(rawWord)}</span></div>
+      <div class="dict-row"><strong>Subject:</strong> <span>${escapeHtml(subjectLabel)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(entry.ur)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>اردو وضاحت:</strong> <span>${escapeHtml(entry.urExplanation)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(entry.sd)}</span></div>
+      <div class="dict-row" dir="rtl"><strong>سنڌي وضاحت:</strong> <span>${escapeHtml(entry.sdExplanation)}</span></div>
     `;
-
-    let urText = local?.ur || "";
-    let sdText = local?.sd || "";
-
-    if (!urText) urText = await translateWordDirect(rawWord, "ur");
-    if (!sdText) sdText = await translateWordDirect(rawWord, "sd");
-
-    urText = urText || "مختصر اردو معنی دستیاب نہیں";
-    sdText = sdText || "مختصر سنڌي معنا دستياب ناهي";
-
-    box.innerHTML = `
-      <div class="dict-row" dir="ltr"><strong>Word:</strong> <span>${escapeHtml(rawWord)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>اردو معنی:</strong> <span>${escapeHtml(urText)}</span></div>
-      <div class="dict-row" dir="rtl"><strong>سنڌي معنا:</strong> <span>${escapeHtml(sdText)}</span></div>
-    `;
-  }, 250);
+    if (trust) trust.textContent = "Curated local starter entry • Not yet expert-reviewed • AI service is not connected yet.";
+  }, 180);
 }
 
 function searchOnYouTube() {
@@ -1043,9 +1579,9 @@ Object.assign(window, {
   toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
   submitPostNote, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
-  saveProfilePhoto, openLiveCamera, captureCameraVideo, stopLiveCamera,
-  updateDictionaryPreview, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
-  shareLecture, openNotifications, openModalSheet, closeModalSheet
+  saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
+  updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
+  shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
@@ -1059,7 +1595,13 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase(); });
 window.addEventListener("focus", syncLecturesFromSupabase);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncLecturesFromSupabase(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    cleanupCameraOnPageExit();
+    return;
+  }
+  syncLecturesFromSupabase();
+});
 window.addEventListener("offline", updateNetStatus);
 
 function initApp() {

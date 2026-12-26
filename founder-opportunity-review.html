@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#060c14" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./app-icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#060c14">
+  <title>Founder Opportunity Review — IlmConnect</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{margin:0;background:#060c14;color:#eef6ff;font-family:Arial,sans-serif}
+    .review-shell{max-width:900px;margin:0 auto;padding:16px 14px 40px}
+    .review-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 16px}
+    .review-head h1{font-size:19px;margin:0}.review-head p{font-size:12px;color:#8ea5bc;margin:5px 0 0}
+    .review-grid{display:grid;grid-template-columns:1fr;gap:12px}
+    .review-card{background:#0c1724;border:1px solid #1e354d;border-radius:16px;padding:14px;margin-bottom:10px}
+    .review-item{width:100%;text-align:left;background:#08101a;color:#eef6ff;border:1px solid #1e354d;border-radius:12px;padding:12px;margin:7px 0;cursor:pointer}
+    .review-item[aria-pressed="true"]{border-color:#18d2b8}
+    .review-item small,.muted{color:#8ea5bc;font-size:12px}
+    .review-tag{display:inline-block;border:1px solid #1e354d;border-radius:999px;padding:4px 8px;font-size:11px;margin:4px 4px 4px 0;color:#8ea5bc}
+    .review-field{margin:10px 0;overflow-wrap:anywhere}.review-field strong{display:block;font-size:12px;color:#8ea5bc;margin-bottom:4px}
+    .review-field a{color:#18d2b8;overflow-wrap:anywhere}
+    .review-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#08101a;padding:10px;border-radius:10px;font-size:12px;max-height:220px;overflow:auto}
+    .review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .review-btn{padding:10px 13px;border-radius:10px;border:1px solid #1e354d;background:#18d2b8;color:#04131a;font-weight:700;cursor:pointer}
+    .review-btn.danger{background:#3b1720;color:#ffdbe2;border-color:#793544}
+    .review-btn:disabled{opacity:.5;cursor:not-allowed}
+    #reviewNote{width:100%;box-sizing:border-box;min-height:82px;padding:10px;border-radius:10px;border:1px solid #1e354d;background:#08101a;color:#eef6ff}
+    #reviewStatus{min-height:20px;color:#18d2b8;font-size:13px}
+    .review-two{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:720px){.review-two{grid-template-columns:0.9fr 1.4fr}}
+    .review-history{border-top:1px solid #1e354d;padding:9px 0;font-size:12px}
+    .review-history time{color:#8ea5bc}
+    .review-warning{border:1px solid #765b2c;background:#211b10;color:#f3d69a;padding:10px;border-radius:10px;font-size:12px}
+    .review-toplink{color:#18d2b8;text-decoration:none;font-size:13px}
+  </style>
+</head>
+<body>
+  <main class="review-shell">
+    <div class="review-head">
+      <div><h1>IlmConnect — Founder Review</h1><p>Private government jobs &amp; scholarship candidate queue</p></div>
+      <div style="display:flex;gap:12px;align-items:center"><button type="button" class="review-btn" id="reloadQueue">↻ Refresh</button><a class="review-toplink" href="index.html">← Main app</a></div>
+    </div>
+    <div class="review-warning">Private review only. “Mark reviewed” does not approve or publish a listing. Quarantined candidates remain quarantined. Rejection is recorded permanently.</div>
+    <p id="reviewStatus" role="status" aria-live="polite">Checking your secure Founder session…</p>
+    <section class="review-two">
+      <div class="review-card">
+        <h2 style="font-size:15px;margin:0 0 8px">Private queue <span id="queueCount" class="muted"></span></h2>
+        <div id="candidateList" class="muted">Loading…</div>
+      </div>
+      <div>
+        <section id="candidateDetail" class="review-card">
+          <h2 style="font-size:15px;margin:0 0 8px">Candidate details</h2>
+          <p class="muted">Select a candidate after Founder authentication.</p>
+        </section>
+        <section id="reviewHistory" class="review-card">
+          <h2 style="font-size:15px;margin:0 0 8px">Decision history</h2>
+          <p class="muted">Append-only history will appear here.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="founder-opportunity-review.js?v=20261224-audit-scope1"></script>
+</body>
+</html>

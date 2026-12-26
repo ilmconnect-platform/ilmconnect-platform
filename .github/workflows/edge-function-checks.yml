@@ -1,0 +1,278 @@
+name: Edge Function checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/edge-function-checks.yml"
+      - "sw.js"
+      - "sw.test.js"
+      - "pwa-metadata.test.js"
+      - "profile-photo.test.js"
+      - "script.js"
+      - "lecture-media.test.js"
+      - "lecture-sync.test.js"
+      - "lecture-upload.test.js"
+      - "camera-feature.test.js"
+      - "login.html"
+      - "profile.html"
+      - "student-tests.html"
+      - "take-test.html"
+      - "teacher-results.html"
+      - "teacher-test-create.html"
+      - "index.html"
+      - "founder-dashboard.html"
+      - "dictionary-core.js"
+      - "dictionary-core.test.js"
+      - "dictionary-report-core.js"
+      - "dictionary-report-core.test.js"
+      - "founder-opportunity-review.js"
+      - "founder-opportunity-review.html"
+  push:
+    branches:
+      - main
+      - feature/lecture-upload-size-hardening
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/edge-function-checks.yml"
+      - "sw.js"
+      - "sw.test.js"
+      - "profile-photo.test.js"
+      - "pwa-metadata.test.js"
+      - "script.js"
+      - "lecture-media.test.js"
+      - "lecture-sync.test.js"
+      - "lecture-upload.test.js"
+      - "camera-feature.test.js"
+      - "style.css"
+      - "teacher-results.html"
+      - "index.html"
+      - "founder-dashboard.html"
+      - "dictionary-core.js"
+      - "dictionary-core.test.js"
+      - "dictionary-report-core.js"
+      - "dictionary-report-core.test.js"
+      - "founder-opportunity-review.js"
+      - "founder-opportunity-review.html"
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Deno type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Test multilingual dictionary subject and ambiguity rules
+        run: node --test dictionary-core.test.js dictionary-report-core.test.js
+
+      - name: Test mobile PWA metadata and accessibility settings
+        run: node --test pwa-metadata.test.js
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test private dictionary correction report validation
+        run: deno test supabase/functions/submit-dictionary-correction/report-utils.test.ts
+
+      - name: Test transactional approved AI policy activation
+        run: deno test supabase/functions/ai-policy/policy-service.test.ts
+
+      - name: Test opportunity source monitor helpers
+        run: deno test supabase/functions/monitor-opportunity-sources/monitor-utils.test.ts supabase/functions/monitor-opportunity-sources/candidate-gate.test.ts supabase/functions/monitor-opportunity-sources/scholarship-matching.test.ts supabase/functions/monitor-opportunity-sources/candidate-queue.test.ts supabase/functions/monitor-opportunity-sources/candidate-persistence.test.ts supabase/functions/monitor-opportunity-sources/candidate-ingestion.test.ts supabase/functions/monitor-opportunity-sources/njp-listing-parser.test.ts supabase/functions/monitor-opportunity-sources/kppsc-listing-parser.test.ts supabase/functions/monitor-opportunity-sources/njp-parser.test.ts supabase/functions/monitor-opportunity-sources/njp-fetch.test.ts supabase/functions/monitor-opportunity-sources/njp-discovery.test.ts supabase/functions/monitor-opportunity-sources/njp-pdf.test.ts supabase/functions/monitor-opportunity-sources/njp-pdf-text.test.ts supabase/functions/monitor-opportunity-sources/njp-eligibility.test.ts supabase/functions/monitor-opportunity-sources/njp-eligibility-review.test.ts supabase/functions/monitor-opportunity-sources/njp-ingestion.test.ts supabase/functions/monitor-opportunity-sources/njp-source-registry.test.ts supabase/functions/monitor-opportunity-sources/njp-monitor-orchestration.test.ts supabase/functions/monitor-opportunity-sources/njp-monitor-feature-gate.test.ts supabase/functions/monitor-opportunity-sources/njp-intake-metrics.test.ts supabase/functions/monitor-opportunity-sources/njp-candidate.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item-persistence.test.ts supabase/functions/monitor-opportunity-sources/njp-durable-enqueue.test.ts supabase/functions/monitor-opportunity-sources/njp-work-item-worker.test.ts supabase/functions/monitor-opportunity-sources/private-document-storage.test.ts supabase/functions/monitor-opportunity-sources/monitor-run-audit.test.ts supabase/functions/monitor-opportunity-sources/audit-recovery-journal.test.ts supabase/functions/monitor-opportunity-sources/monitor-audit-recovery.test.ts supabase/functions/monitor-opportunity-sources/monitor-failure-response.test.ts supabase/functions/monitor-opportunity-sources/monitor-request-guard.test.ts
+
+      - name: Smoke-test live NJP listing and detail parser (non-blocking)
+        continue-on-error: true
+        run: deno test --allow-net=www.njp.gov.pk supabase/functions/monitor-opportunity-sources/njp-live-compat.test.ts
+
+      - name: Test private opportunity review and document preview rules
+        run: deno test supabase/functions/review-opportunity-candidates/review-utils.test.ts supabase/functions/review-opportunity-candidates/document-preview-utils.test.ts supabase/functions/preview-opportunity-candidate-document/preview-utils.test.ts
+
+      - name: Type-check private dictionary correction submission endpoint
+        run: deno check supabase/functions/submit-dictionary-correction/index.ts
+
+      - name: Type-check private dictionary correction review endpoint
+        run: deno check supabase/functions/review-dictionary-correction-reports/index.ts
+
+      - name: Type-check opportunity source monitor
+        run: deno check supabase/functions/monitor-opportunity-sources/index.ts
+
+      - name: Type-check private opportunity review endpoint
+        run: deno check supabase/functions/review-opportunity-candidates/index.ts
+
+      - name: Type-check private PDF preview endpoint
+        run: deno check supabase/functions/preview-opportunity-candidate-document/index.ts
+
+      - name: Syntax-check Founder review browser module
+        run: node --check founder-opportunity-review.js
+
+      - name: Syntax-check Founder dashboard inline module
+        run: python -c "from pathlib import Path; import re; s=Path('founder-dashboard.html').read_text(); m=re.search(r'<script type=\"module\">(.*?)</script>', s, re.S); assert m, 'module script missing'; Path('/tmp/founder-dashboard-check.mjs').write_text(m.group(1))" && node --check /tmp/founder-dashboard-check.mjs
+
+      - name: Syntax-check lecture frontend and service worker
+        run: node --check script.js && node --check sw.js
+
+      - name: Syntax-check teacher results grading module
+        run: python -c "from pathlib import Path; import re; s=Path('teacher-results.html').read_text(); m=re.search(r'<script type=\"module\">(.*?)</script>', s, re.S); assert m, 'teacher results module missing'; Path('/tmp/teacher-results-check.mjs').write_text(m.group(1))" && node --check /tmp/teacher-results-check.mjs
+
+      - name: Test profile photo upload validation and storage handling
+        run: node --test profile-photo.test.js
+
+      - name: Test camera filters and recording compatibility
+        run: node --test camera-feature.test.js
+
+      - name: Test lecture signed URL refresh safeguards
+        run: node --test lecture-media.test.js
+      - name: Test lifecycle lecture sync deduplication and cooldown
+        run: node --test lecture-sync.test.js
+
+      - name: Test lecture upload timeout and cancellation safeguards
+        run: node --test lecture-upload.test.js
+
+      - name: Test service worker private-media cache policy
+        run: node --test sw.test.js
+
+  njp-sql-integration:
+    name: NJP PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ilmconnect_njp_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ilmconnect_njp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: ilmconnect_njp_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create disposable SQL test fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.bootstrap.sql
+
+      - name: Apply committed NJP queue migrations to disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083000_create_njp_discovery_work_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224090000_add_njp_work_item_transitions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224130000_guard_njp_work_claims_to_active_registry.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224110000_guard_njp_candidate_source_on_completion.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224210000_guard_njp_work_completion_to_active_registry.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_serialize_njp_completion_with_source_pause.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225110000_serialize_njp_claims_with_source_pause.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261223063824_add_private_opportunity_review_events.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224160000_harden_opportunity_review_event_writes.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224180000_create_private_dictionary_correction_reports.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261224200000_add_dictionary_report_review_audit.sql
+
+      - name: Verify retry, lease expiry, source matching, and role isolation
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/njp-work-queue.integration.sql
+      - name: Verify private opportunity review audit and append-only permissions
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/opportunity-review-audit.integration.sql
+
+      - name: Verify concurrent claims skip locked rows
+        run: bash supabase/tests/njp-work-queue-concurrency.sh
+      - name: Verify concurrent NJP source pause blocks completion
+        run: bash supabase/tests/njp-work-queue-source-pause-race.sh
+      - name: Verify concurrent NJP source pause blocks new claims
+        run: bash supabase/tests/njp-work-queue-claim-source-pause-race.sh
+      - name: Verify source pause waits for an in-flight NJP claim
+        run: bash supabase/tests/njp-work-queue-claim-before-pause-race.sh
+
+      - name: Verify private dictionary report constraints, access and rate limit
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/dictionary-report.integration.sql
+
+      - name: Create isolated lecture storage cleanup test database
+        run: createdb ilmconnect_lecture_storage_test
+      - name: Build lecture storage cleanup fixture
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.bootstrap.sql
+      - name: Apply owner-only orphan cleanup policy
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225200000_allow_owner_cleanup_of_unreferenced_lecture_objects.sql
+      - name: Verify lecture storage cleanup isolation
+        run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.integration.sql
+
+      - name: Create isolated answer-key policy test database
+        run: createdb ilmconnect_key_policy_test
+      - name: Build answer-key RLS fixture
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-key-policy.bootstrap.sql
+      - name: Apply answer-key access hardening migration
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225130000_require_active_teacher_for_answer_key_reads.sql
+      - name: Verify answer-key role and ownership isolation
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-key-policy.integration.sql
+      - name: Apply permanent single-founder guard
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225133000_enforce_permanent_single_founder.sql
+      - name: Verify Founder cannot be duplicated, demoted or deleted
+        run: PGDATABASE=ilmconnect_key_policy_test psql -v ON_ERROR_STOP=1 -f supabase/tests/founder-singleton.integration.sql
+      - name: Create isolated student question access test database
+        run: createdb ilmconnect_question_access_test
+      - name: Build student question access fixture
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-access.bootstrap.sql
+      - name: Apply active-attempt question visibility migration
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225170000_restrict_published_question_reads_to_active_attempt.sql
+      - name: Verify student question confidentiality and role isolation
+        run: PGDATABASE=ilmconnect_question_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-question-access.integration.sql
+
+      - name: Create isolated test result access database
+        run: createdb ilmconnect_result_access_test
+      - name: Build test result access fixture
+        run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-result-access.bootstrap.sql
+      - name: Apply approved-teacher result access migration
+        run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225180000_restrict_test_result_reads_to_approved_teachers.sql
+      - name: Apply RPC-only grading permission hardening
+        run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225210000_route_test_answer_grading_through_rpc.sql
+      - name: Verify test result and review audit visibility
+        run: PGDATABASE=ilmconnect_result_access_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-result-access.integration.sql
+
+      - name: Create isolated teacher application review test database
+        run: createdb ilmconnect_teacher_review_test
+      - name: Build teacher application review fixture
+        run: PGDATABASE=ilmconnect_teacher_review_test psql -v ON_ERROR_STOP=1 -f supabase/tests/teacher-application-review.bootstrap.sql
+      - name: Apply NULL decision validation migration
+        run: PGDATABASE=ilmconnect_teacher_review_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225150000_reject_null_teacher_application_decisions.sql
+      - name: Verify NULL review decisions are rejected without side effects
+        run: PGDATABASE=ilmconnect_teacher_review_test psql -v ON_ERROR_STOP=1 -f supabase/tests/teacher-application-review.integration.sql
+
+      - name: Create isolated test review decision database
+        run: createdb ilmconnect_test_review_decision_test
+      - name: Build test review decision fixture
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.bootstrap.sql
+      - name: Apply NULL test review decision guard
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261225190000_reject_null_test_review_decisions.sql
+      - name: Verify NULL Founder test review decision is rejected without mutation
+        run: PGDATABASE=ilmconnect_test_review_decision_test psql -v ON_ERROR_STOP=1 -f supabase/tests/test-review-decision.integration.sql
+
+      - name: Create isolated AI policy activation test database
+        run: createdb ilmconnect_ai_policy_activation_test
+      - name: Build AI policy activation fixture
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.bootstrap.sql
+      - name: Apply transactional AI policy activation migration
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226100000_create_transactional_ai_policy_activation.sql
+      - name: Verify Founder approval, audit receipt, and transaction rollback
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.integration.sql
+      - name: Verify concurrent AI policy activations serialize to one winner
+        run: PGDATABASE=ilmconnect_ai_policy_activation_test bash supabase/tests/ai-policy-activation-concurrency.sh
