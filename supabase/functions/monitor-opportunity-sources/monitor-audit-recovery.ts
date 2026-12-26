@@ -48,27 +48,40 @@ export async function resolveMonitorAuditFailure(
   failureAudit: MonitoringRunFailureAuditResult;
   recoveryJournal: AuditRecoveryResult | "not_needed";
 }> {
-  const failureAudit = input.priorAuditResult ??
-    await dependencies.recordFailure(input.runId, input.message);
+  // Treat thrown adapters exactly like explicit write failures. This keeps a
+  // secondary persistence exception from escaping the request's failure path.
+  let failureAudit = input.priorAuditResult ?? "not_attempted";
+  if (input.priorAuditResult == null) {
+    try {
+      failureAudit = await dependencies.recordFailure(input.runId, input.message);
+    } catch {
+      failureAudit = "failed";
+    }
+  }
 
-  const recoveryJournal = failureAudit === "recorded"
-    ? "not_needed"
-    : await dependencies.writeJournal({
-      schema_version: 1,
-      event_id: input.invocationId,
-      invocation_id: input.invocationId,
-      occurred_at: input.occurredAt,
-      stage: input.stage,
-      primary_run_id: input.runId,
-      primary_write_outcome: input.stage === "run_insert"
-        ? classifyPrimaryWriteOutcome(
-          input.insertAttempted,
-          input.insertAcknowledged,
-        )
-        : input.runId ? "failed" : "not_attempted",
-      error_code: "MONITOR_AUDIT_WRITE_FAILED",
-      diagnostic: "Primary monitoring audit write was not acknowledged.",
-    });
+  let recoveryJournal: AuditRecoveryResult | "not_needed" = "not_needed";
+  if (failureAudit !== "recorded") {
+    try {
+      recoveryJournal = await dependencies.writeJournal({
+        schema_version: 1,
+        event_id: input.invocationId,
+        invocation_id: input.invocationId,
+        occurred_at: input.occurredAt,
+        stage: input.stage,
+        primary_run_id: input.runId,
+        primary_write_outcome: input.stage === "run_insert"
+          ? classifyPrimaryWriteOutcome(
+            input.insertAttempted,
+            input.insertAcknowledged,
+          )
+          : input.runId ? "failed" : "not_attempted",
+        error_code: "MONITOR_AUDIT_WRITE_FAILED",
+        diagnostic: "Primary monitoring audit write was not acknowledged.",
+      });
+    } catch {
+      recoveryJournal = "failed";
+    }
+  }
 
   const persistence: MonitorAuditPersistence = failureAudit === "recorded"
     ? "recorded"
