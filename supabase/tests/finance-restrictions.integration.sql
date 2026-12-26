@@ -56,7 +56,29 @@ do $$ begin
      or (select reserved_amount from public.finance_allocations where id='30000000-0000-0000-0000-000000000001') <> 125 then
     raise exception 'idempotent replay duplicated financial state';
   end if;
-end $$;
+end $;
+
+-- Reusing an idempotency key with a different amount or purpose must be rejected.
+do $ begin
+  begin
+    perform public.finance_test_request_expense(
+      '30000000-0000-0000-0000-000000000001',126.00,'operations','platform_vendor','ops-invoice-001'
+    );
+    raise exception 'Idempotency key reused with a different amount was accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform public.finance_test_request_expense(
+      '30000000-0000-0000-0000-000000000001',125.00,'scholarship','platform_vendor','ops-invoice-001'
+    );
+    raise exception 'Idempotency key reused with a different purpose was accepted';
+  exception when unique_violation then null;
+  end;
+  if (select count(*) from public.finance_expense_requests where idempotency_key='ops-invoice-001') <> 1
+     or (select reserved_amount from public.finance_allocations where id='30000000-0000-0000-0000-000000000001') <> 125 then
+    raise exception 'Mismatched idempotency replay changed financial state';
+  end if;
+end $;
 
 -- Founder role cannot convert the dashboard into a personal cash-out route.
 do $$ begin
