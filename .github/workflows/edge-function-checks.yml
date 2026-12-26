@@ -276,3 +276,12 @@ jobs:
         run: PGDATABASE=ilmconnect_ai_policy_activation_test psql -v ON_ERROR_STOP=1 -f supabase/tests/ai-policy-activation.integration.sql
       - name: Verify concurrent AI policy activations serialize to one winner
         run: PGDATABASE=ilmconnect_ai_policy_activation_test bash supabase/tests/ai-policy-activation-concurrency.sh
+
+      - name: Create isolated social system test database
+        run: createdb ilmconnect_social_test
+      - name: Build isolated social auth/profile/lecture fixture
+        run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.bootstrap.sql
+      - name: Apply social schema migration to disposable PostgreSQL
+        run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226170000_create_authenticated_social_tables.sql
+      - name: Verify social RLS, ownership, publication gates and true counts
+        run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.integration.sql
