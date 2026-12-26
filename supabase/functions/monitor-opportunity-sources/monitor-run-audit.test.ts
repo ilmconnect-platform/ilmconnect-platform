@@ -137,3 +137,41 @@ Deno.test("fallback failure audit is recorded when normal finalization fails", a
   assertEquals(calls, 2);
   assertEquals(captured.fallbackBody?.status, "failed");
 });
+
+
+Deno.test("thrown normal finalization still attempts one terminal failure audit", async () => {
+  let calls = 0;
+  const result = await finalizeMonitoringRunWithFailureAudit(
+    "run-throw-1",
+    { status: "succeeded", finished_at: fixedTime },
+    "normal finalization failed",
+    async (_path, init) => {
+      calls++;
+      if (calls === 1) throw new Error("primary update transport threw");
+      const body = JSON.parse(String(init.body));
+      assertEquals(body.status, "failed");
+      return new Response(null, { status: 204 });
+    },
+    fixedTime,
+  );
+
+  assertEquals(result, { outcome: "failed_recorded", failureAudit: "recorded" });
+  assertEquals(calls, 2);
+});
+
+Deno.test("missing confirmed run ID makes finalization explicitly unconfirmed", async () => {
+  let calls = 0;
+  const result = await finalizeMonitoringRunWithFailureAudit(
+    null,
+    { status: "succeeded", finished_at: fixedTime },
+    "run ID was not confirmed",
+    async () => {
+      calls++;
+      return new Response(null, { status: 204 });
+    },
+    fixedTime,
+  );
+
+  assertEquals(result, { outcome: "unconfirmed", failureAudit: "not_attempted" });
+  assertEquals(calls, 0);
+});
