@@ -4,7 +4,8 @@ import { shouldRunNJPPrivateIntake, shouldRunNJPDurableWorker } from "./njp-moni
 import { hasNJPIntakeFailures, summarizeNJPIntakeOutcomes } from "./njp-intake-metrics.ts";
 import { processNJPDiscoveryWorkQueue } from "./njp-work-item-worker.ts";
 import { finalizeMonitoringRunWithFailureAudit, type MonitoringRunFailureAuditResult } from "./monitor-run-audit.ts";
-import { createMonitorAuditRecoveryDependencies, resolveMonitorAuditFailure } from "./monitor-audit-recovery.ts";
+import { createMonitorAuditRecoveryDependencies } from "./monitor-audit-recovery.ts";
+import { createMonitorFailureResponse } from "./monitor-failure-response.ts";
 
 type OpportunitySource = {
   id: string;
@@ -340,7 +341,7 @@ Deno.serve(async (req: Request) => {
     }, njpFailure ? 207 : 200);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected monitor failure.";
-    const auditRecovery = await resolveMonitorAuditFailure({
+    return await createMonitorFailureResponse({
       invocationId,
       occurredAt: new Date().toISOString(),
       stage: auditFailureStage,
@@ -352,12 +353,6 @@ Deno.serve(async (req: Request) => {
     }, createMonitorAuditRecoveryDependencies(db, {
       endpoint: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_URL : undefined,
       token: AUDIT_RECOVERY_ENABLED ? AUDIT_RECOVERY_TOKEN : undefined,
-    }));
-    const { failureAudit, recoveryJournal, persistence: auditPersistence } = auditRecovery;
-    if (auditPersistence === "unconfirmed") {
-      console.error("monitoring run audit persistence unconfirmed", { failureAudit, recoveryJournal });
-    }
-    console.error("opportunity source monitor failed", message);
-    return json({ error: message, audit_persistence: auditPersistence }, 500);
+    }), (logMessage, details) => console.error(logMessage, details));
   }
 });
