@@ -979,8 +979,8 @@ function renderHomeFeedPosts(subject = "all") {
 
 async function hydrateSocialFeed(posts) {
   if (!isOnlineDataAvailable()) return;
-  const auth = await supabase.auth.getUser();
-  const userId = auth?.data?.user?.id;
+  let userId;
+  try { const auth = await supabase.auth.getUser(); userId = auth?.data?.user?.id; } catch (e) { return; }
   if (!userId) return;
   await Promise.all(posts.filter((p) => p.id && p.teacherId).map(async (post) => {
     try {
@@ -995,7 +995,7 @@ async function hydrateSocialFeed(posts) {
 }
 
 function syncStaticFollowButtons() {
-  const followed = new Set(getJson(IC_STORAGE.following, []));
+  const followed = new Set();
   document.querySelectorAll(".follow-btn").forEach((btn) => {
     const onClickAttr = btn.getAttribute("onclick") || "";
     const match = onClickAttr.match(/handleFollowClick\(\s*'([^']+)'/);
