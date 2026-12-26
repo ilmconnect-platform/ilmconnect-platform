@@ -944,7 +944,7 @@ function renderHomeFeedPosts(subject = "all") {
         : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
 
     return `
-      <article class="card lecture-card" data-subject="${escapeHtml(p.subject || "other")}">
+      <article class="card lecture-card" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
         <div class="card-header">
           <div class="teacher-info">
             <div class="teacher-avatar">${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</div>
@@ -974,7 +974,17 @@ function renderHomeFeedPosts(subject = "all") {
   }).join("");
 
   syncStaticFollowButtons();
+  scrollToSharedLecture();
   hydrateSocialFeed(posts);
+}
+
+function scrollToSharedLecture() {
+  if (!location.hash.startsWith("#lecture-")) return;
+  let postId = "";
+  try { postId = decodeURIComponent(location.hash.slice("#lecture-".length)); } catch (error) { return; }
+  if (!postId) return;
+  const card = document.querySelector('[data-lecture-id="' + CSS.escape(postId) + '"]');
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function hydrateSocialFeed(posts) {
