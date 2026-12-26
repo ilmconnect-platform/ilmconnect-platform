@@ -114,7 +114,7 @@ export function canPerformPolicyOperation(
   operation: PolicyOperation,
   delegateScopes: readonly string[] = [],
 ): boolean {
-  if (operation === "read_active") return true;
+  if (operation === "read_active") return actor === "founder" || actor === "delegate" || actor === "ai_worker";
   if (actor === "founder") return true;
   if (actor === "delegate") {
     return (operation === "create_draft" || operation === "edit_draft") &&
@@ -132,14 +132,17 @@ export function canPerformPolicyOperation(
 export function canActivatePolicy(input: {
   actor: PolicyActor;
   approved: boolean;
-  approvedRevision: string | null;
-  currentRevision: string;
+  approvedDraftRevision: string | null;
+  requestedDraftRevision: string;
+  expectedBaseVersion: string;
+  currentActiveVersion: string;
   durableAuditReceipt: boolean;
 }): boolean {
   return input.actor === "founder" &&
     input.approved &&
-    typeof input.approvedRevision === "string" &&
-    input.approvedRevision.length > 0 &&
-    input.approvedRevision === input.currentRevision &&
+    typeof input.approvedDraftRevision === "string" &&
+    input.approvedDraftRevision.length > 0 &&
+    input.approvedDraftRevision === input.requestedDraftRevision &&
+    input.expectedBaseVersion === input.currentActiveVersion &&
     input.durableAuditReceipt;
 }
