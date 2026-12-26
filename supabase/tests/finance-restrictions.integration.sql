@@ -80,14 +80,14 @@ end $$;
 do $$ begin
   begin
     perform public.finance_test_request_expense(
-      '30000000-0000-0000-0000-000000000002',100,'operations','platform_vendor','scholarship-to-hosting-001'
+      '30000000-0000-0000-0000-000000000005',100,'operations','platform_vendor','scholarship-to-hosting-001'
     );
     raise exception 'Scholarship allocation unexpectedly paid operating cost';
   exception when insufficient_privilege then null;
   end;
   begin
     perform public.finance_test_request_expense(
-      '30000000-0000-0000-0000-000000000003',100,'scholarship','platform_vendor','teacher-support-to-scholarship-001'
+      '30000000-0000-0000-0000-000000000006',100,'scholarship','platform_vendor','teacher-support-to-scholarship-001'
     );
     raise exception 'Teacher-support allocation unexpectedly paid scholarship';
   exception when insufficient_privilege then null;
