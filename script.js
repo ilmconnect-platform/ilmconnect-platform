@@ -1145,15 +1145,25 @@ async function refreshOwnSocialStats(myPosts) {
 }
 
 function renderTeacherProfileVideos() {
-  const box = document.getElementById("teacherProfileVideos");
+  const box = document.getElementById('teacherProfileVideos');
   if (!box) return;
   const session = getSession();
-  const posts = getJson(IC_STORAGE.lectures, []).filter(
-    (p) => (session?.userId && p.teacherId === session.userId) || (session?.displayName && p.teacherName === session.displayName)
-  );
-  box.innerHTML = posts.length
-    ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ♥ ${p.likes || 0}</span></div>`).join("")
-    : `<div class="meta">No videos posted by this profile yet.</div>`;
+  const posts = getJson(IC_STORAGE.lectures, []).filter((p) => session?.userId && p.teacherId === session.userId);
+  box.innerHTML = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ♥ <span data-own-video-likes="${escapeHtml(p.id)}">—</span></span></div>`).join('') : `<div class="meta">No videos posted by this profile yet.</div>`;
+  if (!isOnlineDataAvailable()) return;
+  hydrateOwnTeacherVideoLikes(posts);
+}
+
+async function hydrateOwnTeacherVideoLikes(posts) {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) return;
+    await Promise.all(posts.filter((p) => p.id).map(async (post) => {
+      const summary = await getLectureSocialSummary(supabase, data.user.id, post.id);
+      const node = document.querySelector(`[data-own-video-likes="${CSS.escape(post.id)}"]`);
+      if (node) node.textContent = String(summary.likesCount);
+    }));
+  } catch (error) { /* Keep counts unavailable unless confirmed by the database. */ }
 }
 
 function renderSavedItems() {
