@@ -103,7 +103,7 @@ using (
   exists (
     select 1 from public.lectures as lecture
     where lecture.id = lecture_id
-      and lecture.publication_status = 'published'
+      and lecture.publication_status in ('approved', 'published')
   )
 );
 
@@ -115,7 +115,7 @@ with check (
   and exists (
     select 1 from public.lectures as lecture
     where lecture.id = lecture_id
-      and lecture.publication_status = 'published'
+      and lecture.publication_status in ('approved', 'published')
   )
 );
 
@@ -131,7 +131,7 @@ using (
   exists (
     select 1 from public.lectures as lecture
     where lecture.id = lecture_id
-      and lecture.publication_status = 'published'
+      and lecture.publication_status in ('approved', 'published')
   )
 );
 
@@ -144,7 +144,7 @@ with check (
   and exists (
     select 1 from public.lectures as lecture
     where lecture.id = lecture_id
-      and lecture.publication_status = 'published'
+      and lecture.publication_status in ('approved', 'published')
   )
 );
 
