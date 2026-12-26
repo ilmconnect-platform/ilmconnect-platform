@@ -186,3 +186,55 @@ Deno.test("run finalization failure identifies the known run without claiming in
   assertEquals(captured?.primary_write_outcome, "failed");
   assertEquals(captured?.stage, "run_finalize");
 });
+
+Deno.test("thrown primary audit adapter still attempts the recovery journal", async () => {
+  let journalCalls = 0;
+  const result = await resolveMonitorAuditFailure(base, {
+    recordFailure: async () => {
+      throw new Error("database adapter threw");
+    },
+    writeJournal: async () => {
+      journalCalls++;
+      return "recorded";
+    },
+  });
+
+  assertEquals(result.persistence, "recovery_journal_acknowledged");
+  assertEquals(result.failureAudit, "failed");
+  assertEquals(journalCalls, 1);
+});
+
+Deno.test("thrown recovery journal adapter remains explicitly unconfirmed", async () => {
+  const result = await resolveMonitorAuditFailure(base, {
+    recordFailure: async () => "failed",
+    writeJournal: async () => {
+      throw new Error("journal adapter threw");
+    },
+  });
+
+  assertEquals(result, {
+    persistence: "unconfirmed",
+    failureAudit: "failed",
+    recoveryJournal: "failed",
+  });
+});
+
+Deno.test("thrown recovery journal does not escape after a prior finalization failure", async () => {
+  let primaryCalls = 0;
+  const result = await resolveMonitorAuditFailure({
+    ...base,
+    priorAuditResult: "failed",
+  }, {
+    recordFailure: async () => {
+      primaryCalls++;
+      return "recorded";
+    },
+    writeJournal: async () => {
+      throw new Error("journal adapter threw");
+    },
+  });
+
+  assertEquals(result.persistence, "unconfirmed");
+  assertEquals(result.recoveryJournal, "failed");
+  assertEquals(primaryCalls, 0);
+});
