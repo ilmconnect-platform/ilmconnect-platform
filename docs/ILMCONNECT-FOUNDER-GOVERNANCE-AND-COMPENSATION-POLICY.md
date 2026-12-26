@@ -39,11 +39,16 @@ The dashboard must never label a pledge, pending payment, or unverified balance 
 
 ## 5. Financial priority and restricted funds
 
-1. Pay necessary, reasonable, documented platform operating costs from unrestricted cleared funds or from a grant that explicitly permits that exact cost.
-2. Maintain a prudent operating reserve according to a published policy and actual recurring costs.
-3. Honour restricted grants and donations only for their stated permitted purpose. Founder approval cannot override a donor or grant restriction.
-4. Allocate available unrestricted surplus transparently to student scholarships, teacher support, and platform improvement according to published criteria and available funds.
-5. Do not promise a scholarship, stipend, teacher payment, or operating service until funds are confirmed and budgeted.
+Use this order for every available receipt. The dashboard must show each stage separately; it must not silently skip a priority.
+
+1. **Respect restrictions first.** Restricted grants and donations stay ring-fenced and may only pay their documented permitted purpose. They are never treated as general app income.
+2. **Keep IlmConnect running.** Pay necessary, reasonable, documented platform costs (hosting, storage, security, backups, essential software, moderation and support) from unrestricted cleared funds, or from a grant that explicitly permits that exact cost.
+3. **Protect continuity.** Build and maintain a prudent operating reserve based on actual recurring costs, upcoming liabilities, and service-continuity needs.
+4. **Improve the platform.** Use the approved operating/improvement budget for reliability, accessibility, security, educational content and capacity as usage grows.
+5. **Fund the educational mission.** Allocate available unrestricted surplus transparently to student scholarships and qualified teacher support using published eligibility and selection criteria. Restricted scholarship/teacher grants remain limited to their own conditions.
+6. **Founder compensation comes later.** Consider reasonable, documented Founder compensation only after essential platform costs, the reserve, approved platform improvements, and committed student/teacher programmes are funded or safely budgeted. It must never be automatic, hidden, or paid from restricted funds.
+
+Do not promise a scholarship, stipend, teacher payment, or operating service until funds are confirmed, eligible, and budgeted. If funds are insufficient, show the shortfall and defer lower-priority discretionary spending rather than misstate balances.
 
 ## 6. Founder compensation when the platform is sustainable
 
