@@ -47,14 +47,17 @@ export async function activateApprovedPolicy(input: {
   }
 
   return await input.repository.transaction(async (tx) => {
-    const [previousVersion, draft, approval] = await Promise.all([
-      tx.getActiveVersion(),
-      tx.getDraft(input.draftId),
-      tx.getApproval(input.draftId),
-    ]);
+    // Read in a deterministic order on the same transaction/connection.
+    const previousVersion = await tx.getActiveVersion();
+    const draft = await tx.getDraft(input.draftId);
+    const approval = await tx.getApproval(input.draftId);
 
     if (!draft) return { ok: false, reason: "draft_not_found" } as const;
     if (!approval) return { ok: false, reason: "not_approved" } as const;
+    // Never activate a newer draft revision using approval for an older revision.
+    if (draft.revision !== input.requestedRevision) {
+      return { ok: false, reason: "not_approved" } as const;
+    }
     if (draft.baseVersion !== previousVersion) {
       return { ok: false, reason: "stale_base" } as const;
     }
