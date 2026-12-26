@@ -83,6 +83,7 @@ test("Founder control center uses the refreshed theme, real-data labels and matc
   assert.match(founderHtml, /Alt \+ 1/);
   assert.match(founderHtml, /Alt \+ 4/);
   assert.match(founderHtml, /founder-bottom-nav a/);
+  assert.ok(founderHtml.indexOf('<section id="dashboard" class="hidden">') < founderHtml.indexOf('<section class="command-panel">'), "Founder shortcuts must remain behind authenticated dashboard gate");
   assert.match(founderHtml, /Shared luminous blue Founder control theme/);
   assert.doesNotMatch(founderHtml, /1\.2K|892 Likes|245 Posts/);
 });
