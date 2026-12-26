@@ -949,7 +949,7 @@ function renderHomeFeedPosts(subject = "all") {
           <div class="teacher-info">
             <div class="teacher-avatar">${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</div>
             <div>
-              <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('${escapeHtml(p.teacherName)}')">
+              <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('${escapeHtml(p.teacherName)}', '${escapeHtml(p.teacherId)}')">
                 ${escapeHtml(p.teacherName)} <span class="verified">Verified</span>
               </button>
               <span class="meta">${escapeHtml(p.cls)} • ${escapeHtml((p.subject || "").toUpperCase())}</span>
@@ -1077,13 +1077,23 @@ async function submitSocialComment(postId) {
   } catch (error) { openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
 }
 
-function openTeacherProfileModal(teacherName) {
-  const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName);
-  const totalLikes = posts.reduce((acc, p) => acc + (p.likes || 0), 0);
-  const rows = posts.length
-    ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ ${p.likes || 0})</span></div>`).join("")
-    : `<div class="meta">No uploaded videos yet.</div>`;
-  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: — (server count pending) • Videos: ${posts.length} • Total Likes: ${totalLikes}</p><div class="dict-result">${rows}</div>`);
+async function openTeacherProfileModal(teacherName, teacherId) {
+  const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName && (!teacherId || p.teacherId === teacherId));
+  const panelHtml = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ <span data-profile-lecture-likes="${escapeHtml(p.id)}">—</span>)</span></div>`).join("") : `<div class="meta">No uploaded videos yet.</div>`;
+  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: <span id="teacherProfileFollowerCount">—</span> • Videos: ${posts.length} • Total Likes: <span id="teacherProfileLikeCount">—</span></p><div class="dict-result">${panelHtml}</div>`);
+  if (!teacherId || !isOnlineDataAvailable()) return;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) return;
+    const summary = await getTeacherSocialSummary(supabase, data.user.id, teacherId);
+    const followerNode = document.getElementById("teacherProfileFollowerCount");
+    if (followerNode) followerNode.textContent = String(summary.followersCount);
+    const counts = await Promise.all(posts.filter((p) => p.id).map(async (post) => ({ id: post.id, summary: await getLectureSocialSummary(supabase, data.user.id, post.id) })));
+    let totalLikes = 0;
+    for (const item of counts) { totalLikes += item.summary.likesCount; const node = document.querySelector(`[data-profile-lecture-likes="${CSS.escape(item.id)}"]`); if (node) node.textContent = String(item.summary.likesCount); }
+    const totalNode = document.getElementById("teacherProfileLikeCount");
+    if (totalNode) totalNode.textContent = String(totalLikes);
+  } catch (error) { /* Keep all profile social counts unavailable unless confirmed by Supabase. */ }
 }
 
 function renderProfilePhoto() {
