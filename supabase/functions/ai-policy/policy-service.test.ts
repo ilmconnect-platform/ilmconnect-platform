@@ -21,7 +21,13 @@ function makeRepository(options: {
     async getApproval() {
       events.push("read_approval");
       if (options.missingApproval || options.approvedRevision === null) return null;
-      return { approvedRevision: options.approvedRevision ?? "rev-5", approvedBaseVersion: options.approvalBaseMismatch ? "v3" : "v4", approvedContentHash: options.approvalHashMismatch ? "sha256-other" : "sha256-rev-5" };
+      return {
+        approvedRevision: options.approvedRevision ?? "rev-5",
+        // A stale draft can still have a valid approval for its old base; the
+        // service must then reject it specifically as stale_base.
+        approvedBaseVersion: options.approvalBaseMismatch ? "v2" : options.stale ? "v3" : "v4",
+        approvedContentHash: options.approvalHashMismatch ? "sha256-other" : "sha256-rev-5",
+      };
     },
     async appendActivationAudit() {
       events.push("append_audit");
@@ -127,6 +133,9 @@ Deno.test("stale base version and mismatched approval revision are rejected", as
   if (staleResult.ok || staleResult.reason !== "stale_base") {
     throw new Error("Stale base must be rejected.");
   }
+  if (stale.events.includes("append_audit") || stale.events.includes("activate_pointer")) {
+    throw new Error("Stale base must be rejected before audit or activation.");
+  }
 
   const mismatch = makeRepository({ approvedRevision: "rev-4" });
   const mismatchResult = await activateApprovedPolicy({
@@ -135,6 +144,9 @@ Deno.test("stale base version and mismatched approval revision are rejected", as
   });
   if (mismatchResult.ok || mismatchResult.reason !== "not_approved") {
     throw new Error("Mismatched approval must be rejected.");
+  }
+  if (mismatch.events.includes("append_audit") || mismatch.events.includes("activate_pointer")) {
+    throw new Error("Mismatched approval must be rejected before audit or activation.");
   }
 });
 
