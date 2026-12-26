@@ -12,25 +12,25 @@ from public.ai_policy_drafts;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-do $$ begin
+do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-2');
     raise exception 'Non-Founder activation unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-end $$;
+end $test$;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
-do $$ begin
+do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-wrong');
     raise exception 'Wrong requested revision unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $test$;
 
 -- Exact approved revision activates and produces an audit receipt.
-do $ declare v_receipt uuid; begin
+do $test$ declare v_receipt uuid; begin
   v_receipt := public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-2');
   if v_receipt is null then raise exception 'Missing audit receipt'; end if;
   if (select active_revision from public.ai_policy_state where singleton) <> 'rev-2' then
@@ -39,23 +39,26 @@ do $ declare v_receipt uuid; begin
   if not exists (select 1 from public.ai_policy_activation_audit where receipt_id = v_receipt) then
     raise exception 'Audit receipt is not persisted';
   end if;
-end $;
+end $test$;
 
 -- A second draft based on v1 is now stale and must be rejected.
-do $ begin
+do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000002','rev-3');
     raise exception 'Stale base version unexpectedly succeeded';
   exception when serialization_failure then null;
   end;
-end $;
+end $test$;
 
 -- An audit insert failure must roll back the active pointer update.
 create function public.reject_ai_policy_audit() returns trigger
-language plpgsql as $$ begin raise exception 'injected audit outage'; end $$;
+language plpgsql as $fn$ begin
+  raise exception 'injected audit outage';
+end;
+$fn$;
 create trigger reject_ai_policy_audit before insert on public.ai_policy_activation_audit
 for each row execute function public.reject_ai_policy_audit();
-do $$ begin
+do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000003','rev-4');
     raise exception 'Activation unexpectedly survived audit failure';
@@ -68,19 +71,22 @@ do $$ begin
   if exists (select 1 from public.ai_policy_activation_audit where revision = 'rev-4') then
     raise exception 'Failed activation left an audit row';
   end if;
-end $$;
+end $test$;
 drop trigger reject_ai_policy_audit on public.ai_policy_activation_audit;
 drop function public.reject_ai_policy_audit();
 
 -- A failure after audit insertion must also roll back the audit row.
 create function public.reject_ai_policy_pointer() returns trigger
-language plpgsql as $$ begin
-  if new.active_revision = 'rev-5' then raise exception 'injected pointer outage'; end if;
+language plpgsql as $fn$ begin
+  if new.active_revision = 'rev-5' then
+    raise exception 'injected pointer outage';
+  end if;
   return new;
-end $$;
+end;
+$fn$;
 create trigger reject_ai_policy_pointer before update on public.ai_policy_state
 for each row execute function public.reject_ai_policy_pointer();
-do $$ begin
+do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000004','rev-5');
     raise exception 'Activation unexpectedly survived pointer failure';
@@ -93,7 +99,7 @@ do $$ begin
   if (select active_revision from public.ai_policy_state where singleton) <> 'rev-2' then
     raise exception 'Pointer failure changed active revision';
   end if;
-end $$;
+end $test$;
 drop trigger reject_ai_policy_pointer on public.ai_policy_state;
 drop function public.reject_ai_policy_pointer();
 rollback;
