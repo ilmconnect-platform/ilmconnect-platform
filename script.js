@@ -270,21 +270,42 @@ function updateNetStatus() {
   if (el) el.textContent = isOnlineDataAvailable() ? "Online" : "Offline";
 }
 
-function toggleProfileSettings() {
+async function toggleProfileSettings() {
   const panel = document.getElementById("profileSettingsPanel");
   if (!panel) return;
-  panel.style.display = panel.style.display === "none" ? "block" : "none";
-  const meta = getJson(IC_STORAGE.profileMeta, {});
-  const phoneInput = document.getElementById("profilePhoneInput");
-  if (phoneInput && meta.phone) phoneInput.value = meta.phone;
+  const opening = panel.style.display === "none";
+  panel.style.display = opening ? "block" : "none";
+  if (!opening) return;
+  const select = document.getElementById("profileLanguageSelect");
+  if (!select) return;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error("Please sign in to load account settings.");
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("preferred_language").eq("id", data.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    select.value = ["Urdu", "Sindhi", "English"].includes(profile?.preferred_language) ? profile.preferred_language : "Urdu";
+  } catch (error) {
+    openModalSheet("<h3>Settings unavailable</h3><p class='meta'>" + escapeHtml(error.message || "Could not load account settings.") + "</p>");
+  }
 }
 
-function saveProfileDetails() {
-  const phone = (document.getElementById("profilePhoneInput")?.value || "").trim();
-  const meta = getJson(IC_STORAGE.profileMeta, {});
-  meta.phone = phone;
-  setJson(IC_STORAGE.profileMeta, meta);
-  openModalSheet("<h3>Saved</h3><p class='meta'>Profile settings updated.</p>");
+async function saveProfileDetails() {
+  const language = document.getElementById("profileLanguageSelect")?.value;
+  if (!["Urdu", "Sindhi", "English"].includes(language)) {
+    openModalSheet("<h3>Settings not saved</h3><p class='meta'>Choose a supported app language.</p>");
+    return;
+  }
+  const button = document.querySelector("#profileSettingsPanel button[onclick='saveProfileDetails()']");
+  if (button) button.disabled = true;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error("Please sign in to save account settings.");
+    const { error: updateError } = await supabase.from("profiles").update({ preferred_language: language }).eq("id", data.user.id);
+    if (updateError) throw updateError;
+    openModalSheet("<h3>Settings saved</h3><p class='meta'>Your app language preference has been saved to your IlmConnect account.</p>");
+  } catch (error) {
+    openModalSheet("<h3>Settings not saved</h3><p class='meta'>" + escapeHtml(error.message || "Please try again.") + "</p>");
+  } finally { if (button) button.disabled = false; }
 }
 
 let profilePhotoEditorImage = null;
@@ -1599,7 +1620,7 @@ function searchOnYouTube() {
 function playLecturePreview() { openModalSheet("<h3>Preview</h3><p class='meta'>Newton's 3rd Law of Motion — Sindh Board Class 11.</p>"); }
 function openComments() { openModalSheet("<h3>Notes</h3><p class='meta'>186 study notes available.</p>"); }
 function shareLecture() { openModalSheet("<h3>Share</h3><p class='meta'>IlmConnect - Platform • Founded by Sadoro</p>"); }
-function openNotifications() { openModalSheet("<h3>Notifications</h3><p class='meta'>Feed is up to date.</p>"); }
+function openNotifications() { openModalSheet("<h3>Notifications</h3><p class='meta'>The notification center is not connected to a verified notification service yet. No sample or fake alerts are shown.</p>"); }
 
 function openModalSheet(html) {
   const sheet = document.getElementById("appModalSheet");
