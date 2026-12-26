@@ -13,7 +13,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $social$
   select (select auth.uid()) is not null
     and exists (
       select 1
@@ -22,7 +22,7 @@ as $
         and teacher.role = 'teacher'
         and teacher.teacher_public_status = 'approved'
     );
-$;
+$social$;
 
 revoke all on function private.is_approved_social_teacher(uuid) from public, anon;
 grant execute on function private.is_approved_social_teacher(uuid) to authenticated;
