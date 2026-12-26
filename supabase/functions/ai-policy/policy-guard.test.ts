@@ -64,6 +64,11 @@ Deno.test("AI worker is read-only and student/teacher cannot access policy contr
   if (!canPerformPolicyOperation("ai_worker", "read_active")) {
     throw new Error("AI worker should read the active policy.");
   }
+  for (const actor of ["student", "teacher"] as const) {
+    if (canPerformPolicyOperation(actor, "read_active")) {
+      throw new Error(`${actor} must not read internal policy data.`);
+    }
+  }
   for (const actor of ["ai_worker", "student", "teacher"] as const) {
     for (const operation of ["create_draft", "edit_draft", "approve", "activate", "rollback"] as const) {
       if (canPerformPolicyOperation(actor, operation)) {
@@ -77,16 +82,19 @@ Deno.test("activation fails closed without Founder approval, matching revision a
   const base = {
     actor: "founder" as const,
     approved: true,
-    approvedRevision: "rev-7",
-    currentRevision: "rev-7",
+    approvedDraftRevision: "draft-rev-7",
+    requestedDraftRevision: "draft-rev-7",
+    expectedBaseVersion: "policy-v6",
+    currentActiveVersion: "policy-v6",
     durableAuditReceipt: true,
   };
   if (!canActivatePolicy(base)) throw new Error("Valid Founder activation gate should pass.");
   const failures = [
     { ...base, actor: "ai_worker" as const },
     { ...base, approved: false },
-    { ...base, approvedRevision: "rev-6" },
-    { ...base, approvedRevision: null },
+    { ...base, approvedDraftRevision: "draft-rev-6" },
+    { ...base, approvedDraftRevision: null },
+    { ...base, currentActiveVersion: "policy-v7" },
     { ...base, durableAuditReceipt: false },
   ];
   for (const attempt of failures) {
