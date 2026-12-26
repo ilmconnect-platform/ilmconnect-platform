@@ -33,15 +33,19 @@ end $test$;
 do $test$ declare v_receipt uuid; begin
   v_receipt := public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000001','rev-2');
   if v_receipt is null then raise exception 'Missing audit receipt'; end if;
+end $test$;
+reset role;
+do $test$ begin
   if (select active_revision from public.ai_policy_state where singleton) <> 'rev-2' then
     raise exception 'Active pointer did not move to approved revision';
   end if;
-  if not exists (select 1 from public.ai_policy_activation_audit where receipt_id = v_receipt) then
-    raise exception 'Audit receipt is not persisted';
+  if (select count(*) from public.ai_policy_activation_audit where revision = 'rev-2') <> 1 then
+    raise exception 'Audit receipt is not persisted exactly once';
   end if;
 end $test$;
 
 -- A second draft based on v1 is now stale and must be rejected.
+set local role authenticated;
 do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000002','rev-3');
@@ -49,6 +53,7 @@ do $test$ begin
   exception when serialization_failure then null;
   end;
 end $test$;
+reset role;
 
 -- An audit insert failure must roll back the active pointer update.
 create function public.reject_ai_policy_audit() returns trigger
@@ -58,6 +63,7 @@ end;
 $fn$;
 create trigger reject_ai_policy_audit before insert on public.ai_policy_activation_audit
 for each row execute function public.reject_ai_policy_audit();
+set local role authenticated;
 do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000003','rev-4');
@@ -65,6 +71,9 @@ do $test$ begin
   exception when others then
     if sqlerrm = 'Activation unexpectedly survived audit failure' then raise; end if;
   end;
+end $test$;
+reset role;
+do $test$ begin
   if (select active_revision from public.ai_policy_state where singleton) <> 'rev-2' then
     raise exception 'Audit failure did not preserve previous active pointer';
   end if;
@@ -86,6 +95,7 @@ end;
 $fn$;
 create trigger reject_ai_policy_pointer before update on public.ai_policy_state
 for each row execute function public.reject_ai_policy_pointer();
+set local role authenticated;
 do $test$ begin
   begin
     perform public.activate_approved_ai_policy('20000000-0000-0000-0000-000000000004','rev-5');
@@ -93,6 +103,9 @@ do $test$ begin
   exception when others then
     if sqlerrm = 'Activation unexpectedly survived pointer failure' then raise; end if;
   end;
+end $test$;
+reset role;
+do $test$ begin
   if exists (select 1 from public.ai_policy_activation_audit where revision = 'rev-5') then
     raise exception 'Pointer failure did not roll back audit row';
   end if;
