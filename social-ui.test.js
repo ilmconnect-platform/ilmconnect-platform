@@ -24,3 +24,11 @@ test("feed comments are persisted through the authenticated comments service", (
   assert.match(source, /addLectureComment\(supabase, data\.user\.id, postId/);
   assert.match(source, /data-social-comments=/);
 });
+
+test("teacher profile follower and lecture like counts come from authenticated Supabase summaries", () => {
+  assert.match(source, /async function openTeacherProfileModal\(teacherName, teacherId\)/);
+  assert.match(source, /getTeacherSocialSummary\(supabase, data\.user\.id, teacherId\)/);
+  assert.match(source, /getLectureSocialSummary\(supabase, data\.user\.id, post\.id\)/);
+  assert.match(source, /data-profile-lecture-likes=/);
+  assert.doesNotMatch(source, /posts\.reduce\(\(acc, p\) => acc \+ \(p\.likes \|\| 0\), 0\)/);
+});
