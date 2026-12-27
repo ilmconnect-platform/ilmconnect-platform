@@ -14,6 +14,8 @@ on:
       - "profile-photo-storage.test.js"
       - "profile-photo-cloud.js"
       - "profile-photo-cloud.test.js"
+      - "profile-photo-frontend.test.js"
+      - "script.js"
       - "social-ui.test.js"
       - "social-service.js"
       - "social-service.test.js"
@@ -172,6 +174,9 @@ jobs:
 
       - name: Test profile photo cloud upload and signed URL lifecycle
         run: node --test profile-photo-cloud.test.js
+
+      - name: Test profile photo cloud frontend integration
+        run: node --test profile-photo-frontend.test.js
 
       - name: Test camera filters and recording compatibility
         run: node --test camera-feature.test.js
