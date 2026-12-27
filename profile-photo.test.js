@@ -233,7 +233,7 @@ test("profile photo editor does not report success when browser storage silently
     } },
     IC_STORAGE: { profileMeta: "profileMeta" },
     getJson() { return {}; },
-    setJson() {},
+    setJson() { return false; },
     renderProfilePhoto() { rendered = true; }
   };
   vm.runInNewContext(source.slice(start, end) + "\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
