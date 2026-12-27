@@ -32,7 +32,7 @@ create table public.profiles (
 );
 alter table public.profiles enable row level security;
 grant select on public.profiles to authenticated;
-grant update (avatar_path, country, display_name, preferred_language, board, education_level, favourite_subject, qualification, teaching_subject, teaching_experience, about) on public.profiles to authenticated;
+grant update (avatar_path) on public.profiles to authenticated;
 create policy profiles_select_own on public.profiles
   for select to authenticated using (id = (select auth.uid()));
 create policy profiles_update_own on public.profiles
