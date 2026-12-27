@@ -341,6 +341,7 @@ jobs:
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.bootstrap.sql
       - name: Apply social schema migration to disposable PostgreSQL
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226170000_create_authenticated_social_tables.sql
+      - name: Apply follow privacy and aggregate-count migration
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227140000_restrict_follow_visibility.sql
       - name: Verify social RLS, ownership, publication gates and true counts
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.integration.sql
