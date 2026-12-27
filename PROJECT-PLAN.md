@@ -1305,3 +1305,9 @@ Implementation verification additions:
 - Wired `video-format.test.js` into the GitHub Actions workflow for both pull-request and branch-push path filters.
 - Added an isolated PostgreSQL fixture and integration test for the new migration: legacy NULL rows, both supported video formats, invalid-format rejection, and PDF/video metadata separation.
 - The updated workflow is running/queued on the latest branch commits; no pass result is claimed until the final head's run completes.
+
+
+Latest CI observation (27 December 2026):
+- The Deno type-check job completed successfully on code commit `8c9a46edfca07cd425e64d8074b9f05b218bffbc`; this included the frontend/service-worker syntax check and the new `video-format.test.js` step.
+- The PostgreSQL integration job was still running at the last check. The new isolated video-format migration fixture and assertions had not yet reached their execution steps, so SQL migration verification remains pending.
+- No real Android/iPhone device test has been performed by CI; Founder device acceptance remains outstanding.
