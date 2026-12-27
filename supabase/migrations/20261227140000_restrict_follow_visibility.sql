@@ -6,7 +6,7 @@ create policy teacher_follows_read_own
 on public.teacher_follows for select to authenticated
 using (follower_id = (select auth.uid()));
 
-create or replace function private.approved_teacher_follower_count(target_teacher_id uuid)
+create or replace function public.approved_teacher_follower_count(target_teacher_id uuid)
 returns bigint
 language sql
 stable
@@ -30,5 +30,5 @@ as $social$
   end;
 $social$;
 
-revoke all on function private.approved_teacher_follower_count(uuid) from public, anon;
-grant execute on function private.approved_teacher_follower_count(uuid) to authenticated;
+revoke all on function public.approved_teacher_follower_count(uuid) from public, anon;
+grant execute on function public.approved_teacher_follower_count(uuid) to authenticated;
