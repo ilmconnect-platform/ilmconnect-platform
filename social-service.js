@@ -21,7 +21,7 @@ export async function getTeacherSocialSummary(supabase, followerId, teacherId) {
   requireId(followerId, "followerId");
   requireId(teacherId, "teacherId");
   const [followers, following] = await Promise.all([
-    supabase.schema("private").rpc("approved_teacher_follower_count", {
+    supabase.rpc("approved_teacher_follower_count", {
       target_teacher_id: teacherId
     }),
     supabase.from("teacher_follows")
