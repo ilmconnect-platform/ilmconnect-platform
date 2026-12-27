@@ -19,6 +19,7 @@ on:
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
       - "video-format.test.js"
+      - "teacher-lecture-delete.test.js"
       - "camera-feature.test.js"
       - "login.html"
       - "profile.html"
@@ -55,6 +56,7 @@ on:
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
       - "video-format.test.js"
+      - "teacher-lecture-delete.test.js"
       - "camera-feature.test.js"
       - "style.css"
       - "teacher-results.html"
@@ -154,6 +156,9 @@ jobs:
 
       - name: Test dual video formats and legacy playback fallback
         run: node --test video-format.test.js
+
+      - name: Test teacher-owned media deletion and upload cancellation
+        run: node --test teacher-lecture-delete.test.js
 
       - name: Test service worker private-media cache policy
         run: node --test sw.test.js
