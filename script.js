@@ -1739,7 +1739,8 @@ Object.assign(window, {
   submitPostNote, submitSocialComment, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
-  shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary
+  shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
+  cancelLectureUpload, deleteOwnLecture
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
