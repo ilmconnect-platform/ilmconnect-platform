@@ -180,3 +180,11 @@ test("account changes invalidate pending social feed, profile and comment reques
   const profileEnd = source.indexOf("\nfunction renderProfilePhoto", profileStart);
   assert.match(source.slice(profileStart, profileEnd), /if \(requestGeneration !== socialAccountGeneration\) return/);
 });
+
+test("comment deletion control is rendered only for the authenticated comment owner", () => {
+  assert.match(source, /const ownComment = row\.user_id === authData\.user\.id/);
+  assert.match(source, /const deleteControl = ownComment/);
+  assert.match(source, /deleteSocialCommentFromButton/);
+  assert.match(source, /deleteLectureComment\(supabase, data\.user\.id, commentId\)/);
+  assert.match(source, /data-comment-id=/);
+});
