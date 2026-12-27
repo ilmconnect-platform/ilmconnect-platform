@@ -78,8 +78,8 @@ begin
 end
 $$;
 
--- An already-read notification cannot be edited again by the recipient.
-do $$
+-- An already-read notification cannot have its timestamp changed or be marked unread.
+do $
 declare affected integer;
 begin
  update public.user_notifications set read_at = now() + interval '1 minute'
@@ -87,10 +87,24 @@ begin
    and event_type = 'teacher_follow';
  get diagnostics affected = row_count;
  if affected <> 0 then
-   raise exception 'already-read notification was unexpectedly mutable';
+   raise exception 'already-read notification timestamp was unexpectedly mutable';
+ end if;
+
+ update public.user_notifications set read_at = null
+ where recipient_id = '22222222-2222-4222-8222-222222222222'
+   and event_type = 'teacher_follow';
+ get diagnostics affected = row_count;
+ if affected <> 0 then
+   raise exception 'already-read notification was unexpectedly marked unread';
+ end if;
+
+ if (select count(*) from public.user_notifications
+     where recipient_id = '22222222-2222-4222-8222-222222222222'
+       and event_type = 'teacher_follow' and read_at is not null) <> 1 then
+   raise exception 'read state was not preserved after rejected updates';
  end if;
 end
-$$;
+$;
 
 -- Authenticated clients cannot create arbitrary notifications.
 do $$
