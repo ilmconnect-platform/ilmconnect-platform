@@ -1530,7 +1530,7 @@ function createLectureSyncCoordinator(runSync, now = () => Date.now(), cooldownM
 async function performLectureSyncFromSupabase() {
   if (!isOnlineDataAvailable()) return { ok: false, reason: "offline", count: 0 };
   try {
-    const { data, error } = await supabase.from("lectures").select("*").in("publication_status", ["approved", "published"]).order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await supabase.from("lectures").select("*").order("created_at", { ascending: false }).limit(100);
     if (error || !Array.isArray(data)) {
       return { ok: false, reason: "query_failed", count: 0 };
     }
@@ -1562,6 +1562,7 @@ async function performLectureSyncFromSupabase() {
         mediaType,
         videoFormat: mediaType === "video" ? normalizeLectureVideoFormat(r.video_format) : null,
         mediaUrl: urlData.signedUrl,
+        publicationStatus: r.publication_status || "pending",
         teacherName: r.teacher_name || "Verified Teacher",
         teacherId: r.created_by || "",
         likes: 0,
