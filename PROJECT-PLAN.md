@@ -1257,3 +1257,14 @@ This section is an acceptance checklist, not a claim that these features are alr
 - Keep the existing blue mobile-app visual system and established navigation; add required modules without silently removing earlier planned modules.
 - Do not deploy Edge Functions, change Production database, enable external AI services, merge PR #1, activate NJP or publish the site without the user's explicit approval.
 - A feature is complete only after code review, automated tests, role/RLS checks, and applicable real-device or end-to-end acceptance tests.
+
+
+### A1. Two distinct teaching video formats (user clarification, 27 December 2026)
+
+- **Short vertical learning clips:** portrait-first 9:16 presentation for concise explanations and quick revision, with swipe-friendly feed cards and clear teacher, subject, class, board and topic metadata.
+- **Full-length classroom lectures:** landscape-first 16:9 player for complete lessons and chapter teaching, with stable playback controls, seeking, resume support where available, and readable lesson metadata.
+- Teachers must explicitly choose the content format during upload; the format must be stored with the lecture record and restored when the library is loaded. Do not infer the format solely from a file extension.
+- Students must be able to discover both formats in the learning library. Short clips should not be forced into a cropped landscape player, and long lectures should not be forced into a narrow vertical reel layout.
+- Preserve the original uploaded file. Any future crop, trim, rotate or re-encode must be a confirmed non-destructive edit with a preview and an honest export capability check.
+- Acceptance tests must cover format selection, metadata persistence and retrieval, portrait/landscape playback layout, responsive mobile and desktop rendering, approved-content visibility, and legacy lecture records with no format metadata.
+- This is planned scope, not an implementation claim. Current upload UI has camera/gallery video selection and PDF mode, but does not yet expose this explicit short-clip/full-lecture choice. Any required database migration remains branch-only until separately approved for production.
