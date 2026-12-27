@@ -240,6 +240,37 @@ begin
 end
 $$;
 
+
+-- Removing an actor account preserves the recipient's notification history
+-- while anonymizing the actor reference; removing the recipient removes their inbox.
+delete from auth.users
+where id = '11111111-1111-4111-8111-111111111111';
+do $
+begin
+ if not exists (
+   select 1 from public.user_notifications
+   where recipient_id = '22222222-2222-4222-8222-222222222222'
+     and event_type = 'teacher_follow'
+     and actor_id is null
+ ) then
+   raise exception 'deleting an actor account did not preserve and anonymize the recipient notification';
+ end if;
+end
+$;
+
+delete from auth.users
+where id = '22222222-2222-4222-8222-222222222222';
+do $
+begin
+ if exists (
+   select 1 from public.user_notifications
+   where recipient_id = '22222222-2222-4222-8222-222222222222'
+ ) then
+   raise exception 'deleting a recipient account did not cascade its private notifications';
+ end if;
+end
+$;
+
 reset role;
 rollback;
 select 'social notifications integration checks passed' as result;
