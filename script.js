@@ -1857,6 +1857,7 @@ function closeModalSheet(e) {
 }
 
 window.signOutIlmConnect = async function () {
+  hasVerifiedServerRole = false;
   stopLiveCamera();
   try { await supabase.auth.signOut(); } catch (e) {}
   localStorage.removeItem(IC_STORAGE.session);
@@ -1875,9 +1876,11 @@ Object.assign(window, {
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
+  // Revoke cached UI privileges immediately on sign-in, sign-out, or account switch.
+  hasVerifiedServerRole = false;
+  applyRolePermissions();
   if (!session) {
     localStorage.removeItem(IC_STORAGE.session);
-    applyRolePermissions();
     return;
   }
   verifySessionRoleFromSupabase();
