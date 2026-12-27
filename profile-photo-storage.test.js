@@ -34,3 +34,11 @@ test("profile metadata stores an object path and grants only the new avatar colu
   assert.match(sql, /grant update \(avatar_path\) on table public\.profiles to authenticated/i);
   assert.match(sql, /never store a public URL or image data URL here/i);
 });
+
+test("profile photo visibility helper is tightly scoped and uses a fixed search path", () => {
+  assert.match(sql, /create or replace function private\.can_read_profile_photo\(target_owner_id text\)/i);
+  assert.match(sql, /security definer\s+set search_path = ''/i);
+  assert.match(sql, /revoke all on function private\.can_read_profile_photo\(text\) from public, anon/i);
+  assert.match(sql, /grant execute on function private\.can_read_profile_photo\(text\) to authenticated/i);
+  assert.match(sql, /requester\.role = 'founder'/i);
+});
