@@ -494,6 +494,12 @@ function saveProfilePhoto(input) {
       const meta = getJson(IC_STORAGE.profileMeta, {});
       meta.photo = reader.result;
       setJson(IC_STORAGE.profileMeta, meta);
+      // setJson intentionally absorbs storage exceptions; verify the persisted value
+      // before telling the user the profile picture was saved.
+      const savedMeta = getJson(IC_STORAGE.profileMeta, {});
+      if (!savedMeta || savedMeta.photo !== reader.result) {
+        throw new Error("Profile picture could not be persisted");
+      }
       setStatus("Profile picture saved.");
       renderProfilePhoto();
     } catch (error) {
