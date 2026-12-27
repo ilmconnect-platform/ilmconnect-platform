@@ -57,3 +57,33 @@ test("feed player uses separate non-cropping portrait and widescreen classes", (
   assert.match(css, /\.lecture-player--wide\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/s);
   assert.match(css, /object-fit:\s*contain/);
 });
+
+test("short clips can optionally link only to the teacher's own full lecture", () => {
+  const js = fs.readFileSync("script.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /id="relatedFullLecture"/);
+  assert.match(js, /related_full_lecture_id: relatedFullLectureId/);
+  assert.match(js, /lecture\.teacherId === authUser\.id/);
+  assert.match(js, /lecture\.videoFormat === "full_lecture"/);
+  assert.match(js, /Only a short vertical clip can be linked to a full lecture\./);
+});
+
+test("student feed exposes a related full lecture only when that target is published", () => {
+  const js = fs.readFileSync("script.js", "utf8");
+  assert.match(js, /publishedFullLectureIds\.has\(p\.relatedFullLectureId\)/);
+  assert.match(js, /function openRelatedFullLecture\(lectureId\)/);
+  assert.match(js, /\["approved", "published"\]\.includes\(lecture\.publicationStatus\)/);
+});
+
+test("database relationship migration is included in isolated PostgreSQL CI", () => {
+  const workflow = fs.readFileSync(".github/workflows/edge-function-checks.yml", "utf8");
+  const migration = fs.readFileSync("supabase/migrations/20261227130000_link_short_clips_to_full_lectures.sql", "utf8");
+  const integration = fs.readFileSync("supabase/tests/lecture-video-format.integration.sql", "utf8");
+  assert.match(workflow, /20261227130000_link_short_clips_to_full_lectures\.sql/);
+  assert.match(migration, /target\.created_by IS DISTINCT FROM NEW\.created_by/);
+  assert.match(migration, /target\.video_format IS DISTINCT FROM 'full_lecture'/);
+  assert.match(migration, /ON DELETE SET NULL/);
+  assert.match(integration, /cross-teacher relationship was accepted/);
+  assert.match(integration, /linked full lecture changed into a short clip/);
+  assert.match(integration, /deleting a full lecture must safely clear the clip relationship/);
+});
