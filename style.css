@@ -404,3 +404,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #view-home { scroll-behavior: auto; }
 }
+
+
+/* Teacher-owned media controls */
+.own-lecture-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.own-lecture-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.danger-action-btn { border: 1px solid rgba(255, 100, 120, .65); border-radius: 10px; background: rgba(130, 24, 48, .18); color: #ff9aaa; font: inherit; font-weight: 800; padding: 9px 13px; cursor: pointer; flex: 0 0 auto; }
+.danger-action-btn:disabled { opacity: .55; cursor: wait; }
+.upload-cancel-btn { display: none; margin-top: 10px; }
+.upload-loader-box.active .upload-cancel-btn { display: inline-flex; }
