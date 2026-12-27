@@ -304,6 +304,16 @@
 
           <input type="file" id="lecturePdfFile" accept="video/mp4,video/*" style="display:none;" />
 
+          <div id="videoFormatPanel" class="form-group">
+            <label for="lectureVideoFormat">Video presentation format (required)</label>
+            <select id="lectureVideoFormat" class="select-input" required>
+              <option value="">Choose how students should watch this video</option>
+              <option value="short_vertical">Short learning clip • Vertical 9:16</option>
+              <option value="full_lecture">Full lesson • Widescreen 16:9</option>
+            </select>
+            <p class="meta">Choose the layout that matches the lesson. IlmConnect will not crop or rotate your original video.</p>
+          </div>
+
           <div id="videoOnlyPanel">
             <div class="form-group">
               <label for="videoOnlyInput">Select Video from Gallery (.mp4)</label>
@@ -513,6 +523,12 @@
     function switchLectureMediaMode(mode) {
       window.currentLectureMediaMode = mode;
       const isVideo = mode === "video";
+      const formatPanel = document.getElementById("videoFormatPanel");
+      if (formatPanel) formatPanel.style.display = isVideo ? "block" : "none";
+      if (!isVideo) {
+        const formatSelect = document.getElementById("lectureVideoFormat");
+        if (formatSelect) formatSelect.value = "";
+      }
 
       document.getElementById("tabVideoMode").classList.toggle("active", isVideo);
       document.getElementById("tabPdfMode").classList.toggle("active", !isVideo);
