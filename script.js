@@ -32,6 +32,7 @@ let cameraRecordingCanvas = null;
 let cameraRecordingStream = null;
 let cameraRecordingAnimationFrame = null;
 let activeSubjectFilter = "all";
+let activeFeedMediaMode = "all";
 
 function isOnlineDataAvailable() {
   return typeof navigator !== "undefined" ? navigator.onLine : true;
@@ -1039,8 +1040,9 @@ async function publishTeacherLectureEnhanced() {
     lectureUploadInProgress = false;
   }
 }
-function renderHomeFeedPosts(subject = "all") {
+function renderHomeFeedPosts(subject = "all", mediaMode = activeFeedMediaMode) {
   activeSubjectFilter = subject;
+  activeFeedMediaMode = ["all", "shorts", "full_lectures", "pdf"].includes(mediaMode) ? mediaMode : "all";
   const container = document.getElementById("dynamicFeedContainer");
   if (!container) return;
 
@@ -1055,6 +1057,9 @@ function renderHomeFeedPosts(subject = "all") {
   ).map((p) => p.id));
 
   let posts = allPublishedPosts;
+  if (activeFeedMediaMode === "shorts") posts = posts.filter((p) => p.mediaType === "video" && p.videoFormat === "short_vertical");
+  if (activeFeedMediaMode === "full_lectures") posts = posts.filter((p) => p.mediaType === "video" && p.videoFormat === "full_lecture");
+  if (activeFeedMediaMode === "pdf") posts = posts.filter((p) => p.mediaType === "pdf");
   if (subject !== "all") {
     posts = posts.filter((p) => (p.subject || "other") === subject);
   }
@@ -1066,6 +1071,7 @@ function renderHomeFeedPosts(subject = "all") {
     return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   });
 
+  container.classList.toggle("ic-feed--shorts", activeFeedMediaMode === "shorts");
   container.innerHTML = posts.map((p) => {
     const isFollowed = followed.has(p.teacherId);
     const isLiked = likedIds.has(p.id);
@@ -1076,7 +1082,7 @@ function renderHomeFeedPosts(subject = "all") {
         : `<video class="reel-video lecture-player lecture-player--${getLecturePlayerLayout(p.videoFormat)}" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
 
     return `
-      <article class="card lecture-card" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
+      <article class="card lecture-card ${p.videoFormat === "short_vertical" ? "lecture-card--short" : ""}" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
         <div class="card-header">
           <div class="teacher-info">
             <div class="teacher-avatar">${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</div>
@@ -1466,7 +1472,14 @@ function filterFeed(subject, pillEl) {
     const sub = card.getAttribute("data-subject") || "all";
     card.style.display = subject === "all" || sub === subject ? "block" : "none";
   });
-  renderHomeFeedPosts(subject);
+  renderHomeFeedPosts(subject, activeFeedMediaMode);
+}
+
+function filterFeedMediaMode(mode, buttonEl) {
+  switchTab("home");
+  document.querySelectorAll(".ic-feed-mode .pill").forEach((button) => button.classList.remove("active"));
+  if (buttonEl) buttonEl.classList.add("active");
+  renderHomeFeedPosts(activeSubjectFilter, mode);
 }
 
 function toggleFollow(btn) {
