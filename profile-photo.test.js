@@ -27,7 +27,7 @@ function makeHarness(file) {
     FileReader: FakeFileReader,
     IC_STORAGE: { profileMeta: "profileMeta" },
     getJson() { return saved || {}; },
-    setJson(key, value) { saved = value; },
+    setJson(key, value) { saved = value; return true; },
   };
   vm.runInNewContext(source.slice(start, end) + "\n" + source.slice(renderStart, renderEnd) + "\ntarget = saveProfilePhoto;", context);
   context.target({ files: file ? [file] : [], value: "selected" });
