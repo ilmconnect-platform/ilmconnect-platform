@@ -17,8 +17,8 @@ BEGIN
     ALTER TABLE public.lectures
       ADD CONSTRAINT lectures_video_format_check
       CHECK (
-        video_format IS NULL
-        OR video_format IN ('short_vertical', 'full_lecture')
+        (media_type = 'video' AND (video_format IS NULL OR video_format IN ('short_vertical', 'full_lecture')))
+        OR (media_type <> 'video' AND video_format IS NULL)
       );
   END IF;
 END
