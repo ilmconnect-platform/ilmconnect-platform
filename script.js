@@ -1431,6 +1431,8 @@ async function syncProfilePhotoForSession(session) {
     return;
   }
   const userId = session.user.id;
+  // Clear the previous account's image immediately while this account hydrates.
+  if (image) { image.removeAttribute("src"); image.hidden = true; }
   try {
     const cloud = await loadProfilePhoto(supabase, userId);
     if (generation !== profilePhotoAccountGeneration) return;
