@@ -144,6 +144,7 @@ values ('11111111-1111-4111-8111-111111111111',
 do $$
 declare
   blocked boolean := false;
+  affected_rows integer := 0;
 begin
   begin
     insert into public.lecture_likes (user_id, lecture_id)
@@ -193,33 +194,25 @@ begin
     raise exception 'comment count must equal persisted comment rows';
   end if;
 
-  -- DELETE filtered to a different owner must affect zero rows, not another
-  -- user's follow, like, or comment.
+  -- DELETE filtered to a different owner must affect zero rows.
+  -- ROW_COUNT is checked here because RLS intentionally hides other users' rows.
   delete from public.teacher_follows
   where follower_id = '33333333-3333-4333-8333-333333333333'
     and teacher_id = '22222222-2222-4222-8222-222222222222';
+  get diagnostics affected_rows = row_count;
+  if affected_rows <> 0 then raise exception 'user deleted another account follow'; end if;
+
   delete from public.lecture_likes
   where user_id = '22222222-2222-4222-8222-222222222222'
     and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  get diagnostics affected_rows = row_count;
+  if affected_rows <> 0 then raise exception 'user deleted another account like'; end if;
+
   delete from public.lecture_comments
   where user_id = '22222222-2222-4222-8222-222222222222'
     and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-
-  if not exists (select 1 from public.teacher_follows
-      where follower_id = '33333333-3333-4333-8333-333333333333'
-        and teacher_id = '22222222-2222-4222-8222-222222222222') then
-    raise exception 'user deleted another account follow';
-  end if;
-  if not exists (select 1 from public.lecture_likes
-      where user_id = '22222222-2222-4222-8222-222222222222'
-        and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
-    raise exception 'user deleted another account like';
-  end if;
-  if not exists (select 1 from public.lecture_comments
-      where user_id = '22222222-2222-4222-8222-222222222222'
-        and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
-    raise exception 'user deleted another account comment';
-  end if;
+  get diagnostics affected_rows = row_count;
+  if affected_rows <> 0 then raise exception 'user deleted another account comment'; end if;
 end
 $$;
 
