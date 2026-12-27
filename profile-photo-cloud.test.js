@@ -107,22 +107,26 @@ test("previous avatar is removed only after the new profile pointer is confirmed
     makeId: () => "new-photo",
     previousPath: userId + "/old-photo.jpg"
   });
+  const signedIndex = h.calls.findIndex((x) => x[0] === "signed");
   const updateIndex = h.calls.findIndex((x) => x[0] === "update");
   const removeIndex = h.calls.findIndex((x) => x[0] === "remove");
   assert.equal(result.previousPhotoCleanupPending, false);
+  assert.ok(updateIndex > signedIndex, "private readback must succeed before changing the profile pointer");
   assert.ok(removeIndex > updateIndex);
   assert.deepEqual(h.calls[removeIndex], ["remove", userId + "/old-photo.jpg"]);
 });
 
-test("old avatar is retained when the new private object cannot be read back", async () => {
+test("old avatar and profile pointer are retained when private readback fails", async () => {
   const h = makeSupabase({ signedError: "private readback failed" });
-  const result = await uploadProfilePhoto(h.client, userId, blob, {
-    makeId: () => "new-photo",
-    previousPath: userId + "/old-photo.jpg"
-  });
-  assert.equal(result.verified, false);
-  assert.equal(result.signedUrl, null);
-  assert.equal(result.previousPhotoCleanupPending, true);
+  await assert.rejects(
+    uploadProfilePhoto(h.client, userId, blob, {
+      makeId: () => "new-photo",
+      previousPath: userId + "/old-photo.jpg"
+    }),
+    /private readback failed/
+  );
+  assert.equal(h.calls.some((x) => x[0] === "update"), false);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/new-photo.jpg"), true);
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/old-photo.jpg"), false);
 });
 
