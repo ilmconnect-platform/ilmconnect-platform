@@ -1458,3 +1458,21 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Add tests for all 12 supported language directions, RTL/LTR direction, Chinese Unicode and mixed-script input, paragraph preservation, empty/oversized input, timeouts, provider errors, rate limits, privacy boundaries, and unauthorized access.
 - Validate translation quality with fluent reviewers for Urdu, Sindhi, English, and Simplified Chinese before public release; do not claim equal accuracy without evidence.
 - No provider integration, production migration, Edge Function deployment, API-key configuration, merge, or live deployment is authorized by this planning entry.
+
+
+## 21. Private profile photo cloud-sync foundation (27 December 2026 — feature branch only)
+
+- Added a private `profile-photos` Storage bucket definition with a 2 MiB limit and JPEG, PNG, and WebP MIME allowlist.
+- Added `profiles.avatar_path` as an object-path field; the design explicitly avoids storing public URLs or base64 image data in the profile row.
+- Added owner-folder INSERT, UPDATE, and DELETE policies. The first-level object folder must be the authenticated user's UUID, and nested folder paths are rejected.
+- Added a narrowly scoped `SECURITY DEFINER` visibility helper with an empty search path: owners can read their own avatar, signed-in users can read approved teacher avatars, and the founder can read avatars for moderation. The bucket remains private; browser access must use authenticated reads or short-lived signed URLs.
+- Granted authenticated users UPDATE on the new `avatar_path` column only; existing profile row-level ownership policy remains the row authorization boundary.
+- Added static migration regression tests for private bucket settings, ownership path checks, role visibility, and least-privilege profile column grants.
+
+### Not yet implemented or verified
+
+- Frontend upload, replace, signed-URL refresh, and cross-device hydration are not yet connected; the current profile photo flow still uses Local Storage.
+- Add database integration tests that impersonate anon, two different authenticated users, an approved teacher, an unapproved teacher, and the founder.
+- Verify Storage HTTP denial for private objects and signed URL expiry using separate real accounts.
+- Define safe cleanup for replaced/orphaned avatar objects and migration of existing Local Storage photos.
+- Do not apply this migration to Live Supabase, merge PR #1, or deploy until the owner explicitly approves after branch CI and acceptance tests pass.
