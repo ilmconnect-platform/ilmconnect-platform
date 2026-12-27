@@ -35,6 +35,13 @@ test("account switch clears the previous avatar before requesting the next accou
   assert.ok(clearIndex >= 0 && loadIndex > clearIndex);
 });
 
+test("private signed URLs are refreshed after focus and visibility return", () => {
+  assert.match(script, /async function refreshProfilePhotoSignedUrl\(\)/);
+  assert.match(script, /window\.addEventListener\("focus", \(\) => \{[\s\S]*refreshProfilePhotoSignedUrl\(\)/);
+  assert.match(script, /document\.visibilityState === "visible"\) refreshProfilePhotoSignedUrl\(\)/);
+  assert.match(script, /getSession\(\)\?\.userId !== userId/);
+});
+
 test("local fallback photo is never rendered across account boundaries", () => {
   const start = script.indexOf("function renderProfilePhoto()");
   const end = script.indexOf("\nasync function syncProfilePhotoForSession", start);
