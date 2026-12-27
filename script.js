@@ -66,6 +66,7 @@ function getSession() {
 }
 
 let hasVerifiedServerRole = false;
+let roleVerificationGeneration = 0;
 
 function getRole() {
   const s = getSession();
@@ -216,6 +217,7 @@ function clearCachedPrivilegedRole(session = getSession()) {
 }
 
 async function verifySessionRoleFromSupabase() {
+  const verificationGeneration = ++roleVerificationGeneration;
   const session = getSession();
   updateNetStatus();
 
@@ -233,6 +235,10 @@ async function verifySessionRoleFromSupabase() {
     }
 
     const verifiedRole = await fetchProfileRole(user.id);
+    if (verificationGeneration !== roleVerificationGeneration) return;
+    const { data: { session: latestAuthSession } } = await supabase.auth.getSession();
+    if (verificationGeneration !== roleVerificationGeneration ||
+        latestAuthSession?.user?.id !== user.id) return;
     if (!verifiedRole) {
       clearCachedPrivilegedRole(session);
       return;
@@ -255,7 +261,9 @@ async function verifySessionRoleFromSupabase() {
     setJson(IC_STORAGE.session, updated);
     applyRolePermissions();
   } catch (e) {
-    clearCachedPrivilegedRole(session);
+    if (verificationGeneration === roleVerificationGeneration) {
+      clearCachedPrivilegedRole(session);
+    }
   }
 }
 
@@ -1857,6 +1865,7 @@ function closeModalSheet(e) {
 }
 
 window.signOutIlmConnect = async function () {
+  roleVerificationGeneration += 1;
   hasVerifiedServerRole = false;
   stopLiveCamera();
   try { await supabase.auth.signOut(); } catch (e) {}
@@ -1876,6 +1885,8 @@ Object.assign(window, {
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
+  // Invalidate any role lookup still running for the previous account.
+  roleVerificationGeneration += 1;
   // Revoke cached UI privileges immediately on sign-in, sign-out, or account switch.
   hasVerifiedServerRole = false;
   applyRolePermissions();
