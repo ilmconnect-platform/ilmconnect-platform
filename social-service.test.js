@@ -14,6 +14,11 @@ function mockSupabase(responses = []) {
   const calls = [];
   return {
     calls,
+    rpc(name, args) {
+      const call = { type: "rpc", name, args };
+      calls.push(call);
+      return Promise.resolve(responses.shift() || { data: null, error: null });
+    },
     from(table) {
       const call = { table, filters: [], operations: [] };
       calls.push(call);
@@ -36,13 +41,18 @@ function mockSupabase(responses = []) {
 
 test("teacher summary uses persisted exact count and own follow row", async () => {
   const db = mockSupabase([
-    { count: 17, error: null },
+    { data: 17, error: null },
     { data: { teacher_id: "teacher-1" }, error: null }
   ]);
   const summary = await getTeacherSocialSummary(db, "student-1", "teacher-1");
   assert.deepEqual(summary, { followersCount: 17, isFollowing: true });
-  assert.equal(db.calls[0].table, "teacher_follows");
-  assert.deepEqual(db.calls[0].operations[0], ["select", "follower_id", { count: "exact", head: true }]);
+  assert.deepEqual(db.calls[0], {
+    type: "rpc",
+    name: "approved_teacher_follower_count",
+    args: { target_teacher_id: "teacher-1" }
+  });
+  assert.equal(db.calls[1].table, "teacher_follows");
+  assert.deepEqual(db.calls[1].filters, [["follower_id", "student-1"], ["teacher_id", "teacher-1"]]);
 });
 
 test("a user cannot follow their own profile", async () => {
