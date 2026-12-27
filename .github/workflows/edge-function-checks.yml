@@ -23,6 +23,7 @@ on:
       - "theme-rollout.test.js"
       - "camera-feature.test.js"
       - "login.html"
+      - "login-provider.test.js"
       - "profile.html"
       - "student-tests.html"
       - "take-test.html"
@@ -87,6 +88,9 @@ jobs:
 
       - name: Test mobile PWA metadata and accessibility settings
         run: node --test pwa-metadata.test.js
+
+      - name: Test truthful login provider availability
+        run: node --test login-provider.test.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
