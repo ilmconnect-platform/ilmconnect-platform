@@ -10,15 +10,14 @@ import {
 
 const languages = Object.keys(TRANSLATOR_LANGUAGES);
 
-test("supports Urdu, Sindhi, English and Simplified Chinese", () => {
-  assert.deepEqual(languages, ["ur", "sd", "en", "zh"]);
+test("supports only Urdu, Sindhi and English", () => {
+  assert.deepEqual(languages, ["ur", "sd", "en"]);
   assert.equal(TRANSLATOR_LANGUAGES.ur.direction, "rtl");
   assert.equal(TRANSLATOR_LANGUAGES.sd.direction, "rtl");
   assert.equal(TRANSLATOR_LANGUAGES.en.direction, "ltr");
-  assert.equal(TRANSLATOR_LANGUAGES.zh.direction, "ltr");
 });
 
-test("accepts all twelve directed language-pair routes", () => {
+test("accepts all six directed language-pair routes", () => {
   for (const sourceLanguage of languages) {
     for (const targetLanguage of languages) {
       if (sourceLanguage === targetLanguage) continue;
@@ -41,8 +40,8 @@ test("allows automatic source detection with each supported target", () => {
   }
 });
 
-test("rejects Hindi, Traditional Chinese and all unknown language codes", () => {
-  for (const unsupported of ["hi", "zh-Hant", "fr"]) {
+test("rejects Hindi, Chinese and all unknown language codes", () => {
+  for (const unsupported of ["hi", "zh", "zh-Hant", "fr"]) {
     assert.equal(
       buildTranslationRequest({ text: "hello", sourceLanguage: unsupported, targetLanguage: "ur" }).status,
       "unsupported_source_language"
@@ -62,8 +61,8 @@ test("rejects blank input and same-language translation", () => {
   );
 });
 
-test("counts Unicode code points and accepts mixed Urdu, Sindhi, English and Chinese", () => {
-  const mixed = "اردو سنڌي English 中文 😀";
+test("counts Unicode code points and accepts mixed Urdu, Sindhi and English", () => {
+  const mixed = "اردو سنڌي English 😀";
   assert.equal(countUnicodeCodePoints(mixed), Array.from(mixed).length);
   const result = buildTranslationRequest({
     text: mixed,
@@ -103,10 +102,10 @@ test("rejects invalid configured limits", () => {
   );
 });
 
-test("uses right-to-left direction for Urdu and Sindhi and left-to-right for English and Chinese", () => {
+test("uses right-to-left direction for Urdu and Sindhi and left-to-right for English", () => {
   assert.equal(getTranslatorTextDirection("ur"), "rtl");
   assert.equal(getTranslatorTextDirection("sd"), "rtl");
   assert.equal(getTranslatorTextDirection("en"), "ltr");
-  assert.equal(getTranslatorTextDirection("zh"), "ltr");
+  assert.equal(getTranslatorTextDirection("zh"), "auto");
   assert.equal(getTranslatorTextDirection("unknown"), "auto");
 });
