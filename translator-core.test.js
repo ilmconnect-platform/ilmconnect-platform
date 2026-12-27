@@ -73,9 +73,7 @@ test("counts Unicode code points and accepts mixed Urdu, Sindhi and English", ()
 });
 
 test("preserves exact input including line breaks and punctuation", () => {
-  const text = "پہلی سطر!
-ٻي سٽ؟
-Third line.";
+  const text = "پہلی سطر!\nٻي سٽ؟\nThird line.";
   const result = buildTranslationRequest({
     text,
     sourceLanguage: "auto",
