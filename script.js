@@ -519,7 +519,10 @@ function saveProfilePhoto(input) {
     }
     try {
       const meta = getJson(IC_STORAGE.profileMeta, {});
+      const activeSession = typeof getSession === "function" ? getSession() : null;
+      if (!activeSession?.userId) throw new Error("Please sign in before staging a profile photo.");
       meta.photo = reader.result;
+      meta.photoOwnerId = activeSession.userId;
       if (setJson(IC_STORAGE.profileMeta, meta) === false) {
         throw new Error("Profile picture storage write failed");
       }
