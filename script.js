@@ -798,6 +798,14 @@ function getLectureUploadSizeLimit(isPdf) {
   return (isPdf ? 25 : 50) * 1024 * 1024;
 }
 
+function normalizeLectureVideoFormat(value) {
+  return value === "short_vertical" || value === "full_lecture" ? value : "full_lecture";
+}
+
+function getLecturePlayerLayout(videoFormat) {
+  return normalizeLectureVideoFormat(videoFormat) === "short_vertical" ? "short" : "wide";
+}
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
   if (lectureUploadInProgress) {
@@ -830,6 +838,11 @@ async function publishTeacherLectureEnhanced() {
 
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
+  const selectedVideoFormat = isPdf ? null : document.getElementById("lectureVideoFormat")?.value || "";
+  if (!isPdf && selectedVideoFormat !== "short_vertical" && selectedVideoFormat !== "full_lecture") {
+    if (status) status.textContent = "Choose Short vertical 9:16 or Full lecture 16:9 before uploading.";
+    return;
+  }
   const sizeLimit = getLectureUploadSizeLimit(isPdf);
   if (!Number.isFinite(file.size) || file.size <= 0) {
     if (status) status.textContent = "The selected file is empty or has an invalid size.";
@@ -896,6 +909,7 @@ async function publishTeacherLectureEnhanced() {
         category: cls,
         subject,
         media_type: mediaType,
+        video_format: selectedVideoFormat,
         file_url: filePath,
         teacher_name: teacherName,
         created_by: authUser.id,
@@ -919,6 +933,8 @@ async function publishTeacherLectureEnhanced() {
       const el = document.getElementById(id);
       if (el) el.value = "";
     });
+    const formatSelect = document.getElementById("lectureVideoFormat");
+    if (formatSelect) formatSelect.value = "";
     if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
   } catch (e) {
     if (!filePath && e?.uploadPath && e.uploadBucket === bucket) filePath = e.uploadPath;
@@ -962,7 +978,7 @@ function renderHomeFeedPosts(subject = "all") {
     const mediaHtml =
       p.mediaType === "pdf"
         ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)} <a href="${escapeHtml(p.mediaUrl)}" onclick="return openLectureMedia(event, '${escapeHtml(p.id)}')" target="_blank" rel="noopener" style="margin-left:8px;color:#18d2b8;">Open PDF</a></div>`
-        : `<video class="reel-video" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
+        : `<video class="reel-video lecture-player lecture-player--${getLecturePlayerLayout(p.videoFormat)}" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
 
     return `
       <article class="card lecture-card" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
@@ -1268,7 +1284,7 @@ function renderLecturesList() {
   box.innerHTML = filtered.length
     ? filtered.map((p) => `<article class="dict-row">
         <strong>${escapeHtml(p.title || "Untitled lecture")}</strong>
-        <div class="meta">${escapeHtml(p.cls || "Class not specified")} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}</div>
+        <div class="meta">${escapeHtml(p.cls || "Class not specified")} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}${p.mediaType === "video" ? " • " + (getLecturePlayerLayout(p.videoFormat) === "short" ? "Vertical 9:16" : "Widescreen 16:9") : ""}</div>
         <div class="meta">${escapeHtml(p.boardName || "Board not specified")} • ${escapeHtml(p.chapterTitle || "Chapter not specified")} • ${escapeHtml(p.medium || "Language not specified")}</div>
         <div class="meta">Teacher: ${escapeHtml(p.teacherName || "Verified Teacher")}</div>
         <div class="actions" style="margin-top:8px;">
@@ -1473,6 +1489,7 @@ async function performLectureSyncFromSupabase() {
         chapterTitle: r.chapter_title || "",
         medium: r.medium || "",
         mediaType,
+        videoFormat: mediaType === "video" ? normalizeLectureVideoFormat(r.video_format) : null,
         mediaUrl: urlData.signedUrl,
         teacherName: r.teacher_name || "Verified Teacher",
         teacherId: r.created_by || "",
