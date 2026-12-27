@@ -1429,3 +1429,32 @@ Provide one optional, accessible place where each account can see timely, releva
 - Do not send push notifications until device-token consent, token rotation/deletion, and platform delivery configuration are verified.
 - Keep this feature independent of AI so the notification center and ordinary learning updates continue to work when AI is paused.
 - No production migration, live push activation, merge, or live deployment is authorized by this planning entry.
+
+
+## 19. Four-language Translator: English, Urdu, Sindhi and Hindi (27 December 2026)
+
+Status: requirements recorded; a full sentence/paragraph translator is not yet implemented. The existing science dictionary is a reviewed term-and-explanation lookup, not a general-purpose translator.
+
+### Language directions
+- English to Urdu and Hindi.
+- Urdu to English and Sindhi.
+- Sindhi to Urdu and English.
+- Hindi to English and Urdu.
+- Also support the reverse directions among all four languages where the selected translation engine has verified coverage; show unsupported directions clearly rather than silently guessing.
+- Allow automatic source-language detection with a manual override, plus explicit source and target selectors.
+
+### User experience
+- Provide a dedicated Translator screen with source text, translated result, swap-languages, copy, clear, and accessible text-size controls.
+- Support words, sentences, and paragraphs; preserve paragraph breaks and punctuation where possible.
+- Use correct right-to-left layout for Urdu and Sindhi and left-to-right layout for English and Hindi. Ensure script rendering and mobile keyboard input work on Android and iPhone.
+- Keep the science dictionary as a separate reviewed educational tool; optionally link a selected scientific term to its dictionary explanation without confusing dictionary lookup with sentence translation.
+- Provide a simple “translation may need review” notice and a way to report a poor translation. Do not present machine output as certified or official translation.
+
+### Privacy, safety and reliability
+- Do not send text to a translation provider until the provider, data handling, retention terms, supported language quality, cost limits, and server-side credential storage are reviewed and approved.
+- Never place provider API keys or privileged credentials in browser code. Apply request size/rate limits, abuse protection, timeouts, and cost controls on the server.
+- Do not retain submitted text by default; do not place private messages, student records, test answers, or account data into translation logs. If a user-facing translation history is later added, make it opt-in and user-private.
+- Translation must be independent of ordinary learning access; when the AI/translation service is paused or unavailable, dictionary lookup and non-AI learning features continue to work and the UI explains the outage without an unapproved fallback provider.
+- Add tests for all requested language pairs, RTL/LTR direction, Unicode and mixed-script input, empty/oversized input, timeouts, provider errors, rate limits, privacy boundaries, and unauthorized access.
+- Validate translation quality with fluent reviewers for Urdu, Sindhi and Hindi before public release; do not claim equal accuracy across languages without evidence.
+- No provider integration, production migration, Edge Function deployment, API-key configuration, merge, or live deployment is authorized by this planning entry.
