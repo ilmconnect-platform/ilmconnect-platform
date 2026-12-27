@@ -1479,10 +1479,12 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Extended the branch's GitHub Actions trigger and SQL integration job so these checks run on this feature branch.
 - GitHub Actions run `52145915880` completed successfully: Deno Type Check passed (including the new migration-invariant test), and NJP PostgreSQL integration passed (including the new disposable profile-photo ownership/visibility migration test).
 
-### Not yet implemented or verified
+### Remaining verification and hardening
 
-- Frontend upload, replace, signed-URL refresh, and cross-device hydration are not yet connected; the current profile photo flow still uses Local Storage.
-- Add database integration tests that impersonate anon, two different authenticated users, an approved teacher, an unapproved teacher, and the founder.
-- Verify Storage HTTP denial for private objects and signed URL expiry using separate real accounts.
-- Define safe cleanup for replaced/orphaned avatar objects and migration of existing Local Storage photos.
+- The main index.html profile-photo editor is now connected to private Supabase Storage. Upload requires an authenticated user; a short-lived signed URL must be created before the avatar_path pointer changes; the old object is removed only after the new pointer is confirmed.
+- Account-scoped cloud hydration runs on Supabase auth changes. Local photos tagged to the same account are migrated only after upload and signed-link creation succeed. Untagged legacy photos are not auto-assigned to an account, to prevent accidental cross-account disclosure.
+- Added frontend regression checks for cloud upload wiring, account-specific local staging, auth-change hydration, and cross-account local-photo isolation.
+- Added unit coverage for readback-before-pointer ordering, pointer-update failure cleanup, old-object cleanup ordering, cleanup failures, and account path rejection.
+- GitHub Actions run #2255 passed Deno checks and the disposable PostgreSQL Storage integration tests for the preceding hardening commit. A fresh run is required for the latest readback-order changes.
+- Still required: verify signed URL fetch and expiry against actual Supabase Storage HTTP with separate real accounts; add bounded retry/cleanup for orphaned files; test session refresh and multi-tab behavior; and perform real two-account/two-device tests on Vivo and iPhone.
 - Do not apply this migration to Live Supabase, merge PR #1, or deploy until the owner explicitly approves after branch CI and acceptance tests pass.
