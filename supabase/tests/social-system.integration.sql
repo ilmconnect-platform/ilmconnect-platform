@@ -66,6 +66,15 @@ values
   ('22222222-2222-4222-8222-222222222222',
    '33333333-3333-4333-8333-333333333333');
 
+-- Seed another user's engagement so the authenticated student can prove
+-- that DELETE policies do not permit cross-account removal.
+insert into public.lecture_likes (user_id, lecture_id)
+values ('22222222-2222-4222-8222-222222222222',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.lecture_comments (user_id, lecture_id, body)
+values ('22222222-2222-4222-8222-222222222222',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Teacher-owned comment.');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 
@@ -180,11 +189,39 @@ begin
     raise exception 'like count must equal persisted like rows';
   end if;
   if (select count(*) from public.lecture_comments
-      where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 1 then
+      where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 2 then
     raise exception 'comment count must equal persisted comment rows';
   end if;
+
+  -- DELETE filtered to a different owner must affect zero rows, not another
+  -- user's follow, like, or comment.
+  delete from public.teacher_follows
+  where follower_id = '33333333-3333-4333-8333-333333333333'
+    and teacher_id = '22222222-2222-4222-8222-222222222222';
+  delete from public.lecture_likes
+  where user_id = '22222222-2222-4222-8222-222222222222'
+    and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  delete from public.lecture_comments
+  where user_id = '22222222-2222-4222-8222-222222222222'
+    and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+  if not exists (select 1 from public.teacher_follows
+      where follower_id = '33333333-3333-4333-8333-333333333333'
+        and teacher_id = '22222222-2222-4222-8222-222222222222') then
+    raise exception 'user deleted another account follow';
+  end if;
+  if not exists (select 1 from public.lecture_likes
+      where user_id = '22222222-2222-4222-8222-222222222222'
+        and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+    raise exception 'user deleted another account like';
+  end if;
+  if not exists (select 1 from public.lecture_comments
+      where user_id = '22222222-2222-4222-8222-222222222222'
+        and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then
+    raise exception 'user deleted another account comment';
+  end if;
 end
-$$;
+$;
 
 -- A user may remove their own follow/like/comment, but cannot remove another user's.
 delete from public.teacher_follows
