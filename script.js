@@ -1,4 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { uploadProfilePhoto, loadProfilePhoto } from "./profile-photo-cloud.js";
 import { lookupDictionaryWord } from "./dictionary-core.js";
 import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
 import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment, deleteLectureComment, listUserNotifications, markUserNotificationRead } from "./social-service.js";
@@ -438,30 +439,51 @@ function cancelProfilePhotoEdit() {
   if (status) status.textContent = "Picture selection cancelled.";
 }
 
-function commitProfilePhotoEdit() {
+async function commitProfilePhotoEdit() {
   const canvas = document.getElementById("profilePhotoCanvas");
   const status = document.getElementById("profilePhotoStatus");
   if (!profilePhotoEditorImage || !canvas) return;
+  const say = (message) => { if (status) status.textContent = message; };
+  const button = document.querySelector("#profilePhotoEditor button[onclick='commitProfilePhotoEdit()']");
+  if (button) button.disabled = true;
   try {
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-    if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Image export failed");
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const user = authData?.user;
+    if (authError || !user?.id) throw new Error("Please sign in before saving a cloud profile picture.");
+    const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Image export failed.")), "image/jpeg", 0.88));
+    let previousPath = null;
+    try {
+      const previous = await loadProfilePhoto(supabase, user.id);
+      previousPath = previous?.path || null;
+    } catch (error) {
+      throw new Error("Could not verify your current cloud picture. The old picture was kept; please retry.");
+    }
+    const uploaded = await uploadProfilePhoto(supabase, user.id, blob, { previousPath });
+    if (!uploaded.verified || !uploaded.signedUrl) {
+      throw new Error("The new picture uploaded, but private readback could not be verified. Your previous picture was kept.");
+    }
     const meta = getJson(IC_STORAGE.profileMeta, {});
-    meta.photo = dataUrl;
+    delete meta.photo;
+    meta.photoOwnerId = user.id;
+    meta.photoPath = uploaded.path;
     if (setJson(IC_STORAGE.profileMeta, meta) === false) {
-      throw new Error("Profile photo storage write failed");
+      say("Cloud picture saved. This browser could not update its local cache.");
+    } else {
+      say(uploaded.previousPhotoCleanupPending
+        ? "Cloud picture saved. Previous picture cleanup will need a retry."
+        : "Profile picture saved securely to your IlmConnect account.");
     }
-    const savedMeta = getJson(IC_STORAGE.profileMeta, {});
-    if (!savedMeta || savedMeta.photo !== dataUrl) {
-      throw new Error("Profile photo could not be persisted");
-    }
+    const image = document.getElementById("profilePhotoPreview");
+    if (image) { image.src = uploaded.signedUrl; image.hidden = false; }
     profilePhotoEditorImage = null;
-    if (document.getElementById("profilePhotoEditor")) document.getElementById("profilePhotoEditor").style.display = "none";
+    const editor = document.getElementById("profilePhotoEditor");
+    if (editor) editor.style.display = "none";
     const input = document.getElementById("profilePhotoFile");
     if (input) input.value = "";
-    if (status) status.textContent = "Profile picture edited and saved.";
-    renderProfilePhoto();
   } catch (error) {
-    if (status) status.textContent = "Could not save this image. Browser storage may be full.";
+    say(error.message || "Could not save this cloud picture. Your previous picture was kept.");
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
@@ -1378,19 +1400,67 @@ async function openTeacherProfileModal(teacherName, teacherId) {
   } catch (error) { /* Keep all profile social counts unavailable unless confirmed by Supabase. */ }
 }
 
+let profilePhotoAccountGeneration = 0;
+
 function renderProfilePhoto() {
   const image = document.getElementById("profilePhotoPreview");
   if (!image) return;
+  const session = getSession();
   const meta = getJson(IC_STORAGE.profileMeta, {});
-  const photo = typeof meta.photo === "string" && meta.photo.startsWith("data:image/")
+  const photo = session?.userId && meta.photoOwnerId === session.userId &&
+    typeof meta.photo === "string" && meta.photo.startsWith("data:image/")
     ? meta.photo
     : "";
   if (photo) {
     image.src = photo;
     image.hidden = false;
-  } else {
+  } else if (!meta.photoPath) {
     image.removeAttribute("src");
     image.hidden = true;
+  }
+}
+
+async function syncProfilePhotoForSession(session) {
+  const generation = ++profilePhotoAccountGeneration;
+  const image = document.getElementById("profilePhotoPreview");
+  if (!session?.user?.id) {
+    if (image) { image.removeAttribute("src"); image.hidden = true; }
+    return;
+  }
+  const userId = session.user.id;
+  try {
+    const cloud = await loadProfilePhoto(supabase, userId);
+    if (generation !== profilePhotoAccountGeneration) return;
+    if (cloud?.signedUrl) {
+      if (image) { image.src = cloud.signedUrl; image.hidden = false; }
+      const meta = getJson(IC_STORAGE.profileMeta, {});
+      if (meta.photoOwnerId === userId && meta.photo) {
+        delete meta.photo;
+        meta.photoPath = cloud.path;
+        setJson(IC_STORAGE.profileMeta, meta);
+      }
+      return;
+    }
+
+    // Migrate only a locally tagged photo belonging to this exact account.
+    // Untagged legacy photos are deliberately not assigned to whichever account signs in.
+    const meta = getJson(IC_STORAGE.profileMeta, {});
+    if (meta.photoOwnerId !== userId || typeof meta.photo !== "string" || !meta.photo.startsWith("data:image/")) {
+      if (image) { image.removeAttribute("src"); image.hidden = true; }
+      return;
+    }
+    const legacyBlob = await (await fetch(meta.photo)).blob();
+    const uploaded = await uploadProfilePhoto(supabase, userId, legacyBlob);
+    if (!uploaded.verified || !uploaded.signedUrl || generation !== profilePhotoAccountGeneration) return;
+    if (image) { image.src = uploaded.signedUrl; image.hidden = false; }
+    const latest = getJson(IC_STORAGE.profileMeta, {});
+    if (latest.photoOwnerId === userId && latest.photo === meta.photo) {
+      delete latest.photo;
+      latest.photoPath = uploaded.path;
+      setJson(IC_STORAGE.profileMeta, latest);
+    }
+  } catch (error) {
+    // Keep an account-owned local copy intact when cloud sync/readback fails.
   }
 }
 
@@ -2030,8 +2100,10 @@ supabase.auth.onAuthStateChange((_event, session) => {
   applyRolePermissions();
   if (!session) {
     localStorage.removeItem(IC_STORAGE.session);
+    syncProfilePhotoForSession(null);
     return;
   }
+  syncProfilePhotoForSession(session);
   verifySessionRoleFromSupabase();
 });
 
