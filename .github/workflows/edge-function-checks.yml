@@ -1,4 +1,5 @@
 name: Edge Function checks
+# Profile photo cloud sync coverage is intentionally included on this feature branch.
 
 on:
   pull_request:
