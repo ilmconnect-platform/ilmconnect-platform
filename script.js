@@ -575,21 +575,21 @@ async function openLiveCamera() {
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
 
-  // Reuse an already-open camera stream instead of requesting a second one.
-  const activeVideoTrack = cameraStream?.getVideoTracks?.().find((track) => track.readyState === "live");
-  if (activeVideoTrack) {
-    if (video) {
-      video.srcObject = cameraStream;
-      applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
-      video.style.display = "block";
-      await video.play();
-    }
-    if (status) status.textContent = "Camera is already live. Tap Record / Capture.";
-    return;
-  }
-  if (cameraStream) releaseLiveCameraTracks();
-
   try {
+    // Reuse an already-open camera stream instead of requesting a second one.
+    const activeVideoTrack = cameraStream?.getVideoTracks?.().find((track) => track.readyState === "live");
+    if (activeVideoTrack) {
+      if (video) {
+        video.srcObject = cameraStream;
+        applyCameraFilter(document.getElementById("cameraFilterSelect")?.value || "natural");
+        video.style.display = "block";
+        await video.play();
+      }
+      if (status) status.textContent = "Camera is already live. Tap Record / Capture.";
+      return;
+    }
+    if (cameraStream) releaseLiveCameraTracks();
+
     if (!navigator.mediaDevices?.getUserMedia) {
       if (status) status.textContent = "Opening phone camera...";
       triggerNativeCameraFallback(status);
@@ -597,13 +597,14 @@ async function openLiveCamera() {
     }
 
     const constraintsList = getCameraConstraintProfiles();
-
     let stream = null;
     for (const constraints of constraintsList) {
       try {
         stream = await navigator.mediaDevices.getUserMedia(constraints);
         if (stream) break;
-      } catch (e) {}
+      } catch (error) {
+        // Try a less demanding profile; the final fallback is the native picker.
+      }
     }
 
     if (!stream) {
@@ -627,7 +628,7 @@ async function openLiveCamera() {
       await video.play();
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
-  } catch (e) {
+  } catch (error) {
     releaseLiveCameraTracks();
     if (status) status.textContent = "Camera preview could not start — opening phone camera...";
     triggerNativeCameraFallback(status);
