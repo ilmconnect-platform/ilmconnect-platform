@@ -27,6 +27,7 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
 let lectureUploadInProgress = false;
+let activeLectureUploadXhr = null;
 let cameraRecordingCanvas = null;
 let cameraRecordingStream = null;
 let cameraRecordingAnimationFrame = null;
@@ -103,11 +104,20 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
   try {
     await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    activeLectureUploadXhr = xhr;
+    const cancelButton = document.getElementById("cancelLectureUploadBtn");
+    if (cancelButton) cancelButton.disabled = false;
     xhr.open("POST", uploadUrl, true);
     // Avoid an upload spinner hanging forever on an unstable mobile connection.
     xhr.timeout = 10 * 60 * 1000;
-    xhr.ontimeout = () => reject(new Error("Upload timed out. Check your internet connection and try again."));
-    xhr.onabort = () => reject(new Error("Upload was cancelled before it completed."));
+    xhr.ontimeout = () => {
+      if (activeLectureUploadXhr === xhr) activeLectureUploadXhr = null;
+      reject(new Error("Upload timed out. Check your internet connection and try again."));
+    };
+    xhr.onabort = () => {
+      if (activeLectureUploadXhr === xhr) activeLectureUploadXhr = null;
+      reject(new Error("Upload was cancelled before it completed."));
+    };
     xhr.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
     xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
     xhr.setRequestHeader("x-upsert", "false");
@@ -128,6 +138,7 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
       }
     };
     xhr.onload = () => {
+      if (activeLectureUploadXhr === xhr) activeLectureUploadXhr = null;
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(100, file.size, file.size);
         resolve();
@@ -140,7 +151,10 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
         reject(new Error(msg));
       }
     };
-    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.onerror = () => {
+      if (activeLectureUploadXhr === xhr) activeLectureUploadXhr = null;
+      reject(new Error("Network error during upload"));
+    };
     xhr.send(file);
     });
   } catch (error) {
@@ -150,6 +164,19 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     throw uploadError;
   }
   return filePath;
+}
+
+function cancelLectureUpload() {
+  const status = document.getElementById("lectureUploadStatus");
+  if (!lectureUploadInProgress) return;
+  if (!activeLectureUploadXhr) {
+    if (status) status.textContent = "The file transfer has finished. Please wait while IlmConnect safely completes or cleans up the upload.";
+    return;
+  }
+  const button = document.getElementById("cancelLectureUploadBtn");
+  if (button) { button.disabled = true; button.textContent = "Cancelling…"; }
+  if (status) status.textContent = "Cancelling upload and cleaning up any partial file…";
+  activeLectureUploadXhr.abort();
 }
 
 async function cleanupFailedLectureUpload(bucket, filePath) {
@@ -946,7 +973,10 @@ async function publishTeacherLectureEnhanced() {
         status.textContent += " The uploaded file could not be automatically removed; it remains private and needs Founder cleanup.";
       }
     }
+    activeLectureUploadXhr = null;
     setUploadLoader(false, "", 0);
+    const cancelButton = document.getElementById("cancelLectureUploadBtn");
+    if (cancelButton) { cancelButton.disabled = false; cancelButton.textContent = "Cancel upload"; }
     lectureUploadInProgress = false;
   }
 }
@@ -1214,9 +1244,50 @@ function renderTeacherProfileVideos() {
   if (!box) return;
   const session = getSession();
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => session?.userId && p.teacherId === session.userId);
-  box.innerHTML = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">${escapeHtml(p.cls)} • ♥ <span data-own-video-likes="${escapeHtml(p.id)}">—</span></span></div>`).join('') : `<div class="meta">No videos posted by this profile yet.</div>`;
+  box.innerHTML = posts.length ? posts.map((p) => `<div class="dict-row own-lecture-row" data-own-lecture="${escapeHtml(p.id)}">
+    <div class="own-lecture-copy"><strong>${escapeHtml(p.title)}</strong><span class="meta">${escapeHtml(p.cls)} • ${escapeHtml(String(p.subject || "Other").toUpperCase())} • ${escapeHtml((p.mediaType || "video").toUpperCase())}${p.mediaType === "video" ? " • " + (getLecturePlayerLayout(p.videoFormat) === "short" ? "9:16 Short" : "16:9 Lecture") : ""} • ♥ <span data-own-video-likes="${escapeHtml(p.id)}">—</span></span><span class="meta">Status: ${escapeHtml(p.publicationStatus || "pending")}</span></div>
+    <button type="button" class="danger-action-btn" onclick="deleteOwnLecture('${escapeHtml(p.id)}', this)">Delete</button>
+  </div>`).join('') : `<div class="meta">No videos or PDFs posted by this profile yet.</div>`;
   if (!isOnlineDataAvailable()) return;
   hydrateOwnTeacherVideoLikes(posts);
+}
+
+async function deleteOwnLecture(lectureId, button) {
+  const status = document.getElementById("teacherProfileVideosStatus");
+  if (!lectureId || !isOnlineDataAvailable()) {
+    if (status) status.textContent = "Connect to the internet to delete your lecture securely.";
+    return;
+  }
+  if (!window.confirm("Delete this video or PDF from your profile and IlmConnect? This cannot be undone.")) return;
+  const originalLabel = button?.textContent || "Delete";
+  if (button) { button.disabled = true; button.textContent = "Deleting…"; }
+  if (status) status.textContent = "Verifying ownership and deleting your lecture…";
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const user = authData?.user;
+    if (authError || !user?.id) throw new Error("Please sign in again before deleting a lecture.");
+    const localSession = getSession();
+    if (localSession?.userId && localSession.userId !== user.id) throw new Error("Your active account changed. Refresh your profile and try again.");
+    const { data, error } = await supabase.rpc("delete_own_lecture", { p_lecture_id: lectureId });
+    if (error) throw new Error(error.message || "The lecture could not be deleted.");
+    const deletion = Array.isArray(data) ? data[0] : data;
+    if (!deletion?.deleted) throw new Error("The server did not confirm the deletion.");
+    let storageWarning = "";
+    if (deletion.bucket_id && deletion.object_path) {
+      const { error: storageError } = await supabase.storage.from(deletion.bucket_id).remove([deletion.object_path]);
+      if (storageError) storageWarning = " The lecture record is deleted, but its private media file could not be removed automatically and needs secure cleanup.";
+    }
+    const cached = getJson(IC_STORAGE.lectures, []).filter((item) => item.id !== lectureId);
+    setJson(IC_STORAGE.lectures, cached);
+    setJson(IC_STORAGE.saved, getJson(IC_STORAGE.saved, []).filter((item) => item.id !== lectureId));
+    renderTeacherProfileVideos();
+    renderHomeFeedPosts(activeSubjectFilter);
+    renderLecturesList();
+    if (status) status.textContent = "Your lecture has been deleted from your profile and the platform." + storageWarning;
+  } catch (error) {
+    if (status) status.textContent = error?.message || "Deletion failed. Your lecture has not been intentionally removed from storage.";
+    if (button) { button.disabled = false; button.textContent = originalLabel; }
+  }
 }
 
 async function hydrateOwnTeacherVideoLikes(posts) {
