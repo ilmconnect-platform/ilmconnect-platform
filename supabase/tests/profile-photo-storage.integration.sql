@@ -56,7 +56,7 @@ where id = '10000000-0000-4000-8000-000000000001';
 
 -- The new avatar grant must not expand existing profile privileges: users
 -- cannot promote themselves or approve their own teacher publication status.
-do $
+do $profile_photo_privilege$
 begin
   begin
     update public.profiles set role = 'founder'
@@ -74,7 +74,7 @@ begin
     null;
   end;
 end
-$;
+$profile_photo_privilege$;
 
 reset role;
 
