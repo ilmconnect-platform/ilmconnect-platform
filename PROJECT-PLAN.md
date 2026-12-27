@@ -1311,3 +1311,9 @@ Latest CI observation (27 December 2026):
 - The Deno type-check job completed successfully on code commit `8c9a46edfca07cd425e64d8074b9f05b218bffbc`; this included the frontend/service-worker syntax check and the new `video-format.test.js` step.
 - The PostgreSQL integration job was still running at the last check. The new isolated video-format migration fixture and assertions had not yet reached their execution steps, so SQL migration verification remains pending.
 - No real Android/iPhone device test has been performed by CI; Founder device acceptance remains outstanding.
+
+
+Final CI result for the dual-video implementation (workflow run #52045604085, code commit `8c9a46edfca07cd425e64d8074b9f05b218bffbc`):
+- **Deno type check: passed.** Frontend/service-worker syntax check and `video-format.test.js` both passed.
+- **NJP PostgreSQL integration job: passed.** The isolated fixture was created, the new migration applied successfully, and assertions passed for legacy NULL rows, both supported formats, invalid format rejection, and PDF/video metadata separation.
+- This verifies the migration in disposable CI PostgreSQL only; it does not apply it to Production and does not replace real-device acceptance.
