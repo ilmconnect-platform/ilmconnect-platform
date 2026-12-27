@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("./login.html", import.meta.url), "utf8");
+
+test("unconfigured identity providers are not presented as clickable login buttons", () => {
+  assert.doesNotMatch(html, /<button[^>]*class=["'][^"']*provider-btn/i);
+  assert.match(html, /Google, Phone OTP and Facebook sign-in are not connected yet/i);
+  assert.match(html, /role=["']status["']/);
+  assert.match(html, /id=["']loginSubmitBtn["']/);
+});
+
+test("email and password login remains the available interactive sign-in path", () => {
+  assert.match(html, /id=["']userId["']/);
+  assert.match(html, /id=["']userPass["']/);
+  assert.match(html, /onsubmit=["']submitLogin\(event\)["']/);
+});
