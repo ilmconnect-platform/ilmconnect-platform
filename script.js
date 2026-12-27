@@ -864,7 +864,11 @@ function openRelatedFullLecture(lectureId) {
     if (typeof showToast === "function") showToast("This full lecture is not currently available.");
     return false;
   }
-  renderHomeFeedPosts("all");
+  activeSubjectFilter = "all";
+  activeFeedMediaMode = "full_lectures";
+  document.querySelectorAll(".ic-subject-pills:not(.ic-feed-mode) .pill").forEach((button, index) => button.classList.toggle("active", index === 0));
+  document.querySelectorAll(".ic-feed-mode .pill").forEach((button) => button.classList.toggle("active", button.textContent.trim() === "Full Lectures"));
+  renderHomeFeedPosts("all", "full_lectures");
   const card = document.getElementById("lecture-" + CSS.escape(lectureId));
   if (!card) return false;
   card.scrollIntoView({ behavior: "smooth", block: "start" });
