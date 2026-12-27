@@ -51,5 +51,8 @@ test("privileged UI remains hidden until a server profile role is verified in th
   assert.match(appScript, /return hasVerifiedServerRole \? .* : "student"/);
   assert.match(appScript, /hasVerifiedServerRole = true/);
   assert.match(appScript, /hasVerifiedServerRole = false/);
+  assert.match(appScript, /onAuthStateChange\([\s\S]*?roleVerificationGeneration \+= 1/);
+  assert.match(appScript, /verificationGeneration !== roleVerificationGeneration/);
+  assert.match(appScript, /latestAuthSession\?\.user\?\.id !== user\.id/);
   assert.match(appScript, /onAuthStateChange\([\s\S]*?hasVerifiedServerRole = false/);
 });
