@@ -54,6 +54,28 @@ update public.profiles
 set avatar_path = '10000000-0000-4000-8000-000000000001/new-avatar.webp'
 where id = '10000000-0000-4000-8000-000000000001';
 
+-- The new avatar grant must not expand existing profile privileges: users
+-- cannot promote themselves or approve their own teacher publication status.
+do $
+begin
+  begin
+    update public.profiles set role = 'founder'
+    where id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'profile owner unexpectedly changed their account role';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.profiles set teacher_public_status = 'approved'
+    where id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'profile owner unexpectedly approved their own teacher status';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$;
+
 reset role;
 
 -- A different student cannot read another student's private avatar.
