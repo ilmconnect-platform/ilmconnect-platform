@@ -1083,7 +1083,7 @@ function renderHomeFeedPosts(subject = "all", mediaMode = activeFeedMediaMode) {
     const mediaHtml =
       p.mediaType === "pdf"
         ? `<div class="pdf-preview-box"><strong>PDF Notes:</strong> ${escapeHtml(p.title)} <a href="${escapeHtml(p.mediaUrl)}" onclick="return openLectureMedia(event, '${escapeHtml(p.id)}')" target="_blank" rel="noopener" style="margin-left:8px;color:#18d2b8;">Open PDF</a></div>`
-        : `<video class="reel-video lecture-player lecture-player--${getLecturePlayerLayout(p.videoFormat)}" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="metadata"></video>`;
+        : `<video class="reel-video lecture-player lecture-player--${getLecturePlayerLayout(p.videoFormat)}" src="${escapeHtml(p.mediaUrl)}" onerror="refreshLectureMedia(this, '${escapeHtml(p.id)}')" controls playsinline preload="none"></video>`;
 
     return `
       <article class="card lecture-card ${p.videoFormat === "short_vertical" ? "lecture-card--short" : ""}" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
