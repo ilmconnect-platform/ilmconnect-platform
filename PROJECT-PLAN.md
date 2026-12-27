@@ -1388,3 +1388,17 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - Test scrolling, playback, orientation changes, low-bandwidth behavior and control accessibility on real Android/Vivo and iPhone devices.
 - Consider autoplay only after explicit product review; current feed keeps native controls and does not force autoplay.
 - Complete RLS integration tests for pending/private related lecture targets.
+
+## Founder-controlled AI operations and emergency stop (27 December 2026)
+
+Status: requirements recorded; this is not a claim that a live AI control panel or provider shutdown has been implemented.
+
+- Add a Founder-only AI Operations panel backed by server-side controls. The browser must never be the authority for AI enablement and must never contain provider API keys or service-role credentials.
+- Provide a global AI emergency stop plus independent controls for each approved module (government jobs, scholarships, science dictionary, and any future AI feature). Enforce the state at every server/Edge Function entry point before provider calls, queue claims, retries, or scheduled work.
+- Emergency stop must deny new AI requests, pause AI queue claims and scheduled dispatch, and safely cancel or drain in-flight work where supported. Record any work that could not be cancelled and prevent its result from being published automatically.
+- Keep ordinary non-AI learning features available while AI is stopped. Show a clear unavailable/paused state to users instead of silently falling back to unapproved providers.
+- Require Founder authentication and a fresh confirmation for re-enabling AI. Use least-privilege server-side authorization; never let teachers or students change global or module switches.
+- Record append-only audit events for who changed each switch, previous/new state, reason, timestamp, affected module, and outcome. The switch change and its durable audit receipt must succeed or roll back together; define and test a recovery path before any production use.
+- Add provider-level operational guidance: the in-app switch stops IlmConnect from making AI calls, but cannot erase or uninstall an external AI provider. For a provider-side shutdown, revoke/rotate its API key and disable the provider project or billing in that provider's own console. Keep credentials server-side and document a break-glass credential-revocation procedure.
+- Add tests for global stop, per-module stop, unauthorized users, concurrent requests during shutdown, queued retries, scheduled jobs, audit failure/rollback, and safe re-enable. Verify the control against every AI entry point before release.
+- No AI provider integration, live switch activation, production migration, Edge Function deployment, NJP activation, merge, or live deployment is authorized by this planning entry.
