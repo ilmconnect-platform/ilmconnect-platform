@@ -39,7 +39,10 @@ drop policy if exists user_notifications_mark_own_read on public.user_notificati
 create policy user_notifications_mark_own_read
 on public.user_notifications for update to authenticated
 using (recipient_id = (select auth.uid()))
-with check (recipient_id = (select auth.uid()));
+with check (
+  recipient_id = (select auth.uid())
+  and read_at is not null
+);
 
 create or replace function private.insert_social_notification(
   target_recipient uuid,
@@ -124,6 +127,10 @@ begin
   return new;
 end;
 $trigger$;
+
+revoke all on function private.notify_teacher_follow() from public, anon, authenticated;
+revoke all on function private.notify_lecture_like() from public, anon, authenticated;
+revoke all on function private.notify_lecture_comment() from public, anon, authenticated;
 
 drop trigger if exists social_follow_notification on public.teacher_follows;
 create trigger social_follow_notification
