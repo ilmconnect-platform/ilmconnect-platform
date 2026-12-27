@@ -42,7 +42,7 @@ test("deletion uses authenticated owner-checked RPC before removing the private 
   assert.notEqual(rpcAt, -1);
   assert.notEqual(storageAt, -1);
   assert.ok(storageAt > rpcAt);
-  assert.match(source, /localSession\?\.userId !== user\.id/);
+  assert.match(source, /localSession\?\.userId && localSession\.userId !== user\.id/);
   assert.match(source, /setJson\(IC_STORAGE\.lectures, cached\)/);
 });
 
