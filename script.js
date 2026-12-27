@@ -58,7 +58,10 @@ function getJson(key, fallback) {
 function setJson(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 function getSession() {
@@ -444,7 +447,9 @@ function commitProfilePhotoEdit() {
     if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Image export failed");
     const meta = getJson(IC_STORAGE.profileMeta, {});
     meta.photo = dataUrl;
-    setJson(IC_STORAGE.profileMeta, meta);
+    if (setJson(IC_STORAGE.profileMeta, meta) === false) {
+      throw new Error("Profile photo storage write failed");
+    }
     const savedMeta = getJson(IC_STORAGE.profileMeta, {});
     if (!savedMeta || savedMeta.photo !== dataUrl) {
       throw new Error("Profile photo could not be persisted");
@@ -493,9 +498,10 @@ function saveProfilePhoto(input) {
     try {
       const meta = getJson(IC_STORAGE.profileMeta, {});
       meta.photo = reader.result;
-      setJson(IC_STORAGE.profileMeta, meta);
-      // setJson intentionally absorbs storage exceptions; verify the persisted value
-      // before telling the user the profile picture was saved.
+      if (setJson(IC_STORAGE.profileMeta, meta) === false) {
+        throw new Error("Profile picture storage write failed");
+      }
+      // Verify the persisted value before telling the user the profile picture was saved.
       const savedMeta = getJson(IC_STORAGE.profileMeta, {});
       if (!savedMeta || savedMeta.photo !== reader.result) {
         throw new Error("Profile picture could not be persisted");
