@@ -345,3 +345,16 @@ jobs:
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227140000_restrict_follow_visibility.sql
       - name: Verify social RLS, ownership, publication gates and true counts
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.integration.sql
+
+      - name: Create isolated social notifications test database
+        run: createdb ilmconnect_social_notifications_test
+      - name: Build social notifications auth/profile/lecture fixture
+        run: PGDATABASE=ilmconnect_social_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.bootstrap.sql
+      - name: Apply authenticated social schema for notifications
+        run: PGDATABASE=ilmconnect_social_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261226170000_create_authenticated_social_tables.sql
+      - name: Apply follow visibility and aggregate count policies
+        run: PGDATABASE=ilmconnect_social_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227140000_restrict_follow_visibility.sql
+      - name: Apply private social notification triggers and policies
+        run: PGDATABASE=ilmconnect_social_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227160000_create_private_social_notifications.sql
+      - name: Verify account-scoped social notifications and read state
+        run: PGDATABASE=ilmconnect_social_notifications_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-notifications.integration.sql
