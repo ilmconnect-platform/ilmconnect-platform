@@ -210,12 +210,23 @@ test("comment deletion reports failure without falsely refreshing the comment li
   assert.ok(deletion.indexOf("await deleteLectureComment") < deletion.indexOf("await openPostNotesModal"));
 });
 
-test("notification center never presents sample alerts or claims push delivery is active", () => {
-  const start = source.indexOf("function openNotifications()");
+test("notification center loads recipient-scoped database events without claiming push delivery", () => {
+  const start = source.indexOf("async function openNotifications()");
   const end = source.indexOf("\\nfunction openModalSheet", start);
   assert.ok(start >= 0 && end > start, "notification handler should be present");
   const handler = source.slice(start, end);
-  assert.match(handler, /not connected to a verified notification service yet/);
-  assert.match(handler, /No sample or fake alerts are shown/);
+  assert.match(handler, /supabase\\.auth\\.getUser\\(\\)/);
+  assert.match(handler, /listUserNotifications\\(supabase, authData\\.user\\.id, 25\\)/);
+  assert.match(handler, /escapeHtml\\(label\\)/);
+  assert.match(handler, /data-notification-id=/);
+  assert.match(handler, /markNotificationReadFromButton/);
   assert.doesNotMatch(handler, /push notifications? (?:enabled|active|delivered)/i);
+});
+
+test("notification reads use the authenticated recipient and invalidate stale account requests", () => {
+  assert.match(source, /markUserNotificationRead\\(supabase, authData\\.user\\.id, notificationId\\)/);
+  assert.match(source, /let socialNotificationRequestGeneration = 0/);
+  const authStart = source.indexOf("supabase.auth.onAuthStateChange((_event, session) =>");
+  const authEnd = source.indexOf("\\n});", authStart);
+  assert.match(source.slice(authStart, authEnd), /socialNotificationRequestGeneration \\+= 1/);
 });
