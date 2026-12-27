@@ -107,8 +107,18 @@ test("comment pagination is bounded and stable", async () => {
   await assert.rejects(listLectureComments(db, "lecture-1", 0, 51), /pageSize/);
 });
 
-test("comment deletion is scoped to the requesting user", async () => {
-  const db = mockSupabase([{ error: null }]);
+test("comment deletion is scoped to the requesting user and confirms the deleted row", async () => {
+  const db = mockSupabase([{ data: { id: "comment-1" }, error: null }]);
   assert.equal(await deleteLectureComment(db, "student-1", "comment-1"), true);
   assert.deepEqual(db.calls[0].filters, [["id", "comment-1"], ["user_id", "student-1"]]);
+  assert.deepEqual(db.calls[0].operations.at(-1), ["select", "id"]);
+});
+
+test("comment deletion reports no success when RLS hides a non-owned row", async () => {
+  const db = mockSupabase([{ data: null, error: null }]);
+  await assert.rejects(
+    deleteLectureComment(db, "student-2", "student-1-comment"),
+    /not found or you do not have permission/
+  );
+  assert.deepEqual(db.calls[0].filters, [["id", "student-1-comment"], ["user_id", "student-2"]]);
 });
