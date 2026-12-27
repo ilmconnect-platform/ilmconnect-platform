@@ -1299,3 +1299,9 @@ Branch-only implementation started after the format requirement was confirmed:
 - Updated the PWA cache version so mobile clients can fetch the new player styles and scripts.
 
 Still required: review the exact branch diff, run the complete CI suite, confirm the migration against a disposable/test database, and manually verify both player modes on Android Chrome/Vivo, iPhone Safari/PWA, tablet and desktop. Do not claim device compatibility until those checks are completed. PR #1 remains Draft and unmerged; no Live, Production Database, Edge Function or NJP changes are authorized by this implementation work.
+
+
+Implementation verification additions:
+- Wired `video-format.test.js` into the GitHub Actions workflow for both pull-request and branch-push path filters.
+- Added an isolated PostgreSQL fixture and integration test for the new migration: legacy NULL rows, both supported video formats, invalid-format rejection, and PDF/video metadata separation.
+- The updated workflow is running/queued on the latest branch commits; no pass result is claimed until the final head's run completes.
