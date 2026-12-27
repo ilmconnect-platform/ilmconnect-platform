@@ -83,6 +83,7 @@ test("database relationship migration is included in isolated PostgreSQL CI", ()
   assert.match(migration, /v_owner IS DISTINCT FROM NEW\.created_by/);
   assert.match(migration, /target\.video_format IS DISTINCT FROM 'full_lecture'/);
   assert.match(migration, /ON DELETE SET NULL/);
+  assert.match(migration, /FOR UPDATE;/);
   assert.match(integration, /cross-teacher relationship was accepted/);
   assert.match(integration, /linked full lecture changed into a short clip/);
   assert.match(integration, /deleting a full lecture must safely clear the clip relationship/);
