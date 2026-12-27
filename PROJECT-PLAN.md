@@ -1402,3 +1402,30 @@ Status: requirements recorded; this is not a claim that a live AI control panel 
 - Add provider-level operational guidance: the in-app switch stops IlmConnect from making AI calls, but cannot erase or uninstall an external AI provider. For a provider-side shutdown, revoke/rotate its API key and disable the provider project or billing in that provider's own console. Keep credentials server-side and document a break-glass credential-revocation procedure.
 - Add tests for global stop, per-module stop, unauthorized users, concurrent requests during shutdown, queued retries, scheduled jobs, audit failure/rollback, and safe re-enable. Verify the control against every AI entry point before release.
 - No AI provider integration, live switch activation, production migration, Edge Function deployment, NJP activation, merge, or live deployment is authorized by this planning entry.
+
+
+## 18. Personal Assistant Hub: role-aware reminders and notifications (27 December 2026)
+
+Status: product requirements recorded; not yet implemented.
+
+### Purpose
+Provide one optional, accessible place where each account can see timely, relevant platform updates without receiving unnecessary notifications. This is a shared service across roles, not a claim that every person has identical needs.
+
+### Role-aware coverage
+- Students: upcoming tests, published results, followed-teacher updates, class/lecture announcements, and scholarship or government-job deadlines when the student has opted into those topics.
+- Teachers: application/review status, lecture or PDF upload status, content-review decisions, and relevant student activity.
+- Founder: security and audit alerts, moderation queues, platform health, and operational failures. Sensitive Founder alerts must never be exposed to student or teacher accounts.
+
+### User controls and accessibility
+- Provide a unified notification center with unread/read state, clear timestamps, and links to the relevant in-app destination.
+- Let users choose categories and delivery channels; provide quiet hours and a simple pause-all option. Essential security notices may be treated separately and clearly explained.
+- Support Urdu, Sindhi, and English labels, keyboard/screen-reader access, low-bandwidth loading, and mobile layouts.
+- Avoid sending duplicate alerts; group repeated events and respect user preferences. Never reveal private application, test-answer, moderation, or account data in notification previews.
+
+### Security and reliability gates
+- Enforce recipient authorization and notification visibility in the database/server, not only in browser UI.
+- Store only the minimum notification data; resolve sensitive details after the user opens an authenticated destination.
+- Add tests for cross-user isolation, role boundaries, preference enforcement, duplicate delivery, read-state updates, and failed-delivery retry behavior.
+- Do not send push notifications until device-token consent, token rotation/deletion, and platform delivery configuration are verified.
+- Keep this feature independent of AI so the notification center and ordinary learning updates continue to work when AI is paused.
+- No production migration, live push activation, merge, or live deployment is authorized by this planning entry.
