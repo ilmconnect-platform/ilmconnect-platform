@@ -134,7 +134,7 @@
         <button type="button" class="ic-shortcut ic-red" onclick="switchTab('lectures')"><span>▤</span><strong>PDF Notes</strong><small>All boards</small></button>
         <button type="button" class="ic-shortcut ic-green" onclick="switchTab('mcqs')"><span>✓</span><strong>Online Tests</strong><small>MCQ + Written</small></button>
         <button type="button" class="ic-shortcut ic-violet" onclick="switchTab('dictionary')"><span>文</span><strong>AI Dictionary</strong><small>English • Urdu • Sindhi</small></button>
-        <button type="button" class="ic-shortcut ic-cyan" onclick="switchTab('translator')"><span>⇄</span><strong>Translator</strong><small>Urdu • Sindhi • English</small></button>
+        <button type="button" class="ic-shortcut ic-cyan" onclick="switchTab('translator')"><span>⇄</span><strong>Translator</strong><small>Urdu • Sindhi • English • Chinese</small></button>
         <button type="button" class="ic-shortcut ic-orange" onclick="switchTab('scholarships')"><span>♙</span><strong>Jobs &amp; Scholarships</strong><small>Government &amp; verified</small></button>
         <button type="button" class="ic-shortcut ic-cyan" onclick="switchTab('profile')"><span>♙</span><strong>Teacher Profiles</strong><small>Follow • Like • Learn</small></button>
       </div>
@@ -168,21 +168,21 @@
     <section id="view-translator" class="app-view" data-module="translator" aria-label="Translator">
       <section class="ic-section-head">
         <div><span class="ic-kicker">LANGUAGE LEARNING TOOL</span><h2>Smart Translator</h2></div>
-        <span class="ic-live-dot">● 3 Languages</span>
+        <span class="ic-live-dot">● 4 Languages</span>
       </section>
       <div class="translator-app-card card">
-        <p class="meta">اردو • سنڌي • English — تین زبانوں کے درمیان آسان ترجمہ</p>
+        <p class="meta">اردو • سنڌي • English • 中文 — چار زبانوں کے درمیان آسان ترجمہ</p>
         <div class="translator-language-row">
           <div class="form-group"><label for="sourceLanguage">Translate from</label>
             <select id="sourceLanguage" class="select-input" aria-label="Source language">
               <option value="auto">Detect language</option>
-              <option value="ur">اردو</option><option value="sd">سنڌي</option><option value="en">English</option>
+              <option value="ur">اردو</option><option value="sd">سنڌي</option><option value="en">English</option><option value="zh">中文（简体）</option>
             </select>
           </div>
           <button type="button" id="swapLanguages" class="act-btn translator-swap" aria-label="Swap languages" title="Swap languages">⇄</button>
           <div class="form-group"><label for="targetLanguage">Translate to</label>
             <select id="targetLanguage" class="select-input" aria-label="Target language">
-              <option value="en">English</option><option value="ur">اردو</option><option value="sd">سنڌي</option>
+              <option value="en">English</option><option value="ur">اردو</option><option value="sd">سنڌي</option><option value="zh">中文（简体）</option>
             </select>
           </div>
         </div>
@@ -656,6 +656,6 @@
     }
   </script>
   <script type="module" src="script.js?v=20261227-teacher-media-controls"></script>
-  <script type="module" src="translator.js?v=20261227-app-screen"></script>
+  <script type="module" src="translator.js?v=20261227-four-languages"></script>
 </body>
 </html>
