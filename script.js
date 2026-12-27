@@ -914,15 +914,6 @@ async function publishTeacherLectureEnhanced() {
     if (status) status.textContent = "Only a short vertical clip can be linked to a full lecture.";
     return;
   }
-  if (relatedFullLectureId && !getJson(IC_STORAGE.lectures, []).some((lecture) =>
-    lecture.id === relatedFullLectureId &&
-    lecture.teacherId === authUser.id &&
-    lecture.mediaType === "video" &&
-    lecture.videoFormat === "full_lecture"
-  )) {
-    if (status) status.textContent = "Choose one of your own full lectures, or leave this optional field blank.";
-    return;
-  }
   const sizeLimit = getLectureUploadSizeLimit(isPdf);
   if (!Number.isFinite(file.size) || file.size <= 0) {
     if (status) status.textContent = "The selected file is empty or has an invalid size.";
@@ -963,6 +954,18 @@ async function publishTeacherLectureEnhanced() {
     lectureUploadInProgress = false;
     setUploadLoader(false, "", 0);
     if (status) status.textContent = e.message || "Account verification failed.";
+    return;
+  }
+
+  if (relatedFullLectureId && !getJson(IC_STORAGE.lectures, []).some((lecture) =>
+    lecture.id === relatedFullLectureId &&
+    lecture.teacherId === authUser.id &&
+    lecture.mediaType === "video" &&
+    lecture.videoFormat === "full_lecture"
+  )) {
+    lectureUploadInProgress = false;
+    setUploadLoader(false, "", 0);
+    if (status) status.textContent = "Choose one of your own full lectures, or leave this optional field blank.";
     return;
   }
 
