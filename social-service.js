@@ -21,9 +21,9 @@ export async function getTeacherSocialSummary(supabase, followerId, teacherId) {
   requireId(followerId, "followerId");
   requireId(teacherId, "teacherId");
   const [followers, following] = await Promise.all([
-    supabase.from("teacher_follows")
-      .select("follower_id", { count: "exact", head: true })
-      .eq("teacher_id", teacherId),
+    supabase.schema("private").rpc("approved_teacher_follower_count", {
+      target_teacher_id: teacherId
+    }),
     supabase.from("teacher_follows")
       .select("teacher_id")
       .eq("follower_id", followerId)
@@ -32,8 +32,9 @@ export async function getTeacherSocialSummary(supabase, followerId, teacherId) {
   ]);
   throwIfError(followers);
   throwIfError(following);
+  const followersCount = Number(followers.data ?? 0);
   return {
-    followersCount: Number.isInteger(followers.count) ? followers.count : 0,
+    followersCount: Number.isSafeInteger(followersCount) && followersCount >= 0 ? followersCount : 0,
     isFollowing: Boolean(following.data)
   };
 }
