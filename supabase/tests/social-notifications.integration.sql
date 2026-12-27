@@ -1,0 +1,98 @@
+-- Run only against the disposable social PostgreSQL CI database.
+\\set ON_ERROR_STOP on
+begin;
+
+insert into auth.users (id) values
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222'),
+ ('33333333-3333-4333-8333-333333333333')
+on conflict do nothing;
+
+set role service_role;
+insert into public.profiles (id, role, teacher_public_status, display_name)
+values
+ ('11111111-1111-4111-8111-111111111111','student','not_applicable','Student'),
+ ('22222222-2222-4222-8222-222222222222','teacher','approved','Approved teacher'),
+ ('33333333-3333-4333-8333-333333333333','student','not_applicable','Other student')
+on conflict (id) do nothing;
+
+insert into public.lectures (id,title,created_by,teacher_name,publication_status)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Notification test lecture',
+ '22222222-2222-4222-8222-222222222222','Approved teacher','published')
+on conflict (id) do nothing;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+
+insert into public.teacher_follows (follower_id,teacher_id)
+values ('11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222');
+insert into public.lecture_likes (user_id,lecture_id)
+values ('11111111-1111-4111-8111-111111111111',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into public.lecture_comments (user_id,lecture_id,body)
+values ('11111111-1111-4111-8111-111111111111',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Notification test comment.');
+
+do $$
+begin
+ if (select count(*) from public.user_notifications) <> 0 then
+   raise exception 'a non-recipient must not read another account notifications';
+ end if;
+ if not has_table_privilege('authenticated','public.user_notifications','SELECT')
+    or has_table_privilege('authenticated','public.user_notifications','INSERT')
+    or has_table_privilege('authenticated','public.user_notifications','DELETE')
+    or has_table_privilege('authenticated','public.user_notifications','UPDATE') then
+   -- Column-scoped UPDATE is expected; table-level UPDATE must remain false.
+   if has_table_privilege('authenticated','public.user_notifications','UPDATE') then
+     raise exception 'authenticated must not have table-wide notification update';
+   end if;
+ end if;
+end
+$$;
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+
+do $$
+declare n integer;
+begin
+ select count(*) into n from public.user_notifications;
+ if n <> 3 then raise exception 'expected follow, like and comment notifications; got %', n; end if;
+ if (select count(*) from public.user_notifications where read_at is null) <> 3 then
+   raise exception 'new notifications must start unread';
+ end if;
+end
+$$;
+
+-- Recipient may mark an owned notification read.
+update public.user_notifications set read_at = now()
+where recipient_id = '22222222-2222-4222-8222-222222222222'
+  and event_type = 'teacher_follow';
+do $$
+begin
+ if (select count(*) from public.user_notifications where read_at is not null) <> 1 then
+   raise exception 'recipient read-state update did not persist';
+ end if;
+end
+$$;
+
+-- Authenticated clients cannot create arbitrary notifications.
+do $$
+declare blocked boolean := false;
+begin
+ begin
+  insert into public.user_notifications(recipient_id,actor_id,event_type)
+  values ('22222222-2222-4222-8222-222222222222',
+          '11111111-1111-4111-8111-111111111111','teacher_follow');
+ exception when insufficient_privilege then blocked := true;
+ end;
+ if not blocked then raise exception 'client-created notification was not blocked'; end if;
+end
+$$;
+
+reset role;
+rollback;
+select 'social notifications integration checks passed' as result;
