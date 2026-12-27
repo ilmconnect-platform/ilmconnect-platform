@@ -96,3 +96,27 @@ test("lesson sharing uses a platform deep link and never exposes private media U
   assert.match(source, /data-lecture-id=/);
   assert.doesNotMatch(source, /navigator\.share\(\{ title: post\.title, text, url: post\.mediaUrl/);
 });
+
+
+test("comment modal rejects stale responses when a newer lecture is opened", () => {
+  assert.match(source, /let socialCommentsRequestGeneration = 0/);
+  assert.match(source, /const requestGeneration = \+\+socialCommentsRequestGeneration/);
+  assert.match(source, /if \(requestGeneration !== socialCommentsRequestGeneration\) return/);
+  assert.match(source, /if \(requestGeneration === socialCommentsRequestGeneration\)/);
+});
+
+test("comment posting reads the lecture ID from a data attribute, not interpolated JavaScript", () => {
+  assert.match(source, /data-comment-post-id=/);
+  assert.match(source, /function submitSocialCommentFromButton\(button\)/);
+  assert.match(source, /getAttribute\(["']data-comment-post-id["']\)/);
+  assert.doesNotMatch(source, /onclick=\\\"submitSocialComment\('/);
+});
+
+test("comment reads require authentication and posting confirms the active account", () => {
+  const start = source.indexOf("async function openPostNotesModal(postId)");
+  const end = source.indexOf("async function openTeacherProfileModal", start);
+  const commentFlow = source.slice(start, end);
+  assert.match(commentFlow, /supabase\.auth\.getUser\(\)/);
+  assert.match(commentFlow, /localSession\?\.userId && localSession\.userId !== data\.user\.id/);
+  assert.match(commentFlow, /button\.disabled = true/);
+});
