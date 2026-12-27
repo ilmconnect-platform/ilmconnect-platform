@@ -56,7 +56,7 @@ insert into public.lecture_comments (user_id,lecture_id,body)
 values ('11111111-1111-4111-8111-111111111111',
         'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Self-engagement test comment.');
 
-do $
+do $$
 begin
  if (select count(*) from public.user_notifications) <> 0 then
    raise exception 'a non-recipient must not read another account notifications';
