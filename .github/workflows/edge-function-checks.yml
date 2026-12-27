@@ -24,6 +24,7 @@ on:
       - "camera-feature.test.js"
       - "login.html"
       - "login-provider.test.js"
+      - "button-wiring.test.js"
       - "profile.html"
       - "student-tests.html"
       - "take-test.html"
@@ -91,6 +92,9 @@ jobs:
 
       - name: Test truthful login provider availability
         run: node --test login-provider.test.js
+
+      - name: Audit interactive button wiring
+        run: node --test button-wiring.test.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
