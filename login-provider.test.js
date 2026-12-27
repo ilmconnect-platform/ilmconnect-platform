@@ -39,9 +39,16 @@ test("cached privileged roles fail closed when server role verification is unava
     appScript.indexOf("function applyRolePermissions")
   );
   assert.match(resolver, /async function fetchProfileRole\(userId\)/);
-  assert.match(resolver, /return "student";/);
+  assert.match(resolver, /return null;/);
   assert.doesNotMatch(resolver, /fallbackRole/);
   assert.match(resolver, /clearCachedPrivilegedRole\(session\)/);
   assert.match(resolver, /if \(!isOnlineDataAvailable\(\)\)/);
   assert.match(resolver, /if \(!user\)/);
+});
+
+test("privileged UI remains hidden until a server profile role is verified in this page session", () => {
+  assert.match(appScript, /let hasVerifiedServerRole = false/);
+  assert.match(appScript, /return hasVerifiedServerRole \? .* : "student"/);
+  assert.match(appScript, /hasVerifiedServerRole = true/);
+  assert.match(appScript, /hasVerifiedServerRole = false/);
 });
