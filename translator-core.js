@@ -1,12 +1,11 @@
 export const TRANSLATOR_LANGUAGES = Object.freeze({
   ur: Object.freeze({ label: "اردو", direction: "rtl" }),
   sd: Object.freeze({ label: "سنڌي", direction: "rtl" }),
-  en: Object.freeze({ label: "English", direction: "ltr" }),
-  "zh-Hans": Object.freeze({ label: "简体中文", direction: "ltr" })
+  en: Object.freeze({ label: "English", direction: "ltr" })
 });
 
 export const TRANSLATOR_SOURCE_OPTIONS = Object.freeze([
-  "auto", "ur", "sd", "en", "zh-Hans"
+  "auto", "ur", "sd", "en"
 ]);
 
 export const TRANSLATOR_MAX_CODE_POINTS = 5000;
