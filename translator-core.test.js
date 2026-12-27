@@ -4,7 +4,8 @@ import {
   TRANSLATOR_LANGUAGES,
   TRANSLATOR_MAX_CODE_POINTS,
   buildTranslationRequest,
-  countUnicodeCodePoints
+  countUnicodeCodePoints,
+  getTranslatorTextDirection
 } from "./translator-core.js";
 
 const languages = Object.keys(TRANSLATOR_LANGUAGES);
@@ -100,4 +101,12 @@ test("rejects invalid configured limits", () => {
     buildTranslationRequest({ text: "hello", targetLanguage: "ur", maxCodePoints: 0 }).status,
     "invalid_limit"
   );
+});
+
+test("uses right-to-left direction for Urdu and Sindhi and left-to-right for English and Chinese", () => {
+  assert.equal(getTranslatorTextDirection("ur"), "rtl");
+  assert.equal(getTranslatorTextDirection("sd"), "rtl");
+  assert.equal(getTranslatorTextDirection("en"), "ltr");
+  assert.equal(getTranslatorTextDirection("zh"), "ltr");
+  assert.equal(getTranslatorTextDirection("unknown"), "auto");
 });
