@@ -142,7 +142,12 @@ export async function deleteLectureComment(supabase, userId, commentId) {
   const result = await supabase.from("lecture_comments")
     .delete()
     .eq("id", commentId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
   throwIfError(result);
+  if (!result.data?.id) {
+    throw new Error("Comment not found or you do not have permission to delete it.");
+  }
   return true;
 }
