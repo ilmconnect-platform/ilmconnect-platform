@@ -25,6 +25,16 @@ test("cloud photo hydration is account-scoped and keeps local data until cloud v
   assert.match(script, /syncProfilePhotoForSession\(null\)/);
 });
 
+test("account switch clears the previous avatar before requesting the next account photo", () => {
+  const start = script.indexOf("async function syncProfilePhotoForSession(session)");
+  const end = script.indexOf("\nfunction renderProfileStats()", start);
+  assert.ok(start >= 0 && end > start);
+  const body = script.slice(start, end);
+  const clearIndex = body.indexOf('image.removeAttribute("src")');
+  const loadIndex = body.indexOf("loadProfilePhoto(supabase, userId)");
+  assert.ok(clearIndex >= 0 && loadIndex > clearIndex);
+});
+
 test("local fallback photo is never rendered across account boundaries", () => {
   const start = script.indexOf("function renderProfilePhoto()");
   const end = script.indexOf("\nasync function syncProfilePhotoForSession", start);
