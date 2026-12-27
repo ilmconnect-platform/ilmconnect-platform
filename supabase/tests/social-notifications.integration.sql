@@ -53,6 +53,24 @@ $$;
 
 reset role;
 set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+
+-- A different authenticated account cannot mark another recipient's notification read.
+do $
+declare affected integer;
+begin
+ update public.user_notifications set read_at = now()
+ where recipient_id = '22222222-2222-4222-8222-222222222222'
+   and event_type = 'teacher_follow';
+ get diagnostics affected = row_count;
+ if affected <> 0 then
+   raise exception 'non-recipient unexpectedly changed another account notification';
+ end if;
+end
+$;
+
+reset role;
+set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 
 do $$
