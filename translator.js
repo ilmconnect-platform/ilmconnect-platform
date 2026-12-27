@@ -2,7 +2,8 @@ import {
   TRANSLATOR_MAX_CODE_POINTS,
   TRANSLATOR_LANGUAGES,
   buildTranslationRequest,
-  countUnicodeCodePoints
+  countUnicodeCodePoints,
+  getTranslatorTextDirection
 } from "./translator-core.js";
 
 const sourceLanguage = document.getElementById("sourceLanguage");
@@ -22,8 +23,8 @@ function updateCount() {
 function updateDirection() {
   const targetCode = targetLanguage.value;
   const sourceCode = sourceLanguage.value;
-  result.dir = TRANSLATOR_LANGUAGES[targetCode]?.direction || "auto";
-  sourceText.dir = TRANSLATOR_LANGUAGES[sourceCode]?.direction || "auto";
+  result.dir = getTranslatorTextDirection(targetCode);
+  sourceText.dir = getTranslatorTextDirection(sourceCode);
   sourceText.lang = sourceCode === "auto" ? "" : sourceCode;
   result.lang = targetCode;
 }
