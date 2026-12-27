@@ -241,6 +241,10 @@ end
 $$;
 
 
+-- Remove the student-owned fixture lecture before deleting its creator account.
+delete from public.lectures
+where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
 -- Removing an actor account preserves the recipient's notification history
 -- while anonymizing the actor reference; removing the recipient removes their inbox.
 delete from auth.users
