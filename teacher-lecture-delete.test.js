@@ -63,7 +63,7 @@ test("teacher profile sync includes own pending items and records publication st
 
 test("public lecture queries and UI never expose another teacher's pending content", () => {
   assert.match(source, /\.in\("publication_status", \["approved", "published"\]\)/);
-  assert.match(source, /let posts = getJson\(IC_STORAGE\.lectures, \[\]\)\.filter\(\(p\) =>/);
+  assert.match(source, /const allPublishedPosts = getJson\\(IC_STORAGE\\.lectures, \\[\\]\\)\\.filter\\(\\(p\\) =>/);
   assert.match(source, /const items = getJson\(IC_STORAGE\.lectures, \[\]\)\.filter\(\(p\) =>/);
   assert.match(source, /\["approved", "published"\]\.includes\(p\.publicationStatus \|\| "pending"\)/);
   assert.match(source, /\[\.\.\.publicRows, \.\.\.ownRows\]/);
