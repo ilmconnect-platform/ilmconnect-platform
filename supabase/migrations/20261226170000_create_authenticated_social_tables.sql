@@ -81,7 +81,7 @@ grant select, insert, delete on table public.lecture_comments to authenticated;
 drop policy if exists teacher_follows_read_authenticated on public.teacher_follows;
 create policy teacher_follows_read_authenticated
 on public.teacher_follows for select to authenticated
-using (true);
+using (follower_id = (select auth.uid()));
 
 drop policy if exists teacher_follows_insert_self_to_approved_teacher on public.teacher_follows;
 create policy teacher_follows_insert_self_to_approved_teacher
