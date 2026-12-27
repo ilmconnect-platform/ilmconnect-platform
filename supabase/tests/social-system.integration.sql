@@ -186,8 +186,8 @@ begin
   if not blocked then raise exception 'blank comment was not blocked'; end if;
 
   if (select count(*) from public.lecture_likes
-      where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 1 then
-    raise exception 'like count must equal persisted like rows';
+      where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 2 then
+    raise exception 'like count must include both seeded and authenticated persisted rows';
   end if;
   if (select count(*) from public.lecture_comments
       where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 2 then
