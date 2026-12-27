@@ -166,27 +166,69 @@ end
 $$;
 
 
--- Deleting referenced content must clean up dependent notifications without FK/check conflicts.
+-- A different authenticated student cannot delete another user's comment
+-- or indirectly remove its notification.
 reset role;
-set local role service_role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
 delete from public.lecture_comments
 where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
   and body = 'Notification test comment.';
-do $$
+do $
 begin
+ if not exists (
+   select 1 from public.lecture_comments
+   where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and body = 'Notification test comment.'
+     and user_id = '11111111-1111-4111-8111-111111111111'
+ ) then
+   raise exception 'non-owner unexpectedly deleted another student comment';
+ end if;
+ if not exists (
+   select 1 from public.user_notifications
+   where event_type = 'lecture_comment'
+     and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and comment_id in (
+       select id from public.lecture_comments
+       where body = 'Notification test comment.'
+     )
+ ) then
+   raise exception 'non-owner deletion attempt removed the comment notification';
+ end if;
+end
+$;
+
+-- The comment owner may delete their own comment; its notification must disappear.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+delete from public.lecture_comments
+where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  and body = 'Notification test comment.';
+do $
+begin
+ if exists (
+   select 1 from public.lecture_comments
+   where body = 'Notification test comment.'
+ ) then
+   raise exception 'comment owner could not delete their own comment';
+ end if;
  if exists (
    select 1 from public.user_notifications
    where event_type = 'lecture_comment'
      and lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
  ) then
-   raise exception 'deleting a comment did not cascade its notification';
+   raise exception 'deleting an owned comment did not cascade its notification';
  end if;
 end
-$$;
+$;
 
+-- Deleting a lecture must also remove its remaining like notification.
+reset role;
+set local role service_role;
 delete from public.lectures
 where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-do $$
+do $
 begin
  if exists (
    select 1 from public.user_notifications
@@ -195,7 +237,7 @@ begin
    raise exception 'deleting a lecture did not cascade its notifications';
  end if;
 end
-$$;
+$;
 
 reset role;
 rollback;
