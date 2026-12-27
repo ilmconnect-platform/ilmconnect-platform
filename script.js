@@ -1251,8 +1251,8 @@ async function copyShareLessonText() {
 }
 
 async function openPostNotesModal(postId) {
-  const requestGeneration = ++socialCommentsRequestGeneration;
   openModalSheet("<h3>Comments</h3><p class='meta'>Loading comments…</p>");
+  const requestGeneration = ++socialCommentsRequestGeneration;
   try {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData?.user?.id) throw new Error("Sign in to view and post comments.");
@@ -1870,6 +1870,7 @@ function shareLecture() { openModalSheet("<h3>Share</h3><p class='meta'>IlmConne
 function openNotifications() { openModalSheet("<h3>Notifications</h3><p class='meta'>The notification center is not connected to a verified notification service yet. No sample or fake alerts are shown.</p>"); }
 
 function openModalSheet(html) {
+  socialCommentsRequestGeneration += 1;
   const sheet = document.getElementById("appModalSheet");
   const panel = document.getElementById("appModalPanel");
   if (!sheet || !panel) return;
@@ -1878,6 +1879,7 @@ function openModalSheet(html) {
 }
 
 function closeModalSheet(e) {
+  socialCommentsRequestGeneration += 1;
   const sheet = document.getElementById("appModalSheet");
   if (!sheet) return;
   if (!e || e.target === sheet) sheet.style.display = "none";
