@@ -29,7 +29,7 @@ begin
   from public.profiles as profile
   where profile.id = v_user_id;
 
-  if v_role not in ('teacher', 'founder') then
+  if v_role is null or v_role not in ('teacher', 'founder') then
     raise exception 'Only a teacher or founder can delete their own lecture' using errcode = '42501';
   end if;
 
