@@ -77,6 +77,7 @@ for select
 to authenticated
 using (
   bucket_id = 'profile-photos'
+  and array_length(storage.foldername(name), 1) = 1
   and private.can_read_profile_photo((storage.foldername(name))[1])
 );
 
@@ -87,6 +88,7 @@ for update
 to authenticated
 using (
   bucket_id = 'profile-photos'
+  and array_length(storage.foldername(name), 1) = 1
   and (storage.foldername(name))[1] = (select auth.uid())::text
 )
 with check (
@@ -102,6 +104,7 @@ for delete
 to authenticated
 using (
   bucket_id = 'profile-photos'
+  and array_length(storage.foldername(name), 1) = 1
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
