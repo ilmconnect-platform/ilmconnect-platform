@@ -407,6 +407,10 @@ function updateProfilePhotoPreview() {
   const side = Math.min(canvas.width, canvas.height);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
+  const selectedFilter = document.getElementById("profilePhotoFilter")?.value || "natural";
+  if ("filter" in ctx && typeof getCameraFilterCss === "function") {
+    ctx.filter = getCameraFilterCss(selectedFilter);
+  }
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(profilePhotoEditorRotation * Math.PI / 180);
   const scale = side / Math.min(image.naturalWidth, image.naturalHeight) * zoom;
