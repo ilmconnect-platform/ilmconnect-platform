@@ -93,16 +93,18 @@ test("profile photo editor prepares a valid image and renders a square preview",
   let image;
   const calls = [];
   const canvasContext = {
+    filter: "none",
     clearRect(...args) { calls.push(["clear", ...args]); },
     save() { calls.push(["save"]); },
     translate(...args) { calls.push(["translate", ...args]); },
     rotate(value) { calls.push(["rotate", value]); },
-    drawImage(...args) { calls.push(["draw", ...args]); },
+    drawImage(...args) { calls.push(["draw", ...args, this.filter]); },
     restore() { calls.push(["restore"]); }
   };
   const canvas = { width: 320, height: 320, getContext() { return canvasContext; } };
   const editor = { style: { display: "none" } };
   const zoom = { value: "1" };
+  const photoFilter = { value: "warm" };
   const status = { textContent: "" };
   class FakeReader {
     constructor() { reader = this; }
@@ -116,10 +118,12 @@ test("profile photo editor prepares a valid image and renders a square preview",
   const context = {
     document: { getElementById(id) {
       return ({ profilePhotoStatus: status, profilePhotoEditor: editor,
-        profilePhotoCanvas: canvas, profilePhotoZoom: zoom })[id] || null;
+        profilePhotoCanvas: canvas, profilePhotoZoom: zoom,
+        profilePhotoFilter: photoFilter })[id] || null;
     } },
     FileReader: FakeReader,
     Image: FakeImage,
+    getCameraFilterCss(preset) { return preset === "warm" ? "sepia(0.16)" : "none"; },
     Math
   };
   vm.runInNewContext(source.slice(start, end) + "\ntarget = { prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto };", context);
@@ -128,6 +132,8 @@ test("profile photo editor prepares a valid image and renders a square preview",
   reader.onload();
   assert.equal(editor.style.display, "block");
   assert.equal(calls.some((call) => call[0] === "draw"), true);
+  assert.equal(calls.find((call) => call[0] === "draw").at(-1), "sepia(0.16)",
+    "selected photo filter must be rendered into the canvas before export");
   context.target.rotateProfilePhoto(90);
   assert.equal(calls.some((call) => call[0] === "rotate" && Math.abs(call[1] - Math.PI / 2) < 0.00001), true);
   const firstDraw = calls.find((call) => call[0] === "draw");
