@@ -1,0 +1,135 @@
+\set ON_ERROR_STOP on
+
+-- Apply the migration under the database owner before testing client roles.
+\ir ../migrations/20261227180000_create_private_profile_photo_storage.sql
+
+do $$
+begin
+  if not exists (
+    select 1 from storage.buckets
+    where id = 'profile-photos'
+      and public = false
+      and file_size_limit = 2097152
+      and allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
+  ) then
+    raise exception 'private profile photo bucket configuration mismatch';
+  end if;
+end
+$$;
+
+insert into storage.objects (bucket_id, name) values
+  ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.jpg'),
+  ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg'),
+  ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg');
+
+-- Owner can upload into their own first-level UUID folder.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+insert into storage.objects (bucket_id, name)
+values ('profile-photos', '10000000-0000-4000-8000-000000000001/new-avatar.webp');
+
+-- Cross-account and nested-folder uploads must fail closed.
+do $$
+begin
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('profile-photos', '20000000-0000-4000-8000-000000000002/other-user.jpg');
+    raise exception 'cross-account profile photo upload unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('profile-photos', '10000000-0000-4000-8000-000000000001/nested/avatar.jpg');
+    raise exception 'nested profile photo path unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+
+-- Profile owner may update only their own avatar_path row.
+update public.profiles
+set avatar_path = '10000000-0000-4000-8000-000000000001/new-avatar.webp'
+where id = '10000000-0000-4000-8000-000000000001';
+
+reset role;
+
+-- A different student cannot read another student's private avatar.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+do $$
+begin
+  if exists (
+    select 1 from storage.objects
+    where bucket_id = 'profile-photos'
+      and name = '10000000-0000-4000-8000-000000000001/avatar.jpg'
+  ) then
+    raise exception 'student could read another student private avatar';
+  end if;
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id = 'profile-photos'
+      and name = '30000000-0000-4000-8000-000000000003/avatar.jpg'
+  ) then
+    raise exception 'approved teacher avatar should be readable by signed-in students';
+  end if;
+  if exists (
+    select 1 from storage.objects
+    where bucket_id = 'profile-photos'
+      and name = '40000000-0000-4000-8000-000000000004/avatar.jpg'
+  ) then
+    raise exception 'unapproved teacher avatar must not be readable by students';
+  end if;
+end
+$$;
+reset role;
+
+-- Founder can read an unapproved teacher's private avatar for moderation.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000005', false);
+do $$
+begin
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id = 'profile-photos'
+      and name = '40000000-0000-4000-8000-000000000004/avatar.jpg'
+  ) then
+    raise exception 'founder should be able to read avatar for moderation';
+  end if;
+end
+$$;
+reset role;
+
+-- Anonymous callers have no object-table grant and cannot read private avatars.
+set role anon;
+do $$
+begin
+  begin
+    perform 1 from storage.objects;
+    raise exception 'anonymous object read unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+
+-- Verify the owner-only profile row policy did not permit a second account to
+-- change another user's avatar_path.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+update public.profiles
+set avatar_path = '20000000-0000-4000-8000-000000000002/forbidden.jpg'
+where id = '10000000-0000-4000-8000-000000000001';
+reset role;
+
+do $$
+begin
+  if (select avatar_path from public.profiles where id = '10000000-0000-4000-8000-000000000001')
+     <> '10000000-0000-4000-8000-000000000001/new-avatar.webp' then
+    raise exception 'another account changed the profile avatar_path';
+  end if;
+end
+$$;
