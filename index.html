@@ -154,6 +154,12 @@
         <button type="button" class="pill" onclick="filterFeed('mdcat', this)">MDCAT</button>
         <button type="button" class="pill" onclick="filterFeed('other', this)">Other</button>
       </nav>
+      <nav class="filter-pills ic-subject-pills ic-feed-mode" aria-label="Feed media type">
+        <button type="button" class="pill active" onclick="filterFeedMediaMode('all', this)">All</button>
+        <button type="button" class="pill" onclick="filterFeedMediaMode('shorts', this)">Shorts</button>
+        <button type="button" class="pill" onclick="filterFeedMediaMode('full_lectures', this)">Full Lectures</button>
+        <button type="button" class="pill" onclick="filterFeedMediaMode('pdf', this)">PDF Notes</button>
+      </nav>
       <div id="dynamicFeedContainer"></div>
       <div class="ic-empty-feed-hint">Only approved teacher content is shown here. Sign in to follow teachers, like lessons, comment and share.</div>
     </main>
