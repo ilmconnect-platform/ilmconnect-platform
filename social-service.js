@@ -151,3 +151,36 @@ export async function deleteLectureComment(supabase, userId, commentId) {
   }
   return true;
 }
+
+
+export async function listUserNotifications(supabase, userId, limit = 25) {
+  requireId(userId, "userId");
+  if (!Number.isInteger(limit) || limit < 1 || limit > SOCIAL_PAGE_SIZE_MAX) {
+    throw new RangeError(`limit must be between 1 and ${SOCIAL_PAGE_SIZE_MAX}.`);
+  }
+  const result = await supabase.from("user_notifications")
+    .select("id,actor_id,event_type,lecture_id,comment_id,created_at,read_at")
+    .eq("recipient_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  throwIfError(result);
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function markUserNotificationRead(supabase, userId, notificationId) {
+  requireId(userId, "userId");
+  requireId(notificationId, "notificationId");
+  const result = await supabase.from("user_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", notificationId)
+    .eq("recipient_id", userId)
+    .is("read_at", null)
+    .select("id")
+    .maybeSingle();
+  throwIfError(result);
+  if (!result.data?.id) {
+    throw new Error("Notification not found or you do not have permission to update it.");
+  }
+  return true;
+}
