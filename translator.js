@@ -20,11 +20,17 @@ function updateCount() {
   inputCount.setAttribute("aria-label", count + " of " + TRANSLATOR_MAX_CODE_POINTS + " characters");
 }
 function updateDirection() {
-  const code = targetLanguage.value;
-  result.dir = TRANSLATOR_LANGUAGES[code]?.direction || "auto";
+  const targetCode = targetLanguage.value;
+  const sourceCode = sourceLanguage.value;
+  result.dir = TRANSLATOR_LANGUAGES[targetCode]?.direction || "auto";
+  sourceText.dir = TRANSLATOR_LANGUAGES[sourceCode]?.direction || "auto";
+  sourceText.lang = sourceCode === "auto" ? "" : sourceCode;
+  result.lang = targetCode;
 }
+
 sourceText.addEventListener("input", updateCount);
 targetLanguage.addEventListener("change", updateDirection);
+sourceLanguage.addEventListener("change", updateDirection);
 
 document.getElementById("swapLanguages").addEventListener("click", () => {
   if (sourceLanguage.value === "auto") {
