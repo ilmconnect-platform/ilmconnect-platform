@@ -9,14 +9,15 @@ import {
 
 const languages = Object.keys(TRANSLATOR_LANGUAGES);
 
-test("supports exactly Urdu, Sindhi and English", () => {
-  assert.deepEqual(languages, ["ur", "sd", "en"]);
+test("supports Urdu, Sindhi, English and Simplified Chinese", () => {
+  assert.deepEqual(languages, ["ur", "sd", "en", "zh"]);
   assert.equal(TRANSLATOR_LANGUAGES.ur.direction, "rtl");
   assert.equal(TRANSLATOR_LANGUAGES.sd.direction, "rtl");
   assert.equal(TRANSLATOR_LANGUAGES.en.direction, "ltr");
+  assert.equal(TRANSLATOR_LANGUAGES.zh.direction, "ltr");
 });
 
-test("accepts all six directed language-pair routes", () => {
+test("accepts all twelve directed language-pair routes", () => {
   for (const sourceLanguage of languages) {
     for (const targetLanguage of languages) {
       if (sourceLanguage === targetLanguage) continue;
@@ -39,8 +40,8 @@ test("allows automatic source detection with each supported target", () => {
   }
 });
 
-test("rejects Hindi, Chinese and all unknown language codes", () => {
-  for (const unsupported of ["hi", "zh-Hans", "fr"]) {
+test("rejects Hindi, Traditional Chinese and all unknown language codes", () => {
+  for (const unsupported of ["hi", "zh-Hant", "fr"]) {
     assert.equal(
       buildTranslationRequest({ text: "hello", sourceLanguage: unsupported, targetLanguage: "ur" }).status,
       "unsupported_source_language"
@@ -60,8 +61,8 @@ test("rejects blank input and same-language translation", () => {
   );
 });
 
-test("counts Unicode code points and accepts mixed Urdu, Sindhi and English", () => {
-  const mixed = "اردو سنڌي English 😀";
+test("counts Unicode code points and accepts mixed Urdu, Sindhi, English and Chinese", () => {
+  const mixed = "اردو سنڌي English 中文 😀";
   assert.equal(countUnicodeCodePoints(mixed), Array.from(mixed).length);
   const result = buildTranslationRequest({
     text: mixed,
