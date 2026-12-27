@@ -117,3 +117,18 @@ a:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Translator is an in-app view, sharing the same IlmConnect app shell and cards. */
+.translator-language-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:8px;align-items:end}
+.translator-language-row .form-group{min-width:0}
+.translator-language-row select{width:100%;min-width:0;padding:11px 8px}
+.translator-swap{min-height:42px;padding:6px;font-size:19px}
+.translator-textarea{width:100%;min-height:150px;resize:vertical;padding:12px;border-radius:12px;border:1px solid var(--border);background:#081a45;color:var(--text);font:inherit;font-size:14px;line-height:1.65}
+.translator-count{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:10px}
+.translator-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.translator-actions .download-cta{margin-top:0}
+.translator-result{min-height:105px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:12px;border-radius:12px;background:rgba(3,20,58,.72);border:1px solid rgba(93,183,255,.45);font-size:14px}
+.translator-status{min-height:34px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.translator-privacy{margin:0 0 12px;font-size:11px;line-height:1.6}
+@media(max-width:360px){.translator-language-row{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);gap:5px}.translator-language-row select{font-size:11px;padding:10px 5px}}
