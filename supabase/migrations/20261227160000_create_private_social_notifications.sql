@@ -38,7 +38,10 @@ using (recipient_id = (select auth.uid()));
 drop policy if exists user_notifications_mark_own_read on public.user_notifications;
 create policy user_notifications_mark_own_read
 on public.user_notifications for update to authenticated
-using (recipient_id = (select auth.uid()))
+using (
+  recipient_id = (select auth.uid())
+  and read_at is null
+)
 with check (
   recipient_id = (select auth.uid())
   and read_at is not null
