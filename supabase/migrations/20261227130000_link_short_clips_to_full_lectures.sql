@@ -34,7 +34,7 @@ BEGIN
     INTO v_owner, v_media_type, v_video_format
   FROM public.lectures AS target
   WHERE target.id = NEW.related_full_lecture_id
-  FOR KEY SHARE;
+  FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Related full lecture does not exist'
