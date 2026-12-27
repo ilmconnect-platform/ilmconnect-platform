@@ -209,3 +209,13 @@ test("comment deletion reports failure without falsely refreshing the comment li
   assert.match(deletion, /Comment not deleted/);
   assert.ok(deletion.indexOf("await deleteLectureComment") < deletion.indexOf("await openPostNotesModal"));
 });
+
+test("notification center never presents sample alerts or claims push delivery is active", () => {
+  const start = source.indexOf("function openNotifications()");
+  const end = source.indexOf("\\nfunction openModalSheet", start);
+  assert.ok(start >= 0 && end > start, "notification handler should be present");
+  const handler = source.slice(start, end);
+  assert.match(handler, /not connected to a verified notification service yet/);
+  assert.match(handler, /No sample or fake alerts are shown/);
+  assert.doesNotMatch(handler, /push notifications? (?:enabled|active|delivered)/i);
+});
