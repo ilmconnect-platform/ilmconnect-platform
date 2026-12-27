@@ -34,6 +34,8 @@ on:
       - "founder-dashboard.html"
       - "dictionary-core.js"
       - "dictionary-core.test.js"
+      - "translator-core.js"
+      - "translator-core.test.js"
       - "dictionary-report-core.js"
       - "dictionary-report-core.test.js"
       - "founder-opportunity-review.js"
@@ -71,6 +73,8 @@ on:
       - "founder-dashboard.html"
       - "dictionary-core.js"
       - "dictionary-core.test.js"
+      - "translator-core.js"
+      - "translator-core.test.js"
       - "dictionary-report-core.js"
       - "dictionary-report-core.test.js"
       - "founder-opportunity-review.js"
@@ -88,7 +92,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Test multilingual dictionary subject and ambiguity rules
-        run: node --test dictionary-core.test.js dictionary-report-core.test.js
+        run: node --test dictionary-core.test.js dictionary-report-core.test.js translator-core.test.js
 
       - name: Test mobile PWA metadata and accessibility settings
         run: node --test pwa-metadata.test.js
