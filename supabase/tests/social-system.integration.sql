@@ -49,13 +49,22 @@ begin
      or has_table_privilege('authenticated', 'public.lecture_comments', 'UPDATE') then
     raise exception 'authenticated users must not update social rows directly';
   end if;
+
+  if has_function_privilege('anon', 'public.approved_teacher_follower_count(uuid)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.approved_teacher_follower_count(uuid)', 'EXECUTE') then
+    raise exception 'follower aggregate RPC must be authenticated-only';
+  end if;
 end
 $$;
 
--- A second follower exists to prove aggregate counts do not require exposing rows.
+-- Service-role fixture: include two followers for the approved teacher and
+-- one follow targeting a pending teacher, which must never expose a count.
 insert into public.teacher_follows (follower_id, teacher_id)
-values ('33333333-3333-4333-8333-333333333333',
-        '22222222-2222-4222-8222-222222222222');
+values
+  ('33333333-3333-4333-8333-333333333333',
+   '22222222-2222-4222-8222-222222222222'),
+  ('22222222-2222-4222-8222-222222222222',
+   '33333333-3333-4333-8333-333333333333');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
@@ -106,6 +115,11 @@ begin
   if public.approved_teacher_follower_count(
        '22222222-2222-4222-8222-222222222222') <> 2 then
     raise exception 'aggregate follower count must include all persisted followers';
+  end if;
+
+  if public.approved_teacher_follower_count(
+       '33333333-3333-4333-8333-333333333333') <> 0 then
+    raise exception 'pending teacher follower count must remain hidden';
   end if;
 end
 $$;
