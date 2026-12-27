@@ -76,6 +76,7 @@ function makeSupabase(options = {}) {
 
 const userId = "10000000-0000-4000-8000-000000000001";
 const blob = { type: "image/jpeg", size: 1024 };
+const fetchOk = async () => ({ ok: true, blob: async () => blob });
 
 test("profile photo blob validation accepts supported images within the private bucket limit", () => {
   assert.equal(isValidProfilePhotoBlob(blob), true);
@@ -86,7 +87,7 @@ test("profile photo blob validation accepts supported images within the private 
 
 test("cloud upload uses the signed-in user's UUID folder and writes only avatar_path", async () => {
   const h = makeSupabase();
-  const result = await uploadProfilePhoto(h.client, userId, blob, { makeId: () => "photo-id" });
+  const result = await uploadProfilePhoto(h.client, userId, blob, { makeId: () => "photo-id", fetchImpl: fetchOk });
   assert.equal(result.path, userId + "/photo-id.jpg");
   assert.deepEqual(h.calls.find((x) => x[0] === "update")[1], { avatar_path: result.path });
   assert.deepEqual(h.calls.find((x) => x[0] === "eq"), ["eq", "id", userId]);
@@ -124,6 +125,21 @@ test("old avatar and profile pointer are retained when private readback fails", 
       previousPath: userId + "/old-photo.jpg"
     }),
     /private readback failed/
+  );
+  assert.equal(h.calls.some((x) => x[0] === "update"), false);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/new-photo.jpg"), true);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/old-photo.jpg"), false);
+});
+
+test("failed actual signed URL fetch removes the new object and leaves profile pointer unchanged", async () => {
+  const h = makeSupabase();
+  await assert.rejects(
+    uploadProfilePhoto(h.client, userId, blob, {
+      makeId: () => "new-photo",
+      previousPath: userId + "/old-photo.jpg",
+      fetchImpl: async () => ({ ok: false, blob: async () => blob })
+    }),
+    /could not be downloaded/i
   );
   assert.equal(h.calls.some((x) => x[0] === "update"), false);
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/new-photo.jpg"), true);
