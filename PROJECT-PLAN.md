@@ -1284,3 +1284,18 @@ IlmConnect must support both viewing and publishing formats; neither replaces th
 - Verify portrait and landscape playback on narrow Android screens, iPhone Safari/PWA, tablet, and desktop; test orientation changes, fullscreen support/fallback, slow networks, expired signed URLs, captions, keyboard/screen-reader controls, and upload/preview failures.
 - Acceptance gate: automated tests cover format selection, metadata validation, legacy fallback, responsive player selection, authorization, and signed-link refresh; manual device testing confirms both modes. No demo-only player, fake controls, or claimed device compatibility without evidence.
 
+
+
+### 101.1 Implementation progress — dual video formats (27 December 2026)
+
+Branch-only implementation started after the format requirement was confirmed:
+
+- Added a teacher upload selector requiring an explicit choice between `short_vertical` (9:16) and `full_lecture` (16:9) for video uploads; PDF uploads do not require a video format.
+- Added `video_format` to the lecture insert payload and mapped the stored value into the student feed and lecture library.
+- Added distinct responsive player classes with 9:16 and 16:9 aspect ratios and `object-fit: contain`; the original uploaded media is not cropped or rotated.
+- Legacy rows with a missing or unknown format use the backward-compatible widescreen player.
+- Added a branch migration to add the nullable `public.lectures.video_format` column and validate the two supported values. **The migration has not been applied to Production.**
+- Added automated tests for format selection, required choice, player layout classes and legacy fallback. These tests are authored but are not yet reported as passing; wait for the relevant CI run.
+- Updated the PWA cache version so mobile clients can fetch the new player styles and scripts.
+
+Still required: review the exact branch diff, run the complete CI suite, confirm the migration against a disposable/test database, and manually verify both player modes on Android Chrome/Vivo, iPhone Safari/PWA, tablet and desktop. Do not claim device compatibility until those checks are completed. PR #1 remains Draft and unmerged; no Live, Production Database, Edge Function or NJP changes are authorized by this implementation work.
