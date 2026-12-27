@@ -221,7 +221,7 @@ begin
     raise exception 'user deleted another account comment';
   end if;
 end
-$;
+$$;
 
 -- A user may remove their own follow/like/comment, but cannot remove another user's.
 delete from public.teacher_follows
