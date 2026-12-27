@@ -1274,6 +1274,7 @@ function submitSocialCommentFromButton(button) {
 }
 
 async function submitSocialComment(postId, button) {
+  const requestGeneration = socialCommentsRequestGeneration;
   const input = document.getElementById('socialCommentInput');
   if (button) { button.disabled = true; button.textContent = "Posting…"; }
   try {
@@ -1282,12 +1283,16 @@ async function submitSocialComment(postId, button) {
     const localSession = getSession();
     if (localSession?.userId && localSession.userId !== data.user.id) throw new Error("Your active account changed. Refresh and try again.");
     await addLectureComment(supabase, data.user.id, postId, input?.value || '');
-    socialCommentsRequestGeneration += 1;
-    closeModalSheet();
-    renderHomeFeedPosts(activeSubjectFilter);
+    if (requestGeneration === socialCommentsRequestGeneration) {
+      socialCommentsRequestGeneration += 1;
+      closeModalSheet();
+      renderHomeFeedPosts(activeSubjectFilter);
+    }
   } catch (error) {
     if (button) { button.disabled = false; button.textContent = "Post Comment"; }
-    openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>');
+    if (requestGeneration === socialCommentsRequestGeneration) {
+      openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>');
+    }
   }
 }
 async function openTeacherProfileModal(teacherName, teacherId) {
