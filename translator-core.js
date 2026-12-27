@@ -62,3 +62,8 @@ export function buildTranslationRequest({
     })
   };
 }
+
+/** Return the writing direction for a supported language, or auto for unknown codes. */
+export function getTranslatorTextDirection(languageCode) {
+  return TRANSLATOR_LANGUAGES[languageCode]?.direction || "auto";
+}
