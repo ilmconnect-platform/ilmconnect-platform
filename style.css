@@ -392,3 +392,15 @@ body {
 }
 @media(min-width:700px){.bottom-nav.ic-bottom-nav{width:min(760px,100%)}}
 @media(max-width:360px){.ic-bottom-nav .nav-item .nav-label{font-size:8px}.bottom-nav.ic-bottom-nav{gap:0;padding-left:3px;padding-right:3px}}
+
+
+/* Distinct, non-cropping video layouts: short learning clips vs full lessons. */
+.lecture-player { display: block; width: 100%; height: auto; background: #000; object-fit: contain; }
+.lecture-player--short { aspect-ratio: 9 / 16; width: min(100%, 360px); max-height: 72vh; margin-inline: auto; }
+.lecture-player--wide { aspect-ratio: 16 / 9; max-height: none; }
+@media (min-width: 700px) {
+  .lecture-player--short { width: min(100%, 420px); max-height: 78vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-home { scroll-behavior: auto; }
+}
