@@ -1467,7 +1467,9 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Added owner-folder INSERT, UPDATE, and DELETE policies. The first-level object folder must be the authenticated user's UUID, and nested folder paths are rejected.
 - Added a narrowly scoped `SECURITY DEFINER` visibility helper with an empty search path: owners can read their own avatar, signed-in users can read approved teacher avatars, and the founder can read avatars for moderation. The bucket remains private; browser access must use authenticated reads or short-lived signed URLs.
 - Granted authenticated users UPDATE on the new `avatar_path` column only; existing profile row-level ownership policy remains the row authorization boundary.
-- Added static migration regression tests for private bucket settings, ownership path checks, role visibility, and least-privilege profile column grants.
+- Added static migration regression tests for private bucket settings, ownership path checks, role visibility, fixed search path, and least-privilege profile column grants.
+- Added a disposable PostgreSQL fixture and integration script covering owner uploads, cross-account/nested-path denial, private student-avatar isolation, approved-teacher visibility, founder moderation reads, anonymous denial, and avatar_path row ownership.
+- Extended the branch's GitHub Actions trigger and SQL integration job so these checks run on this feature branch.
 
 ### Not yet implemented or verified
 
