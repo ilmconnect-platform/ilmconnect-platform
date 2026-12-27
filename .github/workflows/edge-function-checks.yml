@@ -18,6 +18,7 @@ on:
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
+      - "video-format.test.js"
       - "camera-feature.test.js"
       - "login.html"
       - "profile.html"
@@ -53,6 +54,7 @@ on:
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
+      - "video-format.test.js"
       - "camera-feature.test.js"
       - "style.css"
       - "teacher-results.html"
@@ -149,6 +151,9 @@ jobs:
 
       - name: Test lecture upload timeout and cancellation safeguards
         run: node --test lecture-upload.test.js
+
+      - name: Test dual video formats and legacy playback fallback
+        run: node --test video-format.test.js
 
       - name: Test service worker private-media cache policy
         run: node --test sw.test.js
