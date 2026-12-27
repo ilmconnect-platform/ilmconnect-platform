@@ -172,7 +172,7 @@ set local role service_role;
 delete from public.lecture_comments
 where lecture_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
   and body = 'Notification test comment.';
-do $
+do $$
 begin
  if exists (
    select 1 from public.user_notifications
@@ -182,11 +182,11 @@ begin
    raise exception 'deleting a comment did not cascade its notification';
  end if;
 end
-$;
+$$;
 
 delete from public.lectures
 where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-do $
+do $$
 begin
  if exists (
    select 1 from public.user_notifications
@@ -195,7 +195,7 @@ begin
    raise exception 'deleting a lecture did not cascade its notifications';
  end if;
 end
-$;
+$$;
 
 reset role;
 rollback;
