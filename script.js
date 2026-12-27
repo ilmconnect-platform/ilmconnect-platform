@@ -67,6 +67,7 @@ function getSession() {
 
 let hasVerifiedServerRole = false;
 let roleVerificationGeneration = 0;
+let socialCommentsRequestGeneration = 0;
 
 function getRole() {
   const s = getSession();
@@ -1250,27 +1251,45 @@ async function copyShareLessonText() {
 }
 
 async function openPostNotesModal(postId) {
+  const requestGeneration = ++socialCommentsRequestGeneration;
   openModalSheet("<h3>Comments</h3><p class='meta'>Loading comments…</p>");
   try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData?.user?.id) throw new Error("Sign in to view and post comments.");
     const rows = await listLectureComments(supabase, postId);
+    if (requestGeneration !== socialCommentsRequestGeneration) return;
     const html = rows.map((row) => "<div class='dict-row'><p>" + escapeHtml(row.body) + "</p><span class='meta'>" + escapeHtml(new Date(row.created_at).toLocaleString()) + "</span></div>").join('') || "<p class='meta'>No comments yet.</p>";
     const panel = document.getElementById('appModalPanel');
     if (!panel) return;
-    panel.innerHTML = "<h3>Comments</h3><div class='dict-result'>" + html + "</div><textarea id='socialCommentInput' maxlength='1000' placeholder='Write a comment…' style='width:100%;margin-top:8px;padding:10px;border-radius:10px;'></textarea><button type='button' class='follow-btn' style='margin-top:8px;' onclick=\"submitSocialComment('" + escapeHtml(postId) + "')\">Post Comment</button><button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
-  } catch (error) { openModalSheet("<h3>Comments unavailable</h3><p class='meta'>Sign in and connect to the internet to load comments.</p>"); }
+    panel.innerHTML = "<h3>Comments</h3><div class='dict-result'>" + html + "</div><textarea id='socialCommentInput' maxlength='1000' placeholder='Write a comment…' style='width:100%;margin-top:8px;padding:10px;border-radius:10px;'></textarea><button type='button' class='follow-btn' style='margin-top:8px;' data-comment-post-id='" + escapeHtml(postId) + "' onclick='submitSocialCommentFromButton(this)'>Post Comment</button><button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
+  } catch (error) {
+    if (requestGeneration === socialCommentsRequestGeneration) openModalSheet("<h3>Comments unavailable</h3><p class='meta'>" + escapeHtml(error.message || "Sign in and connect to load comments.") + "</p>");
+  }
 }
 
-async function submitSocialComment(postId) {
+function submitSocialCommentFromButton(button) {
+  const postId = button?.getAttribute("data-comment-post-id");
+  if (!postId) return;
+  submitSocialComment(postId, button);
+}
+
+async function submitSocialComment(postId, button) {
   const input = document.getElementById('socialCommentInput');
+  if (button) { button.disabled = true; button.textContent = "Posting…"; }
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user?.id) throw new Error('Please sign in to comment.');
+    const localSession = getSession();
+    if (localSession?.userId && localSession.userId !== data.user.id) throw new Error("Your active account changed. Refresh and try again.");
     await addLectureComment(supabase, data.user.id, postId, input?.value || '');
+    socialCommentsRequestGeneration += 1;
     closeModalSheet();
     renderHomeFeedPosts(activeSubjectFilter);
-  } catch (error) { openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
+  } catch (error) {
+    if (button) { button.disabled = false; button.textContent = "Post Comment"; }
+    openModalSheet("<h3>Comment not posted</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>');
+  }
 }
-
 async function openTeacherProfileModal(teacherName, teacherId) {
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName && (!teacherId || p.teacherId === teacherId));
   const panelHtml = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ <span data-profile-lecture-likes="${escapeHtml(p.id)}">—</span>)</span></div>`).join("") : `<div class="meta">No uploaded videos yet.</div>`;
