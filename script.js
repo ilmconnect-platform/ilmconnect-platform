@@ -68,6 +68,7 @@ function getSession() {
 let hasVerifiedServerRole = false;
 let roleVerificationGeneration = 0;
 let socialCommentsRequestGeneration = 0;
+let socialAccountGeneration = 0;
 
 function getRole() {
   const s = getSession();
@@ -1156,12 +1157,14 @@ function scrollToSharedLecture() {
 
 async function hydrateSocialFeed(posts) {
   if (!isOnlineDataAvailable()) return;
+  const requestGeneration = socialAccountGeneration;
   let userId;
   try { const auth = await supabase.auth.getUser(); userId = auth?.data?.user?.id; } catch (e) { return; }
   if (!userId) return;
   await Promise.all(posts.filter((p) => p.id && p.teacherId).map(async (post) => {
     try {
       const [lecture, teacher] = await Promise.all([getLectureSocialSummary(supabase, userId, post.id), getTeacherSocialSummary(supabase, userId, post.teacherId)]);
+      if (requestGeneration !== socialAccountGeneration) return;
       const likeButton = document.querySelector('[data-social-like="' + CSS.escape(post.id) + '"]');
       if (likeButton) { likeButton.classList.toggle("liked", lecture.isLiked); const count = likeButton.querySelector("span"); if (count) count.textContent = String(lecture.likesCount); }
       const commentButton = document.querySelector('[data-social-comments="' + CSS.escape(post.id) + '"]');
@@ -1185,6 +1188,7 @@ function syncStaticFollowButtons() {
 }
 
 async function followTeacher(teacherName, teacherId, btn) {
+  const requestGeneration = socialAccountGeneration;
   if (!teacherId) { openModalSheet("<h3>Follow unavailable</h3><p class='meta'>Teacher account ID is unavailable.</p>"); return; }
   if (btn) btn.disabled = true;
   try {
@@ -1193,11 +1197,13 @@ async function followTeacher(teacherName, teacherId, btn) {
     if (data.user.id === teacherId) throw new Error('You cannot follow your own profile.');
     const summary = await getTeacherSocialSummary(supabase, data.user.id, teacherId);
     await setTeacherFollow(supabase, data.user.id, teacherId, !summary.isFollowing);
+    if (requestGeneration !== socialAccountGeneration) return;
     renderHomeFeedPosts(activeSubjectFilter);
-  } catch (error) { openModalSheet("<h3>Follow not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); if (btn) btn.disabled = false; }
+  } catch (error) { if (requestGeneration === socialAccountGeneration) openModalSheet("<h3>Follow not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); if (btn) btn.disabled = false; }
 }
 
 async function togglePostLike(postId, btn) {
+  const requestGeneration = socialAccountGeneration;
   if (btn) btn.disabled = true;
   try {
     const { data, error } = await supabase.auth.getUser();
@@ -1205,8 +1211,9 @@ async function togglePostLike(postId, btn) {
     const summary = await getLectureSocialSummary(supabase, data.user.id, postId);
     await setLectureLike(supabase, data.user.id, postId, !summary.isLiked);
     const updated = await getLectureSocialSummary(supabase, data.user.id, postId);
+    if (requestGeneration !== socialAccountGeneration) return;
     if (btn) { btn.classList.toggle('liked', updated.isLiked); const count = btn.querySelector('span'); if (count) count.textContent = String(updated.likesCount); }
-  } catch (error) { openModalSheet("<h3>Like not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
+  } catch (error) { if (requestGeneration === socialAccountGeneration) openModalSheet("<h3>Like not updated</h3><p class='meta'>" + escapeHtml(error.message || 'Please try again.') + '</p>'); }
   finally { if (btn) btn.disabled = false; }
 }
 
@@ -1296,6 +1303,7 @@ async function submitSocialComment(postId, button) {
   }
 }
 async function openTeacherProfileModal(teacherName, teacherId) {
+  const requestGeneration = socialAccountGeneration;
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName && (!teacherId || p.teacherId === teacherId));
   const panelHtml = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ <span data-profile-lecture-likes="${escapeHtml(p.id)}">—</span>)</span></div>`).join("") : `<div class="meta">No uploaded videos yet.</div>`;
   openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: <span id="teacherProfileFollowerCount">—</span> • Videos: ${posts.length} • Total Likes: <span id="teacherProfileLikeCount">—</span></p><div class="dict-result">${panelHtml}</div>`);
@@ -1304,11 +1312,13 @@ async function openTeacherProfileModal(teacherName, teacherId) {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user?.id) return;
     const summary = await getTeacherSocialSummary(supabase, data.user.id, teacherId);
+    if (requestGeneration !== socialAccountGeneration) return;
     const followerNode = document.getElementById("teacherProfileFollowerCount");
     if (followerNode) followerNode.textContent = String(summary.followersCount);
     const counts = await Promise.all(posts.filter((p) => p.id).map(async (post) => ({ id: post.id, summary: await getLectureSocialSummary(supabase, data.user.id, post.id) })));
     let totalLikes = 0;
     for (const item of counts) { totalLikes += item.summary.likesCount; const node = document.querySelector(`[data-profile-lecture-likes="${CSS.escape(item.id)}"]`); if (node) node.textContent = String(item.summary.likesCount); }
+    if (requestGeneration !== socialAccountGeneration) return;
     const totalNode = document.getElementById("teacherProfileLikeCount");
     if (totalNode) totalNode.textContent = String(totalLikes);
   } catch (error) { /* Keep all profile social counts unavailable unless confirmed by Supabase. */ }
@@ -1345,6 +1355,7 @@ function renderProfileStats() {
 }
 
 async function refreshOwnSocialStats(myPosts) {
+  const requestGeneration = socialAccountGeneration;
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user?.id) return;
@@ -1354,6 +1365,7 @@ async function refreshOwnSocialStats(myPosts) {
       getTeacherSocialSummary(supabase, userId, userId),
       Promise.all(myPosts.filter((p) => p.id).map((p) => getLectureSocialSummary(supabase, userId, p.id)))
     ]);
+    if (requestGeneration !== socialAccountGeneration) return;
     if (!followingResult.error && Number.isInteger(followingResult.count)) { const el = document.getElementById('statFollowing'); if (el) el.textContent = String(followingResult.count); }
     if (!teacherSummary.error) { const el = document.getElementById('statFollowers'); if (el) el.textContent = String(teacherSummary.followersCount); }
     const totalLikes = lectureSummaries.reduce((sum, item) => sum + item.likesCount, 0);
@@ -1911,6 +1923,9 @@ Object.assign(window, {
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
+  // Invalidate social UI requests started under the previous account.
+  socialAccountGeneration += 1;
+  socialCommentsRequestGeneration += 1;
   // Invalidate any role lookup still running for the previous account.
   roleVerificationGeneration += 1;
   // Revoke cached UI privileges immediately on sign-in, sign-out, or account switch.
