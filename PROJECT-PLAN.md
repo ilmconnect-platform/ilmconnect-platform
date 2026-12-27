@@ -1469,6 +1469,8 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Granted authenticated users UPDATE on the new `avatar_path` column only; existing profile row-level ownership policy remains the row authorization boundary.
 - Added static migration regression tests for private bucket settings, ownership path checks, role visibility, fixed search path, and least-privilege profile column grants.
 - Added a disposable PostgreSQL fixture and integration script covering owner uploads, cross-account/nested-path denial, private student-avatar isolation, approved-teacher visibility, founder moderation reads, anonymous denial, and avatar_path row ownership.
+- Added a dedicated browser-side cloud service module for validated JPEG/PNG/WebP uploads, UUID-scoped object paths, avatar_path pointer verification, cleanup of replaced files only after pointer confirmation, and short-lived signed URL hydration.
+- Added isolated unit tests for upload rejection, profile-pointer failure cleanup, old-object cleanup ordering, cleanup failure reporting, cross-account path rejection, and signed URL creation; wired the tests into feature-branch CI.
 - Extended the branch's GitHub Actions trigger and SQL integration job so these checks run on this feature branch.
 - GitHub Actions run `52145915880` completed successfully: Deno Type Check passed (including the new migration-invariant test), and NJP PostgreSQL integration passed (including the new disposable profile-photo ownership/visibility migration test).
 
