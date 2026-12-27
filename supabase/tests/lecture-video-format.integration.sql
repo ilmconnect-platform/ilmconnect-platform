@@ -15,7 +15,8 @@ BEGIN
     ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '11111111-1111-4111-8111-111111111111', 'video', 'short_vertical'),
     ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '11111111-1111-4111-8111-111111111111', 'video', 'full_lecture'),
     ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '22222222-2222-4222-8222-222222222222', 'video', 'full_lecture'),
-    ('ffffffff-ffff-4fff-8fff-ffffffffffff', '11111111-1111-4111-8111-111111111111', 'pdf', NULL);
+    ('ffffffff-ffff-4fff-8fff-ffffffffffff', '11111111-1111-4111-8111-111111111111', 'pdf', NULL),
+    ('77777777-7777-4777-8777-777777777777', '11111111-1111-4111-8111-111111111111', 'video', 'short_vertical');
 
   UPDATE public.lectures
   SET related_full_lecture_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -45,6 +46,14 @@ BEGIN
 
   BEGIN
     UPDATE public.lectures
+    SET related_full_lecture_id = '77777777-7777-4777-8777-777777777777'
+    WHERE id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    RAISE EXCEPTION 'short-clip target was accepted as a full lecture';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    UPDATE public.lectures
     SET related_full_lecture_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
     WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
     RAISE EXCEPTION 'self-link was accepted';
@@ -56,6 +65,14 @@ BEGIN
     SET video_format = 'short_vertical'
     WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
     RAISE EXCEPTION 'linked full lecture changed into a short clip';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
+    UPDATE public.lectures
+    SET media_type = 'pdf'
+    WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    RAISE EXCEPTION 'linked full lecture changed into a PDF';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
