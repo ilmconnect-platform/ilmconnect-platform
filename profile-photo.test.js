@@ -75,7 +75,7 @@ test("profile photo reports browser storage quota failures", () => {
 
 test("profile photo does not claim success when browser storage silently rejects the write", () => {
   const h = makeHarness({ type: "image/png", size: 1200 });
-  h.context.setJson = () => {}; // Mirrors setJson(), which catches localStorage exceptions.
+  h.context.setJson = () => false; // Explicitly reports a failed localStorage write.
   h.reader.result = "data:image/png;base64,ZmFrZQ==";
   h.reader.onload();
   assert.match(h.status.textContent, /storage may be full/i);
