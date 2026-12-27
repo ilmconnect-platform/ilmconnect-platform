@@ -17,6 +17,9 @@ test("profile photo writes are restricted to the authenticated user's first-leve
     assert.match(sql, new RegExp("for " + operation + "\\s+to authenticated", "i"));
   }
   assert.match(sql, /array_length\(storage\.foldername\(name\), 1\) = 1/i);
+  assert.match(sql, /for select[\s\S]*array_length\(storage\.foldername\(name\), 1\) = 1/i);
+  assert.match(sql, /for update[\s\S]*array_length\(storage\.foldername\(name\), 1\) = 1/i);
+  assert.match(sql, /for delete[\s\S]*array_length\(storage\.foldername\(name\), 1\) = 1/i);
   assert.match(sql, /\(storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/i);
 });
 
