@@ -495,3 +495,35 @@ test("new live camera preview playback rejection stops acquired tracks and opens
   assert.equal(fallbackOpened, true);
   assert.match(status.textContent, /could not start/i);
 });
+
+test("camera recorder construction failure cleans resources and opens native fallback", () => {
+  let cleanupCount = 0;
+  let releaseCount = 0;
+  let fallbackCount = 0;
+  class BrokenMediaRecorder {
+    constructor() { throw new Error("recorder initialization failed"); }
+    static isTypeSupported() { return true; }
+  }
+  const status = { textContent: "" };
+  const capture = loadFunction("captureCameraVideo", "releaseLiveCameraTracks", {
+    cameraStream: { getTracks() { return []; } },
+    recordedChunks: [],
+    mediaRecorder: null,
+    MediaRecorder: BrokenMediaRecorder,
+    document: {
+      getElementById(id) {
+        return id === "cameraStatus" ? status : null;
+      }
+    },
+    cleanupCameraRecordingPipeline() { cleanupCount += 1; },
+    releaseLiveCameraTracks() { releaseCount += 1; },
+    triggerNativeCameraFallback() { fallbackCount += 1; }
+  });
+
+  capture();
+  assert.equal(cleanupCount, 1);
+  assert.equal(releaseCount, 1);
+  assert.equal(fallbackCount, 1);
+  assert.deepEqual(capture.testContext.recordedChunks, []);
+  assert.match(status.textContent, /opening your phone camera/i);
+});
