@@ -425,3 +425,73 @@ test("reused live camera preview playback rejection releases tracks and opens fa
   assert.match(status.textContent, /could not start/i);
   assert.equal(video.srcObject, stream);
 });
+
+test("camera permission denial exhausts safe profiles and opens native fallback", async () => {
+  let requests = 0;
+  let fallbackOpened = false;
+  const status = { textContent: "" };
+  const open = loadFunction("openLiveCamera", "getSupportedCameraRecorderMimeType", {
+    cameraStream: null,
+    document: {
+      visibilityState: "visible",
+      getElementById(id) { return id === "cameraStatus" ? status : null; }
+    },
+    navigator: {
+      mediaDevices: {
+        async getUserMedia() {
+          requests += 1;
+          const error = new Error("permission denied");
+          error.name = "NotAllowedError";
+          throw error;
+        }
+      }
+    },
+    getCameraConstraintProfiles() { return [{}, {}, {}, {}]; },
+    triggerNativeCameraFallback() { fallbackOpened = true; }
+  });
+
+  await open();
+  assert.equal(requests, 4);
+  assert.equal(fallbackOpened, true);
+  assert.match(status.textContent, /opening phone camera/i);
+});
+
+test("new live camera preview playback rejection stops acquired tracks and opens fallback", async () => {
+  let stopped = 0;
+  let released = 0;
+  let fallbackOpened = false;
+  const track = { stop() { stopped += 1; } };
+  const stream = { getTracks() { return [track]; }, getVideoTracks() { return [track]; } };
+  const status = { textContent: "" };
+  const video = {
+    style: {},
+    srcObject: null,
+    play() { return Promise.reject(new Error("playback rejected")); }
+  };
+  const open = loadFunction("openLiveCamera", "getSupportedCameraRecorderMimeType", {
+    cameraStream: null,
+    document: {
+      visibilityState: "visible",
+      getElementById(id) {
+        return id === "cameraPreview" ? video
+          : id === "cameraStatus" ? status
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    navigator: { mediaDevices: { async getUserMedia() { return stream; } } },
+    getCameraConstraintProfiles() { return [{}]; },
+    applyCameraFilter() {},
+    releaseLiveCameraTracks() {
+      released += 1;
+      stream.getTracks().forEach((item) => item.stop());
+    },
+    triggerNativeCameraFallback() { fallbackOpened = true; }
+  });
+
+  await open();
+  assert.equal(released, 1);
+  assert.equal(stopped, 1);
+  assert.equal(fallbackOpened, true);
+  assert.match(status.textContent, /could not start/i);
+});
