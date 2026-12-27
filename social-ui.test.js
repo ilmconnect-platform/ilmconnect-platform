@@ -144,3 +144,39 @@ test("late comment submission results cannot close or replace a newer dialog", (
   assert.match(submit, /if \(requestGeneration === socialCommentsRequestGeneration\) \{/);
   assert.match(submit, /if \(requestGeneration === socialCommentsRequestGeneration\) \{\s*openModalSheet/);
 });
+
+
+test("social feed hydration ignores responses started under a previous account", () => {
+  assert.match(source, /let socialAccountGeneration = 0/);
+  const start = source.indexOf("async function hydrateSocialFeed(posts)");
+  const end = source.indexOf("\nfunction syncStaticFollowButtons", start);
+  const hydrate = source.slice(start, end);
+  assert.match(hydrate, /const requestGeneration = socialAccountGeneration/);
+  assert.match(hydrate, /if \(requestGeneration !== socialAccountGeneration\) return/);
+});
+
+test("follow and like actions do not update the new account UI after an account switch", () => {
+  const followStart = source.indexOf("async function followTeacher(");
+  const likeStart = source.indexOf("async function togglePostLike(", followStart);
+  const saveStart = source.indexOf("function toggleSavePost(", likeStart);
+  const follow = source.slice(followStart, likeStart);
+  const like = source.slice(likeStart, saveStart);
+  assert.match(follow, /const requestGeneration = socialAccountGeneration/);
+  assert.match(follow, /if \(requestGeneration !== socialAccountGeneration\) return/);
+  assert.match(like, /const requestGeneration = socialAccountGeneration/);
+  assert.match(like, /if \(requestGeneration !== socialAccountGeneration\) return/);
+});
+
+test("account changes invalidate pending social feed, profile and comment requests", () => {
+  const authStart = source.indexOf("supabase.auth.onAuthStateChange((_event, session) =>");
+  const authEnd = source.indexOf("\n});", authStart);
+  const authHandler = source.slice(authStart, authEnd);
+  assert.match(authHandler, /socialAccountGeneration \+= 1/);
+  assert.match(authHandler, /socialCommentsRequestGeneration \+= 1/);
+  const ownStatsStart = source.indexOf("async function refreshOwnSocialStats(myPosts)");
+  const ownStatsEnd = source.indexOf("\nfunction renderTeacherProfileVideos", ownStatsStart);
+  assert.match(source.slice(ownStatsStart, ownStatsEnd), /if \(requestGeneration !== socialAccountGeneration\) return/);
+  const profileStart = source.indexOf("async function openTeacherProfileModal(");
+  const profileEnd = source.indexOf("\nfunction renderProfilePhoto", profileStart);
+  assert.match(source.slice(profileStart, profileEnd), /if \(requestGeneration !== socialAccountGeneration\) return/);
+});
