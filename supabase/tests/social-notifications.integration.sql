@@ -76,10 +76,10 @@ begin
    raise exception 'recipient read-state update did not persist';
  end if;
 end
-$;
+$$;
 
 -- An already-read notification cannot be edited again by the recipient.
-do $
+do $$
 declare affected integer;
 begin
  update public.user_notifications set read_at = now() + interval '1 minute'
@@ -90,7 +90,7 @@ begin
    raise exception 'already-read notification was unexpectedly mutable';
  end if;
 end
-$;
+$$;
 
 -- Authenticated clients cannot create arbitrary notifications.
 do $$
