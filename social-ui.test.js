@@ -120,3 +120,17 @@ test("comment reads require authentication and posting confirms the active accou
   assert.match(commentFlow, /localSession\?\.userId && localSession\.userId !== data\.user\.id/);
   assert.match(commentFlow, /button\.disabled = true/);
 });
+
+
+test("opening or closing another modal invalidates pending comment loads", () => {
+  const openStart = source.indexOf("function openModalSheet(html)");
+  const closeStart = source.indexOf("function closeModalSheet(e)");
+  const open = source.slice(openStart, source.indexOf("\nfunction closeModalSheet", openStart));
+  const close = source.slice(closeStart, source.indexOf("\nwindow.signOutIlmConnect", closeStart));
+  assert.match(open, /socialCommentsRequestGeneration \+= 1/);
+  assert.match(close, /socialCommentsRequestGeneration \+= 1/);
+  const commentsStart = source.indexOf("async function openPostNotesModal(postId)");
+  const commentsEnd = source.indexOf("function submitSocialCommentFromButton", commentsStart);
+  const comments = source.slice(commentsStart, commentsEnd);
+  assert.ok(comments.indexOf("openModalSheet(") < comments.indexOf("const requestGeneration = ++socialCommentsRequestGeneration"));
+});
