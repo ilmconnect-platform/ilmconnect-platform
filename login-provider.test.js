@@ -29,3 +29,19 @@ test("provider display name is only a display fallback and never grants a role",
   assert.match(label, /fallbackName \|\| "Student"/);
   assert.doesNotMatch(label, /requested_role|role\s*=.*user_metadata/);
 });
+
+
+const appScript = readFileSync(new URL("./script.js", import.meta.url), "utf8");
+
+test("cached privileged roles fail closed when server role verification is unavailable", () => {
+  const resolver = appScript.slice(
+    appScript.indexOf("async function fetchProfileRole"),
+    appScript.indexOf("function applyRolePermissions")
+  );
+  assert.match(resolver, /async function fetchProfileRole\(userId\)/);
+  assert.match(resolver, /return "student";/);
+  assert.doesNotMatch(resolver, /fallbackRole/);
+  assert.match(resolver, /clearCachedPrivilegedRole\(session\)/);
+  assert.match(resolver, /if \(!isOnlineDataAvailable\(\)\)/);
+  assert.match(resolver, /if \(!user\)/);
+});
