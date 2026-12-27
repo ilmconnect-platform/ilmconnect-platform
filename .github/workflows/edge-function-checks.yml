@@ -60,6 +60,8 @@ on:
       - "social-service.test.js"
       - "profile-photo.test.js"
       - "profile-photo-storage.test.js"
+      - "profile-photo-cloud.js"
+      - "profile-photo-cloud.test.js"
       - "pwa-metadata.test.js"
       - "script.js"
       - "login.html"
