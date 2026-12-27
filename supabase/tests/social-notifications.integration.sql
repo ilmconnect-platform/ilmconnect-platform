@@ -17,9 +17,22 @@ values
 on conflict (id) do nothing;
 
 insert into public.lectures (id,title,created_by,teacher_name,publication_status)
-values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Notification test lecture',
- '22222222-2222-4222-8222-222222222222','Approved teacher','published')
+values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Notification test lecture',
+  '22222222-2222-4222-8222-222222222222','Approved teacher','published'),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Student-owned notification test lecture',
+  '11111111-1111-4111-8111-111111111111','Student','published'),
+ ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','Unpublished notification test lecture',
+  '22222222-2222-4222-8222-222222222222','Approved teacher','pending')
 on conflict (id) do nothing;
+
+-- Trusted fixture writes verify unpublished engagement never generates notifications.
+insert into public.lecture_likes (user_id,lecture_id)
+values ('33333333-3333-4333-8333-333333333333',
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+insert into public.lecture_comments (user_id,lecture_id,body)
+values ('33333333-3333-4333-8333-333333333333',
+        'cccccccc-cccc-4ccc-8ccc-cccccccccccc','Unpublished lecture comment.');
 reset role;
 
 set local role authenticated;
@@ -35,10 +48,24 @@ insert into public.lecture_comments (user_id,lecture_id,body)
 values ('11111111-1111-4111-8111-111111111111',
         'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Notification test comment.');
 
-do $$
+-- Self-engagement on a learner-owned published lecture must not notify its owner.
+insert into public.lecture_likes (user_id,lecture_id)
+values ('11111111-1111-4111-8111-111111111111',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+insert into public.lecture_comments (user_id,lecture_id,body)
+values ('11111111-1111-4111-8111-111111111111',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Self-engagement test comment.');
+
+do $
 begin
  if (select count(*) from public.user_notifications) <> 0 then
    raise exception 'a non-recipient must not read another account notifications';
+ end if;
+ if exists (
+   select 1 from public.user_notifications
+   where recipient_id = '11111111-1111-4111-8111-111111111111'
+ ) then
+   raise exception 'self-engagement or unpublished activity created a notification';
  end if;
  if not has_table_privilege('authenticated','public.user_notifications','SELECT')
     or has_table_privilege('authenticated','public.user_notifications','INSERT')
