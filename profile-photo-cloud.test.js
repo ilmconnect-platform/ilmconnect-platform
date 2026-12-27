@@ -96,7 +96,7 @@ test("cloud upload uses the signed-in user's UUID folder and writes only avatar_
 test("failed profile pointer update removes the newly uploaded private object", async () => {
   const h = makeSupabase({ profileError: "profile update denied" });
   await assert.rejects(
-    uploadProfilePhoto(h.client, userId, blob, { makeId: () => "photo-id" }),
+    uploadProfilePhoto(h.client, userId, blob, { makeId: () => "photo-id", fetchImpl: fetchOk }),
     /profile update denied/
   );
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/photo-id.jpg"), true);
@@ -106,7 +106,8 @@ test("previous avatar is removed only after the new profile pointer is confirmed
   const h = makeSupabase();
   const result = await uploadProfilePhoto(h.client, userId, blob, {
     makeId: () => "new-photo",
-    previousPath: userId + "/old-photo.jpg"
+    previousPath: userId + "/old-photo.jpg",
+    fetchImpl: fetchOk
   });
   const signedIndex = h.calls.findIndex((x) => x[0] === "signed");
   const updateIndex = h.calls.findIndex((x) => x[0] === "update");
@@ -122,7 +123,8 @@ test("old avatar and profile pointer are retained when private readback fails", 
   await assert.rejects(
     uploadProfilePhoto(h.client, userId, blob, {
       makeId: () => "new-photo",
-      previousPath: userId + "/old-photo.jpg"
+      previousPath: userId + "/old-photo.jpg",
+      fetchImpl: fetchOk
     }),
     /private readback failed/
   );
@@ -160,7 +162,8 @@ test("untrusted previous paths are never passed to Storage cleanup", async () =>
   const h = makeSupabase();
   await uploadProfilePhoto(h.client, userId, blob, {
     makeId: () => "new-photo",
-    previousPath: "another-user/private.jpg"
+    previousPath: "another-user/private.jpg",
+    fetchImpl: fetchOk
   });
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === "another-user/private.jpg"), false);
 });
