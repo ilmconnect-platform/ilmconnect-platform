@@ -65,9 +65,11 @@ function getSession() {
   return getJson(IC_STORAGE.session, null);
 }
 
+let hasVerifiedServerRole = false;
+
 function getRole() {
   const s = getSession();
-  return (s && s.role) || "student";
+  return hasVerifiedServerRole ? ((s && s.role) || "student") : "student";
 }
 
 function setUploadLoader(active, label = "", percent = 0) {
@@ -202,11 +204,11 @@ async function fetchProfileRole(userId) {
       return data.role;
     }
   } catch (e) {}
-  // Never preserve a cached privileged role when the server cannot verify it.
-  return "student";
+  return null;
 }
 
 function clearCachedPrivilegedRole(session = getSession()) {
+  hasVerifiedServerRole = false;
   if (session) {
     setJson(IC_STORAGE.session, { ...session, role: "student" });
   }
@@ -231,6 +233,11 @@ async function verifySessionRoleFromSupabase() {
     }
 
     const verifiedRole = await fetchProfileRole(user.id);
+    if (!verifiedRole) {
+      clearCachedPrivilegedRole(session);
+      return;
+    }
+    hasVerifiedServerRole = true;
     const updated = {
       ...(session || {}),
       userId: user.id,
