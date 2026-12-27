@@ -188,3 +188,24 @@ test("comment deletion control is rendered only for the authenticated comment ow
   assert.match(source, /deleteLectureComment\(supabase, data\.user\.id, commentId\)/);
   assert.match(source, /data-comment-id=/);
 });
+
+
+test("comment content and identifiers are escaped before rendering into the comments modal", () => {
+  const start = source.indexOf("async function openPostNotesModal(postId)");
+  const end = source.indexOf("function submitSocialCommentFromButton", start);
+  const comments = source.slice(start, end);
+  assert.match(comments, /escapeHtml\\(row\\.body\\)/);
+  assert.match(comments, /escapeHtml\\(row\\.id\\)/);
+  assert.match(comments, /escapeHtml\\(postId\\)/);
+  assert.match(comments, /escapeHtml\\(new Date\\(row\\.created_at\\)\\.toLocaleString\\(\\)\\)/);
+});
+
+test("comment deletion reports failure without falsely refreshing the comment list", () => {
+  const start = source.indexOf("async function deleteSocialComment(commentId, postId, button)");
+  const end = source.indexOf("async function submitSocialComment", start);
+  const deletion = source.slice(start, end);
+  assert.match(deletion, /await deleteLectureComment\\(supabase, data\\.user\\.id, commentId\\)/);
+  assert.match(deletion, /catch \\(error\\)/);
+  assert.match(deletion, /Comment not deleted/);
+  assert.ok(deletion.indexOf("await deleteLectureComment") < deletion.indexOf("await openPostNotesModal"));
+});
