@@ -1349,3 +1349,23 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - Implementation is deliberately gated: OAuth provider credentials/settings, callback URL allow-list, account-linking and duplicate-email behavior, first-time profile creation, and teacher-application onboarding have not yet been verified against the connected Supabase project. Do not expose clickable Google/Facebook buttons until the complete callback and onboarding path passes isolated tests and provider settings are explicitly configured.
 - Added regression assertions that roles are sourced from the protected server profile and provider metadata is only a display-name fallback. The email/password login path remains available while OAuth is being completed.
 - No Supabase provider settings, production database, live site, or deployment were changed.
+
+## 16. Short-video feed and full-lecture learning flow (27 December 2026)
+
+### Implemented foundation
+- Teacher video uploads support an explicit Short vertical 9:16 or Full lecture 16:9 format.
+- The format is stored as lecture metadata; legacy video rows safely default to widescreen.
+- The student feed uses separate portrait and widescreen players with `object-fit: contain` so the original lesson is not cropped.
+- PDF notes remain a separate media type and cannot carry video-format metadata.
+
+### Remaining product work
+- Add an optional, validated relationship from a short clip to its related full lecture.
+- Show a clear “Watch full lecture” action on a short clip only when its related full lecture is approved and available to that student.
+- Build a swipe-friendly vertical short-learning feed while preserving a separate full-lecture library and standard 16:9 viewing experience.
+- Add playback continuity, loading/error states, accessible controls and mobile-device checks before calling the feed complete.
+- Verify that private, pending, deleted or unapproved full lectures can never be reached through a short-clip relationship.
+
+### Safety and release gates
+- Relationship validation and visibility must be enforced by the database, not only by hiding buttons in the browser.
+- Add PostgreSQL integration tests for valid links, cross-teacher links, unapproved targets, deleted targets and PDF-to-video mismatches.
+- Do not run the migration or enable the feature on the live Supabase project until the owner explicitly approves it.
