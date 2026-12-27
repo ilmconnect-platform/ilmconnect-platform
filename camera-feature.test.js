@@ -525,6 +525,6 @@ test("camera recorder construction failure cleans resources and opens native fal
   assert.equal(cleanupCount, 1);
   assert.equal(releaseCount, 1);
   assert.equal(fallbackCount, 1);
-  assert.deepEqual(capture.testContext.recordedChunks, []);
+  assert.equal(capture.testContext.recordedChunks.length, 0);
   assert.match(status.textContent, /opening your phone camera/i);
 });
