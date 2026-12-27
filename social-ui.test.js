@@ -134,3 +134,13 @@ test("opening or closing another modal invalidates pending comment loads", () =>
   const comments = source.slice(commentsStart, commentsEnd);
   assert.ok(comments.indexOf("openModalSheet(") < comments.indexOf("const requestGeneration = ++socialCommentsRequestGeneration"));
 });
+
+
+test("late comment submission results cannot close or replace a newer dialog", () => {
+  const start = source.indexOf("async function submitSocialComment(postId, button)");
+  const end = source.indexOf("async function openTeacherProfileModal", start);
+  const submit = source.slice(start, end);
+  assert.match(submit, /const requestGeneration = socialCommentsRequestGeneration/);
+  assert.match(submit, /if \(requestGeneration === socialCommentsRequestGeneration\) \{/);
+  assert.match(submit, /if \(requestGeneration === socialCommentsRequestGeneration\) \{\s*openModalSheet/);
+});
