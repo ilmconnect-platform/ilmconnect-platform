@@ -6,6 +6,8 @@ import {
   getLectureSocialSummary,
   getTeacherSocialSummary,
   listLectureComments,
+  listUserNotifications,
+  markUserNotificationRead,
   setLectureLike,
   setTeacherFollow
 } from "./social-service.js";
@@ -27,9 +29,12 @@ function mockSupabase(responses = []) {
         select(...args) { call.operations.push(["select", ...args]); return query; },
         insert(value) { call.operations.push(["insert", value]); return query; },
         delete() { call.operations.push(["delete"]); return query; },
+        update(value) { call.operations.push(["update", value]); return query; },
         eq(...args) { call.filters.push(args); return query; },
         order(...args) { call.operations.push(["order", ...args]); return query; },
         range(...args) { call.operations.push(["range", ...args]); return query; },
+        limit(...args) { call.operations.push(["limit", ...args]); return query; },
+        is(...args) { call.filters.push(["is", ...args]); return query; },
         maybeSingle() { return Promise.resolve(response); },
         single() { return Promise.resolve(response); },
         then(resolve, reject) { return Promise.resolve(response).then(resolve, reject); }
@@ -121,4 +126,34 @@ test("comment deletion reports no success when RLS hides a non-owned row", async
     /not found or you do not have permission/
   );
   assert.deepEqual(db.calls[0].filters, [["id", "student-1-comment"], ["user_id", "student-2"]]);
+});
+
+
+test("notification listing is recipient-scoped, newest-first and bounded", async () => {
+  const rows = [{ id: "n-1", event_type: "teacher_follow" }];
+  const db = mockSupabase([{ data: rows, error: null }]);
+  assert.deepEqual(await listUserNotifications(db, "teacher-1", 10), rows);
+  assert.equal(db.calls[0].table, "user_notifications");
+  assert.deepEqual(db.calls[0].filters, [["recipient_id", "teacher-1"]]);
+  assert.deepEqual(db.calls[0].operations.slice(-3), [["order", "created_at", { ascending: false }], ["order", "id", { ascending: false }], ["limit", 10]]);
+});
+
+test("notification listing rejects invalid limits before database access", async () => {
+  const db = mockSupabase();
+  await assert.rejects(listUserNotifications(db, "teacher-1", 0), /limit/);
+  await assert.rejects(listUserNotifications(db, "teacher-1", 51), /limit/);
+  assert.equal(db.calls.length, 0);
+});
+
+test("marking a notification read is recipient-scoped and only changes read_at", async () => {
+  const db = mockSupabase([{ data: { id: "n-1" }, error: null }]);
+  assert.equal(await markUserNotificationRead(db, "teacher-1", "n-1"), true);
+  assert.deepEqual(db.calls[0].filters, [["id", "n-1"], ["recipient_id", "teacher-1"], ["is", "read_at", null]]);
+  const update = db.calls[0].operations.find((operation) => operation[0] === "update");
+  assert.deepEqual(Object.keys(update[1]), ["read_at"]);
+});
+
+test("marking another user's or already-read notification does not report success", async () => {
+  const db = mockSupabase([{ data: null, error: null }]);
+  await assert.rejects(markUserNotificationRead(db, "teacher-2", "n-1"), /not found or you do not have permission/);
 });
