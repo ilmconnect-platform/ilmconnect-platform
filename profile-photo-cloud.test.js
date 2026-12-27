@@ -114,6 +114,18 @@ test("previous avatar is removed only after the new profile pointer is confirmed
   assert.deepEqual(h.calls[removeIndex], ["remove", userId + "/old-photo.jpg"]);
 });
 
+test("old avatar is retained when the new private object cannot be read back", async () => {
+  const h = makeSupabase({ signedError: "private readback failed" });
+  const result = await uploadProfilePhoto(h.client, userId, blob, {
+    makeId: () => "new-photo",
+    previousPath: userId + "/old-photo.jpg"
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.signedUrl, null);
+  assert.equal(result.previousPhotoCleanupPending, true);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/old-photo.jpg"), false);
+});
+
 test("failed previous-avatar cleanup is reported without losing the new avatar", async () => {
   const h = makeSupabase({ removeError: "temporary storage failure" });
   const result = await uploadProfilePhoto(h.client, userId, blob, {
