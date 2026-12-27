@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { lookupDictionaryWord } from "./dictionary-core.js";
 import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
-import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment } from "./social-service.js";
+import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment, deleteLectureComment } from "./social-service.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -1265,7 +1265,13 @@ async function openPostNotesModal(postId) {
     if (authError || !authData?.user?.id) throw new Error("Sign in to view and post comments.");
     const rows = await listLectureComments(supabase, postId);
     if (requestGeneration !== socialCommentsRequestGeneration) return;
-    const html = rows.map((row) => "<div class='dict-row'><p>" + escapeHtml(row.body) + "</p><span class='meta'>" + escapeHtml(new Date(row.created_at).toLocaleString()) + "</span></div>").join('') || "<p class='meta'>No comments yet.</p>";
+    const html = rows.map((row) => {
+      const ownComment = row.user_id === authData.user.id;
+      const deleteControl = ownComment
+        ? "<button type='button' class='danger-action-btn' data-comment-id='" + escapeHtml(row.id) + "' data-comment-post-id='" + escapeHtml(postId) + "' onclick='deleteSocialCommentFromButton(this)'>Delete</button>"
+        : "";
+      return "<div class='dict-row'><p>" + escapeHtml(row.body) + "</p><span class='meta'>" + (ownComment ? "You" : "IlmConnect learner") + " • " + escapeHtml(new Date(row.created_at).toLocaleString()) + "</span>" + deleteControl + "</div>";
+    }).join('') || "<p class='meta'>No comments yet.</p>";
     const panel = document.getElementById('appModalPanel');
     if (!panel) return;
     panel.innerHTML = "<h3>Comments</h3><div class='dict-result'>" + html + "</div><textarea id='socialCommentInput' maxlength='1000' placeholder='Write a comment…' style='width:100%;margin-top:8px;padding:10px;border-radius:10px;'></textarea><button type='button' class='follow-btn' style='margin-top:8px;' data-comment-post-id='" + escapeHtml(postId) + "' onclick='submitSocialCommentFromButton(this)'>Post Comment</button><button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
@@ -1278,6 +1284,36 @@ function submitSocialCommentFromButton(button) {
   const postId = button?.getAttribute("data-comment-post-id");
   if (!postId) return;
   submitSocialComment(postId, button);
+}
+
+function deleteSocialCommentFromButton(button) {
+  const commentId = button?.getAttribute("data-comment-id");
+  const postId = button?.getAttribute("data-comment-post-id");
+  if (!commentId || !postId) return;
+  deleteSocialComment(commentId, postId, button);
+}
+
+async function deleteSocialComment(commentId, postId, button) {
+  const requestGeneration = socialCommentsRequestGeneration;
+  if (button) { button.disabled = true; button.textContent = "Deleting…"; }
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) throw new Error("Please sign in again to delete your comment.");
+    const localSession = getSession();
+    if (localSession?.userId && localSession.userId !== data.user.id) {
+      throw new Error("Your active account changed. Refresh and try again.");
+    }
+    await deleteLectureComment(supabase, data.user.id, commentId);
+    if (requestGeneration === socialCommentsRequestGeneration) {
+      await openPostNotesModal(postId);
+      renderHomeFeedPosts(activeSubjectFilter);
+    }
+  } catch (error) {
+    if (button) { button.disabled = false; button.textContent = "Delete"; }
+    if (requestGeneration === socialCommentsRequestGeneration) {
+      openModalSheet("<h3>Comment not deleted</h3><p class='meta'>" + escapeHtml(error.message || "Please try again.") + "</p>");
+    }
+  }
 }
 
 async function submitSocialComment(postId, button) {
