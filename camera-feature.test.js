@@ -382,3 +382,46 @@ test("filtered recording reads the latest selected preset on every animation fra
   assert.deepEqual(presets, ["warm", "mono"]);
 });
 
+
+
+test("reused live camera preview playback rejection releases tracks and opens fallback", async () => {
+  let stopped = 0;
+  let released = 0;
+  let fallbackOpened = false;
+  const track = { readyState: "live", stop() { stopped += 1; } };
+  const stream = {
+    getVideoTracks() { return [track]; },
+    getTracks() { return [track]; }
+  };
+  const status = { textContent: "" };
+  const video = {
+    style: {},
+    srcObject: null,
+    play() { return Promise.reject(new Error("autoplay rejected")); }
+  };
+  const open = loadFunction("openLiveCamera", "getSupportedCameraRecorderMimeType", {
+    cameraStream: stream,
+    document: {
+      visibilityState: "visible",
+      getElementById(id) {
+        return id === "cameraPreview" ? video
+          : id === "cameraStatus" ? status
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    applyCameraFilter() {},
+    releaseLiveCameraTracks() {
+      released += 1;
+      stream.getTracks().forEach((item) => item.stop());
+    },
+    triggerNativeCameraFallback() { fallbackOpened = true; }
+  });
+
+  await open();
+  assert.equal(released, 1);
+  assert.equal(stopped, 1);
+  assert.equal(fallbackOpened, true);
+  assert.match(status.textContent, /could not start/i);
+  assert.equal(video.srcObject, stream);
+});
