@@ -45,7 +45,23 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
     .createSignedUrl(path, 10 * 60);
   if (signedError || !signedData?.signedUrl) {
     const cleanup = await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]);
-    const detail = signedError?.message || "Could not verify the new private profile photo.";
+    const detail = signedError?.message || "Could not create a private profile photo link.";
+    if (cleanup.error) throw new Error(detail + " The new private file also needs secure cleanup.");
+    throw new Error(detail);
+  }
+
+  // A signed URL being issued does not prove the object can actually be fetched.
+  // Fetch the small private image before making it the active profile pointer.
+  try {
+    const fetchImpl = options.fetchImpl || globalThis.fetch;
+    if (typeof fetchImpl !== "function") throw new Error("Private photo fetch verification is unavailable.");
+    const response = await fetchImpl(signedData.signedUrl, { method: "GET", cache: "no-store" });
+    if (!response?.ok) throw new Error("The new private profile photo could not be downloaded.");
+    const verifiedBlob = await response.blob();
+    assertPhotoBlob(verifiedBlob);
+  } catch (error) {
+    const cleanup = await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]);
+    const detail = error?.message || "Private profile photo download verification failed.";
     if (cleanup.error) throw new Error(detail + " The new private file also needs secure cleanup.");
     throw new Error(detail);
   }
