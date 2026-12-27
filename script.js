@@ -105,7 +105,7 @@ async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgres
     await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     activeLectureUploadXhr = xhr;
-    const cancelButton = document.getElementById("cancelLectureUploadBtn");
+    const cancelButton = typeof document !== "undefined" ? document.getElementById("cancelLectureUploadBtn") : null;
     if (cancelButton) cancelButton.disabled = false;
     xhr.open("POST", uploadUrl, true);
     // Avoid an upload spinner hanging forever on an unstable mobile connection.
