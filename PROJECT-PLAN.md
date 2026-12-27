@@ -1328,3 +1328,13 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - Added Node tests for profile delete controls, upload cancellation, authenticated deletion ordering, role/owner/path checks, and pending-content privacy boundaries.
 - CI has exposed and helped fix test/fixture issues during this work. The latest branch head is `6acfb9be475a3fb6439ca244c95277682a792b7e`; its GitHub Actions runs are queued/in progress. Do not mark this feature verified until both Deno and PostgreSQL jobs pass on this latest head.
 - No production migration, live website update, Edge Function deployment, PR merge, or NJP activation is authorized by this work.
+
+
+## Blue Neon Premium theme rollout — 27 December 2026
+
+- Added a shared `theme.css` with luminous electric-blue gradients, navy glass panels, bright readable text, stronger 800-weight headings and buttons, high-contrast form controls, visible focus states, and reduced-motion support.
+- Linked the shared theme after the existing page styles on all 10 primary platform screens: home/feed, profile, login, Founder dashboard, Founder opportunity review, Founder test review, student tests, take-test, teacher results, and teacher test creation.
+- Updated the PWA cache version to `ilmconnect-v20` and added the shared theme to the precache asset list.
+- Added CI regression tests to check that every primary page loads the same theme, the blue/typography tokens exist, and the service worker caches the new theme.
+- This is the requested brighter electric-blue theme, not just the previous dark navy styling. Navy remains as a background contrast; bright blue gradients and luminous accents are now the shared visual treatment. Actual Vivo/iPhone visual verification is still pending.
+- No production deployment or live update has been made; PR #1 remains Draft/unmerged.
