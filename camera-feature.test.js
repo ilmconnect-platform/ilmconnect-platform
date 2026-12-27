@@ -528,3 +528,42 @@ test("camera recorder construction failure cleans resources and opens native fal
   assert.equal(capture.testContext.recordedChunks.length, 0);
   assert.match(status.textContent, /opening your phone camera/i);
 });
+
+test("camera recorder start failure releases tracks and opens native fallback", () => {
+  let cleanupCount = 0;
+  let releaseCount = 0;
+  let fallbackCount = 0;
+  const track = { stopped: false, stop() { this.stopped = true; } };
+  class StartFailureRecorder {
+    static isTypeSupported() { return true; }
+    constructor() { this.state = "inactive"; this.mimeType = "video/webm"; }
+    start() { throw new Error("recorder start failed"); }
+  }
+  const status = { textContent: "" };
+  const capture = loadFunction("captureCameraVideo", "releaseLiveCameraTracks", {
+    cameraStream: { getTracks() { return [track]; } },
+    recordedChunks: [],
+    mediaRecorder: null,
+    MediaRecorder: StartFailureRecorder,
+    getSupportedCameraRecorderMimeType() { return "video/webm"; },
+    document: {
+      getElementById(id) {
+        return id === "cameraStatus" ? status
+          : id === "cameraPreview" ? { videoWidth: 640, videoHeight: 480 }
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    createFilteredCameraRecordingStream() { return null; },
+    cleanupCameraRecordingPipeline() { cleanupCount += 1; },
+    releaseLiveCameraTracks() { releaseCount += 1; track.stop(); },
+    triggerNativeCameraFallback() { fallbackCount += 1; }
+  });
+
+  capture();
+  assert.equal(cleanupCount, 1);
+  assert.equal(releaseCount, 1);
+  assert.equal(track.stopped, true);
+  assert.equal(fallbackCount, 1);
+  assert.match(status.textContent, /opening your phone camera/i);
+});
