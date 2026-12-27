@@ -190,9 +190,9 @@ async function cleanupFailedLectureUpload(bucket, filePath) {
   }
 }
 
-async function fetchProfileRole(userId, fallbackRole) {
+async function fetchProfileRole(userId) {
   try {
-    if (!userId) return fallbackRole;
+    if (!userId) return "student";
     const { data, error } = await supabase
       .from("profiles")
       .select("role")
@@ -202,7 +202,15 @@ async function fetchProfileRole(userId, fallbackRole) {
       return data.role;
     }
   } catch (e) {}
-  return fallbackRole;
+  // Never preserve a cached privileged role when the server cannot verify it.
+  return "student";
+}
+
+function clearCachedPrivilegedRole(session = getSession()) {
+  if (session) {
+    setJson(IC_STORAGE.session, { ...session, role: "student" });
+  }
+  applyRolePermissions();
 }
 
 async function verifySessionRoleFromSupabase() {
@@ -210,7 +218,7 @@ async function verifySessionRoleFromSupabase() {
   updateNetStatus();
 
   if (!isOnlineDataAvailable()) {
-    applyRolePermissions();
+    clearCachedPrivilegedRole(session);
     return;
   }
 
@@ -218,11 +226,11 @@ async function verifySessionRoleFromSupabase() {
     const { data: { session: authSession } } = await supabase.auth.getSession();
     const user = authSession?.user;
     if (!user) {
-      applyRolePermissions();
+      clearCachedPrivilegedRole(session);
       return;
     }
 
-    const verifiedRole = await fetchProfileRole(user.id, session?.role || "student");
+    const verifiedRole = await fetchProfileRole(user.id);
     const updated = {
       ...(session || {}),
       userId: user.id,
@@ -240,7 +248,7 @@ async function verifySessionRoleFromSupabase() {
     setJson(IC_STORAGE.session, updated);
     applyRolePermissions();
   } catch (e) {
-    applyRolePermissions();
+    clearCachedPrivilegedRole(session);
   }
 }
 
