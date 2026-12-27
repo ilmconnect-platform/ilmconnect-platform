@@ -152,7 +152,8 @@ test("failed previous-avatar cleanup is reported without losing the new avatar",
   const h = makeSupabase({ removeError: "temporary storage failure" });
   const result = await uploadProfilePhoto(h.client, userId, blob, {
     makeId: () => "new-photo",
-    previousPath: userId + "/old-photo.jpg"
+    previousPath: userId + "/old-photo.jpg",
+    fetchImpl: fetchOk
   });
   assert.equal(result.path, userId + "/new-photo.jpg");
   assert.equal(result.previousPhotoCleanupPending, true);
