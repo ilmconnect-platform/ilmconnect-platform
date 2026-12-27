@@ -116,6 +116,6 @@ test("Watch full lecture switches out of Shorts mode before navigating to the ta
 
 test("mobile feed video players defer media downloads until the learner presses play", () => {
   const js = fs.readFileSync("script.js", "utf8");
-  assert.match(js, /controls playsinline preload="none"><\\/video>/);
-  assert.doesNotMatch(js, /controls playsinline preload="metadata"><\\/video>/);
+  assert.match(js, /controls playsinline preload="none"><[/]video>/);
+  assert.doesNotMatch(js, /controls playsinline preload="metadata"><[/]video>/);
 });
