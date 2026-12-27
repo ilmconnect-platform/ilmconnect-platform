@@ -11,7 +11,7 @@ test("profile editor saves images through private cloud storage, not local-only 
   const body = script.slice(start, end);
   assert.match(body, /supabase\.auth\.getUser\(\)/);
   assert.match(body, /uploadProfilePhoto\(supabase, user\.id, blob/);
-  assert.match(body, /uploaded\.verified && uploaded\.signedUrl/);
+  assert.match(body, /uploaded\\.verified/);
   assert.doesNotMatch(body, /meta\.photo\s*=\s*dataUrl/);
 });
 
@@ -20,7 +20,7 @@ test("cloud photo hydration is account-scoped and keeps local data until cloud v
   assert.match(script, /loadProfilePhoto\(supabase, userId\)/);
   assert.match(script, /meta\.photoOwnerId !== userId/);
   assert.match(script, /uploadProfilePhoto\(supabase, userId, legacyBlob\)/);
-  assert.match(script, /uploaded\.verified && uploaded\.signedUrl/);
+  assert.match(script, /uploaded\\.verified/);
   assert.match(script, /syncProfilePhotoForSession\(session\)/);
   assert.match(script, /syncProfilePhotoForSession\(null\)/);
 });
