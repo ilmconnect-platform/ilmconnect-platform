@@ -3,7 +3,7 @@
   <meta name="robots" content="noindex, nofollow" /><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#060c14" />
+  <meta name="theme-color" content="#075FE5" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./app-icon.svg" type="image/svg+xml" /><meta name="description" content="Timed IlmConnect student assessment"><title>Take Test | IlmConnect</title>
 <style>
@@ -23,7 +23,8 @@ button,.btn{display:inline-block;border:0;border-radius:10px;padding:13px 16px;b
 button:disabled{opacity:.5}.secondary{background:#102033;color:#eef6ff;border:1px solid var(--border)}.danger{background:#991b1b;color:#fff}
 .hidden{display:none!important}.save-state{font-size:12px;color:var(--muted)}
 @media(max-width:520px){main{padding:13px}.timer{font-size:18px}}
-</style></head><body><main><div class="brand">📚 IlmConnect</div><h1 id="testTitle">ٹیسٹ لوڈ ہو رہا ہے…</h1><p id="testMeta" class="muted"></p><div id="status" class="status">آپ کے اکاؤنٹ کی تصدیق ہو رہی ہے…</div><div id="timer" class="timer hidden">باقی وقت: --:--</div><p id="saveState" class="save-state"></p><form id="answerForm" class="hidden"><div id="questions"></div><button id="submit" type="submit">ٹیسٹ جمع کریں</button></form><section id="result" class="hidden"><h2>ٹیسٹ جمع ہو گیا</h2><div id="resultText" class="status good"></div><a class="btn secondary" href="student-tests.html">ٹیسٹ فہرست</a></section><a class="btn secondary" href="student-tests.html">ٹیسٹ فہرست پر واپس</a></main>
+</style>  <link rel="stylesheet" href="./theme.css?v=20261227-blue-neon-premium" />
+</head><body><main><div class="brand">📚 IlmConnect</div><h1 id="testTitle">ٹیسٹ لوڈ ہو رہا ہے…</h1><p id="testMeta" class="muted"></p><div id="status" class="status">آپ کے اکاؤنٹ کی تصدیق ہو رہی ہے…</div><div id="timer" class="timer hidden">باقی وقت: --:--</div><p id="saveState" class="save-state"></p><form id="answerForm" class="hidden"><div id="questions"></div><button id="submit" type="submit">ٹیسٹ جمع کریں</button></form><section id="result" class="hidden"><h2>ٹیسٹ جمع ہو گیا</h2><div id="resultText" class="status good"></div><a class="btn secondary" href="student-tests.html">ٹیسٹ فہرست</a></section><a class="btn secondary" href="student-tests.html">ٹیسٹ فہرست پر واپس</a></main>
 <script type="module">
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
