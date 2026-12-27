@@ -1473,6 +1473,7 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Connected the main profile photo editor to private Supabase Storage: upload requires an authenticated user, the new object must be readable via a short-lived signed URL before replacing the old object, and the database avatar_path is updated before cleanup.
 - Added account-scoped cloud hydration and migration for local photos explicitly tagged to the same account. Untagged legacy local photos are not auto-assigned to an account, avoiding cross-account photo disclosure; users may need to reselect those older photos.
 - Added frontend regression checks for cloud upload wiring, account-specific local staging, auth-change hydration, and cross-account local-photo isolation.
+- Tightened Storage read/update/delete policies so every operation accepts only an exact one-level `<user-id>/<filename>` path, not merely a matching folder prefix.
 - Added isolated unit tests for upload rejection, profile-pointer failure cleanup, old-object cleanup ordering, cleanup failure reporting, cross-account path rejection, and signed URL creation; wired the tests into feature-branch CI.
 - Tightened the disposable profile-photo SQL fixture to mirror the existing allowed profile-edit columns and added explicit denial checks preventing a user from promoting their own role or approving their own teacher status through the new avatar grant.
 - Extended the branch's GitHub Actions trigger and SQL integration job so these checks run on this feature branch.
