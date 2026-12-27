@@ -112,3 +112,10 @@ test("Watch full lecture switches out of Shorts mode before navigating to the ta
   assert.match(js, /renderHomeFeedPosts\("all", "full_lectures"\)/);
   assert.match(js, /button\.textContent\.trim\(\) === "Full Lectures"/);
 });
+
+
+test("mobile feed video players defer media downloads until the learner presses play", () => {
+  const js = fs.readFileSync("script.js", "utf8");
+  assert.match(js, /controls playsinline preload="none"><\\/video>/);
+  assert.doesNotMatch(js, /controls playsinline preload="metadata"><\\/video>/);
+});
