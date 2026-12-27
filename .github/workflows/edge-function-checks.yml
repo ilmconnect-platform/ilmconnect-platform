@@ -233,6 +233,15 @@ jobs:
       - name: Verify lecture storage cleanup isolation
         run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.integration.sql
 
+      - name: Create isolated teacher lecture deletion test database
+        run: createdb ilmconnect_teacher_lecture_delete_test
+      - name: Build teacher lecture deletion fixture
+        run: PGDATABASE=ilmconnect_teacher_lecture_delete_test psql -v ON_ERROR_STOP=1 -f supabase/tests/teacher-lecture-delete.bootstrap.sql
+      - name: Apply secure teacher lecture deletion RPC
+        run: PGDATABASE=ilmconnect_teacher_lecture_delete_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227110000_add_teacher_owned_lecture_deletion.sql
+      - name: Verify teacher-owned lecture deletion and access controls
+        run: PGDATABASE=ilmconnect_teacher_lecture_delete_test psql -v ON_ERROR_STOP=1 -f supabase/tests/teacher-lecture-delete.integration.sql
+
       - name: Create isolated lecture video format test database
         run: createdb ilmconnect_video_format_test
       - name: Build lecture video format fixture
