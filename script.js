@@ -833,6 +833,45 @@ function getLecturePlayerLayout(videoFormat) {
   return normalizeLectureVideoFormat(videoFormat) === "short_vertical" ? "short" : "wide";
 }
 
+function populateRelatedFullLectureOptions(userId) {
+  const select = document.getElementById("relatedFullLecture");
+  if (!select) return;
+  const previous = select.value;
+  const ownFullLectures = getJson(IC_STORAGE.lectures, []).filter((lecture) =>
+    lecture.teacherId === userId &&
+    lecture.mediaType === "video" &&
+    lecture.videoFormat === "full_lecture" &&
+    lecture.id
+  );
+  select.innerHTML = '<option value="">No related full lecture</option>' + ownFullLectures.map((lecture) =>
+    '<option value="' + escapeHtml(lecture.id) + '">' +
+      escapeHtml(lecture.title || "Untitled full lecture") +
+      (["approved", "published"].includes(lecture.publicationStatus) ? " • Published" : " • Awaiting approval") +
+    '</option>'
+  ).join("");
+  if (ownFullLectures.some((lecture) => lecture.id === previous)) select.value = previous;
+}
+
+function openRelatedFullLecture(lectureId) {
+  const target = getJson(IC_STORAGE.lectures, []).find((lecture) =>
+    lecture.id === lectureId &&
+    lecture.mediaType === "video" &&
+    lecture.videoFormat === "full_lecture" &&
+    ["approved", "published"].includes(lecture.publicationStatus)
+  );
+  if (!target) {
+    if (typeof showToast === "function") showToast("This full lecture is not currently available.");
+    return false;
+  }
+  renderHomeFeedPosts("all");
+  const card = document.getElementById("lecture-" + CSS.escape(lectureId));
+  if (!card) return false;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  const player = card.querySelector("video");
+  if (player) player.focus({ preventScroll: true });
+  return true;
+}
+
 async function publishTeacherLectureEnhanced() {
   const status = document.getElementById("lectureUploadStatus");
   if (lectureUploadInProgress) {
@@ -866,8 +905,22 @@ async function publishTeacherLectureEnhanced() {
   const isPdf = mode === "pdf";
   const mediaType = isPdf ? "pdf" : "video";
   const selectedVideoFormat = isPdf ? null : document.getElementById("lectureVideoFormat")?.value || "";
+  const relatedFullLectureId = isPdf ? null : document.getElementById("relatedFullLecture")?.value || null;
   if (!isPdf && selectedVideoFormat !== "short_vertical" && selectedVideoFormat !== "full_lecture") {
     if (status) status.textContent = "Choose Short vertical 9:16 or Full lecture 16:9 before uploading.";
+    return;
+  }
+  if (relatedFullLectureId && selectedVideoFormat !== "short_vertical") {
+    if (status) status.textContent = "Only a short vertical clip can be linked to a full lecture.";
+    return;
+  }
+  if (relatedFullLectureId && !getJson(IC_STORAGE.lectures, []).some((lecture) =>
+    lecture.id === relatedFullLectureId &&
+    lecture.teacherId === authUser.id &&
+    lecture.mediaType === "video" &&
+    lecture.videoFormat === "full_lecture"
+  )) {
+    if (status) status.textContent = "Choose one of your own full lectures, or leave this optional field blank.";
     return;
   }
   const sizeLimit = getLectureUploadSizeLimit(isPdf);
@@ -937,6 +990,7 @@ async function publishTeacherLectureEnhanced() {
         subject,
         media_type: mediaType,
         video_format: selectedVideoFormat,
+        related_full_lecture_id: relatedFullLectureId,
         file_url: filePath,
         teacher_name: teacherName,
         created_by: authUser.id,
@@ -962,6 +1016,8 @@ async function publishTeacherLectureEnhanced() {
     });
     const formatSelect = document.getElementById("lectureVideoFormat");
     if (formatSelect) formatSelect.value = "";
+    const relatedSelect = document.getElementById("relatedFullLecture");
+    if (relatedSelect) relatedSelect.value = "";
     if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
   } catch (e) {
     if (!filePath && e?.uploadPath && e.uploadBucket === bucket) filePath = e.uploadPath;
@@ -988,10 +1044,14 @@ function renderHomeFeedPosts(subject = "all") {
   const followed = new Set();
   const likedIds = new Set();
   const savedIds = new Set(getJson(IC_STORAGE.saved, []).map((x) => x.id));
-
-  let posts = getJson(IC_STORAGE.lectures, []).filter((p) =>
+  const allPublishedPosts = getJson(IC_STORAGE.lectures, []).filter((p) =>
     ["approved", "published"].includes(p.publicationStatus || "pending")
   );
+  const publishedFullLectureIds = new Set(allPublishedPosts.filter((p) =>
+    p.mediaType === "video" && p.videoFormat === "full_lecture"
+  ).map((p) => p.id));
+
+  let posts = allPublishedPosts;
   if (subject !== "all") {
     posts = posts.filter((p) => (p.subject || "other") === subject);
   }
@@ -1029,6 +1089,7 @@ function renderHomeFeedPosts(subject = "all") {
           </button>
         </div>
         <div class="video-box">${mediaHtml}</div>
+        ${p.relatedFullLectureId && publishedFullLectureIds.has(p.relatedFullLectureId) ? `<button type="button" class="download-cta related-full-lecture" onclick="openRelatedFullLecture('${escapeHtml(p.relatedFullLectureId)}')">▶ Watch full lecture</button>` : ""}
         <div class="action-row">
           <button type="button" class="act-btn like-btn ${isLiked ? "liked" : ""}" onclick="togglePostLike('${p.id}', this)" data-social-like="${escapeHtml(p.id)}">♥ <span>—</span> Likes</button>
           <button type="button" class="act-btn" onclick="openPostNotesModal('${p.id}')" data-social-comments="${escapeHtml(p.id)}">💬 <span>—</span> Comments</button>
@@ -1594,6 +1655,7 @@ async function performLectureSyncFromSupabase() {
         medium: r.medium || "",
         mediaType,
         videoFormat: mediaType === "video" ? normalizeLectureVideoFormat(r.video_format) : null,
+        relatedFullLectureId: r.related_full_lecture_id || null,
         mediaUrl: urlData.signedUrl,
         publicationStatus: r.publication_status || "pending",
         teacherName: r.teacher_name || "Verified Teacher",
@@ -1608,6 +1670,7 @@ async function performLectureSyncFromSupabase() {
     renderHomeFeedPosts(activeSubjectFilter);
     renderLecturesList();
     renderTeacherProfileVideos();
+    if (signedInUserId) populateRelatedFullLectureOptions(signedInUserId);
     return { ok: true, count: mapped.length };
   } catch (e) {
     return { ok: false, reason: "sync_failed", count: 0 };
@@ -1773,7 +1836,7 @@ Object.assign(window, {
   saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
-  cancelLectureUpload, deleteOwnLecture
+  cancelLectureUpload, deleteOwnLecture, openRelatedFullLecture
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
