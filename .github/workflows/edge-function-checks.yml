@@ -233,6 +233,15 @@ jobs:
       - name: Verify lecture storage cleanup isolation
         run: PGDATABASE=ilmconnect_lecture_storage_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-storage-delete.integration.sql
 
+      - name: Create isolated lecture video format test database
+        run: createdb ilmconnect_video_format_test
+      - name: Build lecture video format fixture
+        run: PGDATABASE=ilmconnect_video_format_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-video-format.bootstrap.sql
+      - name: Apply backward-compatible video format migration
+        run: PGDATABASE=ilmconnect_video_format_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227090000_add_lecture_video_format.sql
+      - name: Verify video format validation and legacy fallback data
+        run: PGDATABASE=ilmconnect_video_format_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-video-format.integration.sql
+
       - name: Create isolated answer-key policy test database
         run: createdb ilmconnect_key_policy_test
       - name: Build answer-key RLS fixture
