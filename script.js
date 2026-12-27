@@ -1466,7 +1466,7 @@ function switchTab(tabName, btnEl) {
 
 function filterFeed(subject, pillEl) {
   switchTab("home");
-  document.querySelectorAll(".filter-pills .pill").forEach((p) => p.classList.remove("active"));
+  document.querySelectorAll(".ic-subject-pills:not(.ic-feed-mode) .pill").forEach((p) => p.classList.remove("active"));
   if (pillEl) pillEl.classList.add("active");
   document.querySelectorAll("#view-home > .lecture-card").forEach((card) => {
     const sub = card.getAttribute("data-subject") || "all";
