@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { lookupDictionaryWord } from "./dictionary-core.js";
 import { buildDictionaryCorrectionReport } from "./dictionary-report-core.js";
-import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment, deleteLectureComment } from "./social-service.js";
+import { getLectureSocialSummary, getTeacherSocialSummary, setLectureLike, setTeacherFollow, listLectureComments, addLectureComment, deleteLectureComment, listUserNotifications, markUserNotificationRead } from "./social-service.js";
 
 const SUPABASE_URL = "https://kwwefexvactnrsaogvik.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ";
@@ -69,6 +69,7 @@ let hasVerifiedServerRole = false;
 let roleVerificationGeneration = 0;
 let socialCommentsRequestGeneration = 0;
 let socialAccountGeneration = 0;
+let socialNotificationRequestGeneration = 0;
 
 function getRole() {
   const s = getSession();
@@ -1920,8 +1921,48 @@ function searchOnYouTube() {
 function playLecturePreview() { openModalSheet("<h3>Preview</h3><p class='meta'>Newton's 3rd Law of Motion — Sindh Board Class 11.</p>"); }
 function openComments() { openModalSheet("<h3>Notes</h3><p class='meta'>186 study notes available.</p>"); }
 function shareLecture() { openModalSheet("<h3>Share</h3><p class='meta'>IlmConnect - Platform • Founded by Sadoro</p>"); }
-function openNotifications() { openModalSheet("<h3>Notifications</h3><p class='meta'>The notification center is not connected to a verified notification service yet. No sample or fake alerts are shown.</p>"); }
+async function openNotifications() {
+  const requestGeneration = ++socialNotificationRequestGeneration;
+  openModalSheet("<h3>Notifications</h3><p class='meta'>Loading your notifications…</p>");
+  const panel = document.getElementById("appModalPanel");
+  if (!panel) return;
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData?.user?.id) throw new Error("Please sign in to view notifications.");
+    const localSession = getSession();
+    if (localSession?.userId && localSession.userId !== authData.user.id) throw new Error("Your account changed. Please reopen notifications.");
+    const rows = await listUserNotifications(supabase, authData.user.id, 25);
+    if (requestGeneration !== socialNotificationRequestGeneration) return;
+    const eventLabels = { teacher_follow: "Someone followed your teacher profile.", lecture_like: "Someone liked your approved lecture.", lecture_comment: "Someone commented on your approved lecture." };
+    const content = rows.length ? rows.map((row) => {
+      const unread = !row.read_at;
+      const label = eventLabels[row.event_type] || "You have a new IlmConnect update.";
+      const date = row.created_at && Number.isFinite(Date.parse(row.created_at)) ? new Date(row.created_at).toLocaleString() : "Date unavailable";
+      return "<article class='card' style='margin:8px 0;padding:12px;'><p>" + escapeHtml(label) + "</p><p class='meta'>" + escapeHtml(date) + " • " + (unread ? "Unread" : "Read") + "</p>" + (unread ? "<button type='button' class='follow-btn' data-notification-id='" + escapeHtml(row.id) + "' onclick='markNotificationReadFromButton(this)'>Mark as read</button>" : "") + "</article>";
+    }).join("") : "<p class='meta'>You do not have any notifications yet.</p>";
+    panel.innerHTML = "<h3>Notifications</h3>" + content + "<button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
+  } catch (error) {
+    if (requestGeneration !== socialNotificationRequestGeneration) return;
+    panel.innerHTML = "<h3>Notifications</h3><p class='meta'>" + escapeHtml(error?.message || "Notifications could not be loaded. Please try again.") + "</p><button type='button' class='download-cta' onclick='closeModalSheet()'>Close</button>";
+  }
+}
 
+async function markNotificationReadFromButton(button) {
+  const notificationId = button?.getAttribute("data-notification-id");
+  if (!notificationId || button.disabled) return;
+  const requestGeneration = socialNotificationRequestGeneration;
+  button.disabled = true;
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData?.user?.id) throw new Error("Please sign in again.");
+    const localSession = getSession();
+    if (localSession?.userId && localSession.userId !== authData.user.id) throw new Error("Your account changed. Please reopen notifications.");
+    await markUserNotificationRead(supabase, authData.user.id, notificationId);
+    if (requestGeneration === socialNotificationRequestGeneration) await openNotifications();
+  } catch (error) {
+    if (requestGeneration === socialNotificationRequestGeneration) { button.disabled = false; button.textContent = "Could not mark read — retry"; button.title = error?.message || "Please try again."; }
+  }
+}
 function openModalSheet(html) {
   socialCommentsRequestGeneration += 1;
   const sheet = document.getElementById("appModalSheet");
@@ -1954,13 +1995,14 @@ Object.assign(window, {
   submitPostNote, submitSocialComment, deleteSocialCommentFromButton, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
-  shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
+  shareLecture, openNotifications, markNotificationReadFromButton, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
   cancelLectureUpload, deleteOwnLecture, openRelatedFullLecture
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
   // Invalidate social UI requests started under the previous account.
   socialAccountGeneration += 1;
+  socialNotificationRequestGeneration += 1;
   socialCommentsRequestGeneration += 1;
   // Invalidate any role lookup still running for the previous account.
   roleVerificationGeneration += 1;
