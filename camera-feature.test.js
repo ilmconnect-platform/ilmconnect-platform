@@ -515,6 +515,7 @@ test("camera recorder construction failure cleans resources and opens native fal
         return id === "cameraStatus" ? status : null;
       }
     },
+    createFilteredCameraRecordingStream() { return null; },
     cleanupCameraRecordingPipeline() { cleanupCount += 1; },
     releaseLiveCameraTracks() { releaseCount += 1; },
     triggerNativeCameraFallback() { fallbackCount += 1; }
