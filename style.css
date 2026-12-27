@@ -413,3 +413,50 @@ body {
 .danger-action-btn:disabled { opacity: .55; cursor: wait; }
 .upload-cancel-btn { display: none; margin-top: 10px; }
 .upload-loader-box.active .upload-cancel-btn { display: inline-flex; }
+
+
+/* Feed media modes: swipe-friendly short clips without changing full-lesson playback. */
+#dynamicFeedContainer.ic-feed--shorts {
+  max-height: min(76vh, 820px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y proximity;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 3px 10px;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short {
+  min-height: min(68vh, 720px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  scroll-snap-align: start;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .video-box {
+  flex: 1 1 auto;
+  min-height: 44vh;
+  justify-content: center;
+  padding: 8px;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .lecture-player--short {
+  width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .action-row {
+  margin-top: auto;
+}
+#dynamicFeedContainer:not(.ic-feed--shorts) .lecture-card--short .lecture-player--short {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+.ic-feed-mode { margin-top: -4px; }
+@media (max-width: 480px) {
+  #dynamicFeedContainer.ic-feed--shorts { max-height: 74vh; }
+  #dynamicFeedContainer.ic-feed--shorts .lecture-card--short { min-height: 66vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dynamicFeedContainer.ic-feed--shorts { scroll-behavior: auto; }
+}
