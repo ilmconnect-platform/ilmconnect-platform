@@ -1470,6 +1470,7 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Added static migration regression tests for private bucket settings, ownership path checks, role visibility, fixed search path, and least-privilege profile column grants.
 - Added a disposable PostgreSQL fixture and integration script covering owner uploads, cross-account/nested-path denial, private student-avatar isolation, approved-teacher visibility, founder moderation reads, anonymous denial, and avatar_path row ownership.
 - Extended the branch's GitHub Actions trigger and SQL integration job so these checks run on this feature branch.
+- GitHub Actions run `52145915880` completed successfully: Deno Type Check passed (including the new migration-invariant test), and NJP PostgreSQL integration passed (including the new disposable profile-photo ownership/visibility migration test).
 
 ### Not yet implemented or verified
 
