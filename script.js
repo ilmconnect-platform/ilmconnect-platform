@@ -1922,8 +1922,8 @@ function playLecturePreview() { openModalSheet("<h3>Preview</h3><p class='meta'>
 function openComments() { openModalSheet("<h3>Notes</h3><p class='meta'>186 study notes available.</p>"); }
 function shareLecture() { openModalSheet("<h3>Share</h3><p class='meta'>IlmConnect - Platform • Founded by Sadoro</p>"); }
 async function openNotifications() {
-  const requestGeneration = ++socialNotificationRequestGeneration;
   openModalSheet("<h3>Notifications</h3><p class='meta'>Loading your notifications…</p>");
+  const requestGeneration = ++socialNotificationRequestGeneration;
   const panel = document.getElementById("appModalPanel");
   if (!panel) return;
   try {
@@ -1964,6 +1964,7 @@ async function markNotificationReadFromButton(button) {
   }
 }
 function openModalSheet(html) {
+  socialNotificationRequestGeneration += 1;
   socialCommentsRequestGeneration += 1;
   const sheet = document.getElementById("appModalSheet");
   const panel = document.getElementById("appModalPanel");
@@ -1973,6 +1974,7 @@ function openModalSheet(html) {
 }
 
 function closeModalSheet(e) {
+  socialNotificationRequestGeneration += 1;
   socialCommentsRequestGeneration += 1;
   const sheet = document.getElementById("appModalSheet");
   if (!sheet) return;
