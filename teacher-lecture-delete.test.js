@@ -56,7 +56,7 @@ test("database RPC only returns an object path inside the authenticated owner's 
 });
 
 test("teacher profile sync includes own pending items and records publication status", () => {
-  assert.match(source, /from\("lectures"\)\.select\("\*"/);
+  assert.match(source, /from\("lectures"\)[\s\S]{0,100}\.select\("\*"/);
   assert.match(source, /\.eq\("created_by", signedInUserId\)/);
   assert.match(source, /publicationStatus: r\.publication_status/);
 });
