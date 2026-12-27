@@ -38,6 +38,18 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
     throw new Error("Storage did not confirm the uploaded profile photo path.");
   }
 
+  // Prove that the private object can be read before changing the profile pointer.
+  // If signed URL creation fails, remove the new object and leave the old avatar active.
+  const { data: signedData, error: signedError } = await supabase.storage
+    .from(PROFILE_PHOTO_BUCKET)
+    .createSignedUrl(path, 10 * 60);
+  if (signedError || !signedData?.signedUrl) {
+    const cleanup = await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]);
+    const detail = signedError?.message || "Could not verify the new private profile photo.";
+    if (cleanup.error) throw new Error(detail + " The new private file also needs secure cleanup.");
+    throw new Error(detail);
+  }
+
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .update({ avatar_path: path })
@@ -50,15 +62,6 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
     const detail = profileError?.message || "Profile did not confirm the new photo.";
     if (cleanup.error) throw new Error(detail + " The new private file also needs secure cleanup.");
     throw new Error(detail);
-  }
-
-  // Verify that the newly stored object can be read through the private bucket
-  // before deleting the previous avatar. If URL creation fails, keep the old file.
-  const { data: signedData, error: signedError } = await supabase.storage
-    .from(PROFILE_PHOTO_BUCKET)
-    .createSignedUrl(path, 10 * 60);
-  if (signedError || !signedData?.signedUrl) {
-    return { path, signedUrl: null, verified: false, previousPhotoCleanupPending: true };
   }
 
   let previousPhotoCleanupPending = false;
