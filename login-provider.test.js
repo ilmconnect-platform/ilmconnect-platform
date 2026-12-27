@@ -16,3 +16,16 @@ test("email and password login remains the available interactive sign-in path", 
   assert.match(html, /id=["']userPass["']/);
   assert.match(html, /onsubmit=["']submitLogin\(event\)["']/);
 });
+
+test("account role is resolved from the protected server profile, not provider metadata", () => {
+  const roleResolver = html.slice(html.indexOf("async function resolveServerRole"), html.indexOf("async function checkExistingSession"));
+  assert.match(roleResolver, /\.from\(["']profiles["']\)/);
+  assert.match(roleResolver, /\.select\(["']role["']\)/);
+  assert.doesNotMatch(roleResolver, /user_metadata|requested_role|class_level/);
+});
+
+test("provider display name is only a display fallback and never grants a role", () => {
+  const label = html.slice(html.indexOf("function getDisplayLabel"), html.indexOf("async function resolveServerRole"));
+  assert.match(label, /fallbackName \|\| "Student"/);
+  assert.doesNotMatch(label, /requested_role|role\s*=.*user_metadata/);
+});
