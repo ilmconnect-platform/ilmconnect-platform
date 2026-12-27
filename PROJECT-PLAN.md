@@ -1268,3 +1268,19 @@ This section is an acceptance checklist, not a claim that these features are alr
 - Preserve the original uploaded file. Any future crop, trim, rotate or re-encode must be a confirmed non-destructive edit with a preview and an honest export capability check.
 - Acceptance tests must cover format selection, metadata persistence and retrieval, portrait/landscape playback layout, responsive mobile and desktop rendering, approved-content visibility, and legacy lecture records with no format metadata.
 - This is planned scope, not an implementation claim. Current upload UI has camera/gallery video selection and PDF mode, but does not yet expose this explicit short-clip/full-lecture choice. Any required database migration remains branch-only until separately approved for production.
+
+
+## 101. User-confirmed dual video experience: vertical short videos and widescreen full lectures (27 December 2026)
+
+IlmConnect must support both viewing and publishing formats; neither replaces the other:
+
+- **Short-form vertical feed (9:16):** immersive, swipe-through educational clips with a portrait player, visible creator/lecture context, and accessible like, comment, follow, save, and share actions. Playback must remain usable with standard browser controls and reduced-motion/accessibility settings.
+- **Full-lecture widescreen player (16:9):** landscape video presentation for complete lessons, with responsive sizing, playback controls, seek/progress, volume, captions when available, and a readable surrounding title/teacher/board/class/subject/chapter context.
+- Teacher upload flow must clearly let the teacher identify the intended presentation type (short vertical clip or full-length lecture) and preview the result before submission. Do not infer format solely from filename or silently crop/rotate source media.
+- Student experience must support both formats in the same IlmConnect design system. Short clips can be browsed in the vertical feed; full lectures open in a dedicated responsive widescreen viewing surface. Provide a clear way to move between the feed and full lecture without losing the current context.
+- Preserve legacy lecture records: records without an explicit format must continue to open safely using a backward-compatible default and must never become inaccessible. Decide and test the exact legacy fallback before release.
+- Store and validate format metadata only through a reviewed, backward-compatible schema/API approach. Any production database migration or policy change remains blocked until the Founder explicitly approves it.
+- Both formats must use the existing approved-publication rules, private storage/signed URLs, ownership checks, and teacher approval workflow. Pending/unapproved content must never appear in public feeds or player routes.
+- Verify portrait and landscape playback on narrow Android screens, iPhone Safari/PWA, tablet, and desktop; test orientation changes, fullscreen support/fallback, slow networks, expired signed URLs, captions, keyboard/screen-reader controls, and upload/preview failures.
+- Acceptance gate: automated tests cover format selection, metadata validation, legacy fallback, responsive player selection, authorization, and signed-link refresh; manual device testing confirms both modes. No demo-only player, fake controls, or claimed device compatibility without evidence.
+
