@@ -1,5 +1,5 @@
 -- Run only against the disposable social PostgreSQL CI database.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 
 insert into auth.users (id) values
@@ -43,11 +43,10 @@ begin
  if not has_table_privilege('authenticated','public.user_notifications','SELECT')
     or has_table_privilege('authenticated','public.user_notifications','INSERT')
     or has_table_privilege('authenticated','public.user_notifications','DELETE')
-    or has_table_privilege('authenticated','public.user_notifications','UPDATE') then
-   -- Column-scoped UPDATE is expected; table-level UPDATE must remain false.
-   if has_table_privilege('authenticated','public.user_notifications','UPDATE') then
-     raise exception 'authenticated must not have table-wide notification update';
-   end if;
+    or has_table_privilege('authenticated','public.user_notifications','UPDATE')
+    or not has_column_privilege('authenticated','public.user_notifications','read_at','UPDATE')
+    or has_column_privilege('authenticated','public.user_notifications','recipient_id','UPDATE') then
+   raise exception 'notification table or column privileges are too broad or incomplete';
  end if;
 end
 $$;
