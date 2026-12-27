@@ -57,6 +57,14 @@ test("database RPC only returns an object path inside the authenticated owner's 
 
 test("teacher profile sync includes own pending items and records publication status", () => {
   assert.match(source, /from\("lectures"\)\.select\("\*"/);
-  assert.doesNotMatch(source, /from\("lectures"\)\.select\("\*"\)\.in\("publication_status", \["approved", "published"\]\)/);
+  assert.match(source, /\.eq\("created_by", signedInUserId\)/);
   assert.match(source, /publicationStatus: r\.publication_status/);
+});
+
+test("public lecture queries and UI never expose another teacher's pending content", () => {
+  assert.match(source, /\.in\("publication_status", \["approved", "published"\]\)/);
+  assert.match(source, /let posts = getJson\(IC_STORAGE\.lectures, \[\]\)\.filter\(\(p\) =>/);
+  assert.match(source, /const items = getJson\(IC_STORAGE\.lectures, \[\]\)\.filter\(\(p\) =>/);
+  assert.match(source, /\["approved", "published"\]\.includes\(p\.publicationStatus \|\| "pending"\)/);
+  assert.match(source, /\[\.\.\.publicRows, \.\.\.ownRows\]/);
 });
