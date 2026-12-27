@@ -1469,6 +1469,25 @@ async function syncProfilePhotoForSession(session) {
   }
 }
 
+async function refreshProfilePhotoSignedUrl() {
+  const generation = ++profilePhotoAccountGeneration;
+  const image = document.getElementById("profilePhotoPreview");
+  if (!image) return;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    const userId = data?.user?.id;
+    if (error || !userId) return;
+    const photo = await loadProfilePhoto(supabase, userId);
+    if (generation !== profilePhotoAccountGeneration || getSession()?.userId !== userId) return;
+    if (photo?.signedUrl) {
+      image.src = photo.signedUrl;
+      image.hidden = false;
+    }
+  } catch (error) {
+    // Keep the already-rendered image; a transient refresh failure must not erase it.
+  }
+}
+
 function renderProfileStats() {
   renderProfilePhoto();
   const posts = getJson(IC_STORAGE.lectures, []);
@@ -2113,8 +2132,12 @@ supabase.auth.onAuthStateChange((_event, session) => {
 });
 
 window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase(); });
-window.addEventListener("focus", syncLecturesFromSupabase);
+window.addEventListener("focus", () => {
+  syncLecturesFromSupabase();
+  refreshProfilePhotoSignedUrl();
+});
 document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshProfilePhotoSignedUrl();
   if (document.visibilityState === "hidden") {
     cleanupCameraOnPageExit();
     return;
