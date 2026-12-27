@@ -80,7 +80,7 @@ test("database relationship migration is included in isolated PostgreSQL CI", ()
   const migration = fs.readFileSync("supabase/migrations/20261227130000_link_short_clips_to_full_lectures.sql", "utf8");
   const integration = fs.readFileSync("supabase/tests/lecture-video-format.integration.sql", "utf8");
   assert.match(workflow, /20261227130000_link_short_clips_to_full_lectures\.sql/);
-  assert.match(migration, /v_owner IS DISTINCT FROM NEW\\.created_by/);
+  assert.match(migration, /v_owner IS DISTINCT FROM NEW\.created_by/);
   assert.match(migration, /target\.video_format IS DISTINCT FROM 'full_lecture'/);
   assert.match(migration, /ON DELETE SET NULL/);
   assert.match(integration, /cross-teacher relationship was accepted/);
