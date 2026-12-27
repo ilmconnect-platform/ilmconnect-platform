@@ -104,3 +104,11 @@ test("student feed exposes working All, Shorts, Full Lectures and PDF mode filte
 });
 
 function cssOrJsFeedClass(source) { return source; }
+
+
+test("Watch full lecture switches out of Shorts mode before navigating to the target", () => {
+  const js = fs.readFileSync("script.js", "utf8");
+  assert.match(js, /activeFeedMediaMode = "full_lectures"/);
+  assert.match(js, /renderHomeFeedPosts\("all", "full_lectures"\)/);
+  assert.match(js, /button\.textContent\.trim\(\) === "Full Lectures"/);
+});
