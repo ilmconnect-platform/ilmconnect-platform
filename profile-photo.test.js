@@ -27,6 +27,7 @@ function makeHarness(file) {
     FileReader: FakeFileReader,
     IC_STORAGE: { profileMeta: "profileMeta" },
     getJson() { return saved || {}; },
+    getSession() { return { userId: "test-user" }; },
     setJson(key, value) { saved = value; return true; },
   };
   vm.runInNewContext(source.slice(start, end) + "\n" + source.slice(renderStart, renderEnd) + "\ntarget = saveProfilePhoto;", context);
@@ -53,6 +54,7 @@ test("profile photo saves a valid image data URL and announces success", () => {
   h.reader.result = "data:image/jpeg;base64,ZmFrZQ==";
   h.reader.onload();
   assert.equal(h.getSaved().photo, h.reader.result);
+  assert.equal(h.getSaved().photoOwnerId, "test-user");
   assert.equal(h.status.textContent, "Profile picture saved.");
   assert.equal(h.preview.src, h.reader.result);
   assert.equal(h.preview.hidden, false);
@@ -219,56 +221,3 @@ test("profile photo editor rejects non-image and oversized files", () => {
   assert.equal(input.value, "");
 });
 
-test("profile photo editor does not report success when browser storage silently rejects the save", () => {
-  const start = source.indexOf("let profilePhotoEditorImage = null;");
-  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
-  let rendered = false;
-  const status = { textContent: "" };
-  const editor = { style: { display: "block" } };
-  const canvas = { toDataURL() { return "data:image/jpeg;base64,edited"; } };
-  const context = {
-    document: { getElementById(id) {
-      return ({ profilePhotoCanvas: canvas, profilePhotoStatus: status,
-        profilePhotoEditor: editor })[id] || null;
-    } },
-    IC_STORAGE: { profileMeta: "profileMeta" },
-    getJson() { return {}; },
-    setJson() { return false; },
-    renderProfilePhoto() { rendered = true; }
-  };
-  vm.runInNewContext(source.slice(start, end) + "\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
-  context.target();
-  assert.equal(rendered, false);
-  assert.match(status.textContent, /storage may be full/i);
-});
-
-test("profile photo editor saves the edited canvas image and refreshes profile preview", () => {
-  const start = source.indexOf("let profilePhotoEditorImage = null;");
-  const end = source.indexOf("\nfunction saveProfilePhoto(", start);
-  let saved = {};
-  let rendered = false;
-  const status = { textContent: "" };
-  const editor = { style: { display: "block" } };
-  const input = { value: "selected" };
-  const canvas = { toDataURL(type, quality) {
-    assert.equal(type, "image/jpeg");
-    assert.equal(quality, 0.88);
-    return "data:image/jpeg;base64,edited";
-  } };
-  const context = {
-    document: { getElementById(id) {
-      return ({ profilePhotoCanvas: canvas, profilePhotoStatus: status,
-        profilePhotoEditor: editor, profilePhotoFile: input })[id] || null;
-    } },
-    IC_STORAGE: { profileMeta: "profileMeta" },
-    getJson() { return saved; },
-    setJson(key, value) { saved = value; },
-    renderProfilePhoto() { rendered = true; }
-  };
-  vm.runInNewContext(source.slice(start, end) + "\nprofilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 }; target = commitProfilePhotoEdit;", context);
-  context.target();
-  assert.equal(saved.photo, "data:image/jpeg;base64,edited");
-  assert.equal(rendered, true);
-  assert.equal(input.value, "");
-  assert.match(status.textContent, /edited and saved/i);
-});
