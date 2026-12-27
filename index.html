@@ -366,6 +366,7 @@
             <div class="progress-track">
               <div id="uploadProgressFill" class="progress-fill"></div>
             </div>
+            <button type="button" id="cancelLectureUploadBtn" class="danger-action-btn upload-cancel-btn" onclick="cancelLectureUpload()">Cancel upload</button>
           </div>
 
           <p id="lectureUploadStatus" class="meta" style="color:#18d2b8;"></p>
@@ -478,7 +479,9 @@
 
         <div id="teacherProfileSection" data-role-upload="teacher-or-founder">
           <h4>My Posted Videos &amp; PDFs</h4>
+          <p class="meta">You can remove your own incorrect or outdated uploads here, including items awaiting approval.</p>
           <div id="teacherProfileVideos" class="dict-result"></div>
+          <p id="teacherProfileVideosStatus" class="meta" aria-live="polite"></p>
         </div>
 
         <div style="margin-top:12px;">
