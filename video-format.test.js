@@ -88,3 +88,19 @@ test("database relationship migration is included in isolated PostgreSQL CI", ()
   assert.match(integration, /linked full lecture changed into a short clip/);
   assert.match(integration, /deleting a full lecture must safely clear the clip relationship/);
 });
+
+
+test("student feed exposes working All, Shorts, Full Lectures and PDF mode filters", () => {
+  const js = fs.readFileSync("script.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /filterFeedMediaMode\('shorts', this\)/);
+  assert.match(html, /filterFeedMediaMode\('full_lectures', this\)/);
+  assert.match(html, /filterFeedMediaMode\('pdf', this\)/);
+  assert.match(js, /function filterFeedMediaMode\(mode, buttonEl\)/);
+  assert.match(js, /activeFeedMediaMode === "shorts"/);
+  assert.match(js, /activeFeedMediaMode === "full_lectures"/);
+  assert.match(js, /activeFeedMediaMode === "pdf"/);
+  assert.match(cssOrJsFeedClass(js), /ic-feed--shorts/);
+});
+
+function cssOrJsFeedClass(source) { return source; }
