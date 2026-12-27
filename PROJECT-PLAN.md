@@ -1338,3 +1338,14 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - Added CI regression tests to check that every primary page loads the same theme, the blue/typography tokens exist, and the service worker caches the new theme.
 - This is the requested brighter electric-blue theme, not just the previous dark navy styling. Navy remains as a background contrast; bright blue gradients and luminous accents are now the shared visual treatment. Actual Vivo/iPhone visual verification is still pending.
 - No production deployment or live update has been made; PR #1 remains Draft/unmerged.
+
+
+## Google/Facebook identity sign-in design — 27 December 2026
+
+- Product decision: Google and Facebook should authenticate the person's identity and provide a verified provider profile name where available. Provider login must not ask the person to choose Student or Teacher on the provider screen.
+- After OAuth returns to IlmConnect, the platform must resolve any existing account role from the protected `public.profiles.role` field only. Provider metadata, email text, browser storage, and client-supplied role values must never grant Teacher or Founder permissions.
+- New identity onboarding must happen after provider authentication. The user may complete a Student profile, or submit a Teacher application; selecting Teacher must not directly grant the Teacher role. Founder remains the one permanent existing Founder identity and can never be assigned through OAuth or self-service.
+- Display the provider's verified full name in the profile when available, with an editable IlmConnect display name as a separate profile setting. Do not silently overwrite an existing user's chosen display name on every login.
+- Implementation is deliberately gated: OAuth provider credentials/settings, callback URL allow-list, account-linking and duplicate-email behavior, first-time profile creation, and teacher-application onboarding have not yet been verified against the connected Supabase project. Do not expose clickable Google/Facebook buttons until the complete callback and onboarding path passes isolated tests and provider settings are explicitly configured.
+- Added regression assertions that roles are sourced from the protected server profile and provider metadata is only a display-name fallback. The email/password login path remains available while OAuth is being completed.
+- No Supabase provider settings, production database, live site, or deployment were changed.
