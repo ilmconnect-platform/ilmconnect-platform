@@ -18,7 +18,8 @@ create table public.lectures (
 );
 create function auth.uid()
 returns uuid language sql stable
-as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+grant select on public.profiles, public.lectures to authenticated;
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 insert into public.profiles (id, role, teacher_public_status) values
