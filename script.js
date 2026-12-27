@@ -989,7 +989,9 @@ function renderHomeFeedPosts(subject = "all") {
   const likedIds = new Set();
   const savedIds = new Set(getJson(IC_STORAGE.saved, []).map((x) => x.id));
 
-  let posts = getJson(IC_STORAGE.lectures, []);
+  let posts = getJson(IC_STORAGE.lectures, []).filter((p) =>
+    ["approved", "published"].includes(p.publicationStatus || "pending")
+  );
   if (subject !== "all") {
     posts = posts.filter((p) => (p.subject || "other") === subject);
   }
@@ -1335,7 +1337,9 @@ function renderLecturesList() {
   const box = document.getElementById("lecturesList");
   if (!box) return;
   const status = document.getElementById("lectureLibraryStatus");
-  const items = getJson(IC_STORAGE.lectures, []);
+  const items = getJson(IC_STORAGE.lectures, []).filter((p) =>
+    ["approved", "published"].includes(p.publicationStatus || "pending")
+  );
   const query = (document.getElementById("lectureSearchInput")?.value || "").trim().toLowerCase();
   const cls = document.getElementById("lectureClassFilter")?.value || "";
   const subject = document.getElementById("lectureSubjectFilter")?.value || "";
@@ -1530,13 +1534,42 @@ function createLectureSyncCoordinator(runSync, now = () => Date.now(), cooldownM
 async function performLectureSyncFromSupabase() {
   if (!isOnlineDataAvailable()) return { ok: false, reason: "offline", count: 0 };
   try {
-    const { data, error } = await supabase.from("lectures").select("*").order("created_at", { ascending: false }).limit(100);
-    if (error || !Array.isArray(data)) {
+    // Public feed data is always restricted at query time to approved content.
+    const { data: publicRows, error: publicError } = await supabase
+      .from("lectures")
+      .select("*")
+      .in("publication_status", ["approved", "published"])
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (publicError || !Array.isArray(publicRows)) {
       return { ok: false, reason: "query_failed", count: 0 };
     }
 
-    // A successful server response is authoritative, including an empty result.
-    // This prevents old locally cached pending/unpublished lectures lingering in the feed.
+    // Fetch only the signed-in user's own rows separately so their pending uploads
+    // can appear in their profile without ever signing another teacher's pending media.
+    let ownRows = [];
+    const { data: authData } = await supabase.auth.getUser();
+    const signedInUserId = authData?.user?.id;
+    if (signedInUserId) {
+      const { data: ownData, error: ownError } = await supabase
+        .from("lectures")
+        .select("*")
+        .eq("created_by", signedInUserId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (!ownError && Array.isArray(ownData)) ownRows = ownData;
+    }
+
+    const rowsById = new Map();
+    [...publicRows, ...ownRows].forEach((row) => {
+      if (row?.id) rowsById.set(row.id, row);
+    });
+    const data = [...rowsById.values()].sort((a, b) =>
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+
+    // A successful public response is authoritative, including an empty result.
+    // Own pending rows are included only from the authenticated user's own query.
     const mappedResults = await Promise.all(data.map(async (r) => {
       const mediaType = r.media_type || (/\.pdf$/i.test(r.file_url || "") ? "pdf" : "video");
       const bucket = mediaType === "pdf" ? "lecture-pdfs" : "lecture-videos";
