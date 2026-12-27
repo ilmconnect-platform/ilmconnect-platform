@@ -52,6 +52,11 @@ begin
 end
 $$;
 
+-- A second follower exists to prove aggregate counts do not require exposing rows.
+insert into public.teacher_follows (follower_id, teacher_id)
+values ('33333333-3333-4333-8333-333333333333',
+        '22222222-2222-4222-8222-222222222222');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 
@@ -95,7 +100,12 @@ begin
 
   if (select count(*) from public.teacher_follows
       where teacher_id = '22222222-2222-4222-8222-222222222222') <> 1 then
-    raise exception 'follower count must equal persisted follow rows';
+    raise exception 'authenticated users must only read their own follow rows';
+  end if;
+
+  if public.approved_teacher_follower_count(
+       '22222222-2222-4222-8222-222222222222') <> 2 then
+    raise exception 'aggregate follower count must include all persisted followers';
   end if;
 end
 $$;
