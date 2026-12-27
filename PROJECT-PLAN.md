@@ -1357,13 +1357,16 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - The format is stored as lecture metadata; legacy video rows safely default to widescreen.
 - The student feed uses separate portrait and widescreen players with `object-fit: contain` so the original lesson is not cropped.
 - PDF notes remain a separate media type and cannot carry video-format metadata.
+- Teachers can optionally select one of their own 16:9 full lectures when uploading a short clip.
+- The student feed shows “Watch full lecture” only when the linked target is independently approved/published and present in the public feed data.
+- A database migration adds a self-reference with same-teacher, video-type, format, and no-self-link enforcement; deleting a full lecture clears the optional link.
+- Isolated PostgreSQL tests cover valid links, cross-teacher links, PDF targets, self-links, target format changes, and deletion cleanup.
 
 ### Remaining product work
-- Add an optional, validated relationship from a short clip to its related full lecture.
-- Show a clear “Watch full lecture” action on a short clip only when its related full lecture is approved and available to that student.
 - Build a swipe-friendly vertical short-learning feed while preserving a separate full-lecture library and standard 16:9 viewing experience.
 - Add playback continuity, loading/error states, accessible controls and mobile-device checks before calling the feed complete.
-- Verify that private, pending, deleted or unapproved full lectures can never be reached through a short-clip relationship.
+- Expand integration coverage for RLS visibility and pending/unapproved targets under the full production policy model.
+- Verify real Android (Vivo) and iPhone behavior before release.
 
 ### Safety and release gates
 - Relationship validation and visibility must be enforced by the database, not only by hiding buttons in the browser.
