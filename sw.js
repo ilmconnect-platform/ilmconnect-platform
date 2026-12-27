@@ -12,6 +12,7 @@ const ASSETS = [
   "./teacher-results.html",
   "./style.css",
   "./theme.css",
+  "./theme.css?v=20261227-blue-neon-premium",
   "./script.js",
   "./dictionary-core.js",
   "./dictionary-report-core.js",
