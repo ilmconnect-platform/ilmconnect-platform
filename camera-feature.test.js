@@ -567,3 +567,39 @@ test("camera recorder start failure releases tracks and opens native fallback", 
   assert.equal(fallbackCount, 1);
   assert.match(status.textContent, /opening your phone camera/i);
 });
+
+test("camera recorder runtime error clears chunks and releases recording resources", () => {
+  let cleanupCount = 0;
+  let releaseCount = 0;
+  class WorkingRecorder {
+    static isTypeSupported() { return true; }
+    constructor() { this.state = "inactive"; this.mimeType = "video/webm"; }
+    start() { this.state = "recording"; }
+  }
+  const status = { textContent: "" };
+  const capture = loadFunction("captureCameraVideo", "releaseLiveCameraTracks", {
+    cameraStream: { getTracks() { return []; } },
+    recordedChunks: [{ size: 10 }],
+    mediaRecorder: null,
+    MediaRecorder: WorkingRecorder,
+    getSupportedCameraRecorderMimeType() { return "video/webm"; },
+    document: {
+      getElementById(id) {
+        return id === "cameraStatus" ? status
+          : id === "cameraPreview" ? { videoWidth: 640, videoHeight: 480 }
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    createFilteredCameraRecordingStream() { return null; },
+    cleanupCameraRecordingPipeline() { cleanupCount += 1; },
+    releaseLiveCameraTracks() { releaseCount += 1; }
+  });
+
+  capture();
+  capture.testContext.mediaRecorder.onerror();
+  assert.equal(capture.testContext.recordedChunks.length, 0);
+  assert.equal(cleanupCount, 1);
+  assert.equal(releaseCount, 1);
+  assert.match(status.textContent, /recording failed/i);
+});
