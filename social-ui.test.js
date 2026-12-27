@@ -212,7 +212,7 @@ test("comment deletion reports failure without falsely refreshing the comment li
 
 test("notification center loads recipient-scoped database events without claiming push delivery", () => {
   const start = source.indexOf("async function openNotifications()");
-  const end = source.indexOf("\\nfunction openModalSheet", start);
+  const end = source.indexOf("\nfunction openModalSheet", start);
   assert.ok(start >= 0 && end > start, "notification handler should be present");
   const handler = source.slice(start, end);
   assert.match(handler, /supabase\\.auth\\.getUser\\(\\)/);
@@ -227,6 +227,6 @@ test("notification reads use the authenticated recipient and invalidate stale ac
   assert.match(source, /markUserNotificationRead\\(supabase, authData\\.user\\.id, notificationId\\)/);
   assert.match(source, /let socialNotificationRequestGeneration = 0/);
   const authStart = source.indexOf("supabase.auth.onAuthStateChange((_event, session) =>");
-  const authEnd = source.indexOf("\\n});", authStart);
+  const authEnd = source.indexOf("\n});", authStart);
   assert.match(source.slice(authStart, authEnd), /socialNotificationRequestGeneration \\+= 1/);
 });
