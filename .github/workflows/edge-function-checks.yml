@@ -11,6 +11,7 @@ on:
       - "sw.test.js"
       - "pwa-metadata.test.js"
       - "profile-photo.test.js"
+      - "profile-photo-storage.test.js"
       - "social-ui.test.js"
       - "social-service.js"
       - "social-service.test.js"
@@ -44,6 +45,7 @@ on:
     branches:
       - main
       - feature/lecture-upload-size-hardening
+      - feature/profile-photo-cloud-sync-foundation
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
@@ -55,6 +57,7 @@ on:
       - "social-service.js"
       - "social-service.test.js"
       - "profile-photo.test.js"
+      - "profile-photo-storage.test.js"
       - "pwa-metadata.test.js"
       - "script.js"
       - "login.html"
@@ -159,6 +162,9 @@ jobs:
 
       - name: Test profile photo upload validation and storage handling
         run: node --test profile-photo.test.js
+
+      - name: Test private profile photo migration invariants
+        run: node --test profile-photo-storage.test.js
 
       - name: Test camera filters and recording compatibility
         run: node --test camera-feature.test.js
@@ -349,6 +355,15 @@ jobs:
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227140000_restrict_follow_visibility.sql
       - name: Verify social RLS, ownership, publication gates and true counts
         run: PGDATABASE=ilmconnect_social_test psql -v ON_ERROR_STOP=1 -f supabase/tests/social-system.integration.sql
+
+      - name: Create isolated private profile photo storage test database
+        run: createdb ilmconnect_profile_photo_test
+      - name: Build private profile photo auth and storage fixture
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/tests/profile-photo-storage.bootstrap.sql
+      - name: Apply private profile photo storage migration to disposable PostgreSQL
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261227180000_create_private_profile_photo_storage.sql
+      - name: Verify profile photo ownership, teacher visibility, and founder access
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/tests/profile-photo-storage.integration.sql
 
       - name: Create isolated social notifications test database
         run: createdb ilmconnect_social_notifications_test
