@@ -1372,3 +1372,19 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - Relationship validation and visibility must be enforced by the database, not only by hiding buttons in the browser.
 - Add PostgreSQL integration tests for valid links, cross-teacher links, unapproved targets, deleted targets and PDF-to-video mismatches.
 - Do not run the migration or enable the feature on the live Supabase project until the owner explicitly approves it.
+
+
+## 17. Student feed media modes and short-video browsing (27 December 2026)
+
+### Implemented
+- Added functional feed filters for All, Shorts, Full Lectures and PDF Notes.
+- Subject filters (Biology, Physics, Chemistry, MDCAT and Other) work alongside media-mode filters without clearing each other's selected state.
+- Shorts mode presents approved vertical clips in a bounded, touch-scrollable feed with scroll snapping and native video controls.
+- Short videos use contain-fit playback to avoid cropping; full lectures remain widescreen and PDF notes remain separately filterable.
+- Added regression checks for the four feed modes and their UI handlers.
+
+### Remaining verification
+- Confirm CI passes after the feed changes and database relationship test correction.
+- Test scrolling, playback, orientation changes, low-bandwidth behavior and control accessibility on real Android/Vivo and iPhone devices.
+- Consider autoplay only after explicit product review; current feed keeps native controls and does not force autoplay.
+- Complete RLS integration tests for pending/private related lecture targets.
