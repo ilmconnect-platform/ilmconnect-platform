@@ -1951,7 +1951,7 @@ Object.assign(window, {
   saveAdminScope, switchTab, filterFeed, toggleFollow, toggleLike, toggleSave, checkMcq,
   toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
-  submitPostNote, submitSocialComment, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
+  submitPostNote, submitSocialComment, deleteSocialCommentFromButton, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
   saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
