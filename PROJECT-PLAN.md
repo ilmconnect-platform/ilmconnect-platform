@@ -1317,3 +1317,14 @@ Final CI result for the dual-video implementation (workflow run #52045604085, co
 - **Deno type check: passed.** Frontend/service-worker syntax check and `video-format.test.js` both passed.
 - **NJP PostgreSQL integration job: passed.** The isolated fixture was created, the new migration applied successfully, and assertions passed for legacy NULL rows, both supported formats, invalid format rejection, and PDF/video metadata separation.
 - This verifies the migration in disposable CI PostgreSQL only; it does not apply it to Production and does not replace real-device acceptance.
+
+
+## Teacher-owned lecture and upload controls — 27 December 2026
+
+- Teacher profile now lists the signed-in teacher's own videos and PDFs with publication status and a Delete action. The intended behavior covers pending items and already-published items; deletion requires a fresh authenticated user check and a server-side owner check.
+- Upload progress now exposes a Cancel upload action. It aborts the active XMLHttpRequest; the existing upload-finalization path attempts to remove any partially uploaded object and reports when cleanup needs follow-up.
+- Added an owner-only database RPC migration and isolated PostgreSQL integration fixtures covering teacher-owned pending video deletion, published PDF deletion, another teacher's record protection, malformed object paths, and student/anonymous permission rejection.
+- Public lecture synchronization is deliberately split: approved/published rows for the public feed, plus a separate query constrained to the signed-in user's own rows for their profile. Public feed and library rendering filter out pending/unpublished content. This prevents another teacher's pending media from being signed or exposed through shared local cache.
+- Added Node tests for profile delete controls, upload cancellation, authenticated deletion ordering, role/owner/path checks, and pending-content privacy boundaries.
+- CI has exposed and helped fix test/fixture issues during this work. The latest branch head is `6acfb9be475a3fb6439ca244c95277682a792b7e`; its GitHub Actions runs are queued/in progress. Do not mark this feature verified until both Deno and PostgreSQL jobs pass on this latest head.
+- No production migration, live website update, Edge Function deployment, PR merge, or NJP activation is authorized by this work.
