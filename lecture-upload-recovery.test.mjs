@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createLectureUploadRecoveryStore } from "./lecture-upload-recovery.mjs";
+import { createLectureUploadRecoveryStore, findMatchingLectureRecovery } from "./lecture-upload-recovery.mjs";
 
 function fakeIndexedDB() {
   const stores = new Map();
@@ -93,4 +93,38 @@ test("recovery record is deleted by account-scoped composite key", async () => {
   await store.save(sample);
   await store.remove(sample.userId, sample.uploadId);
   assert.equal(await store.get(sample.userId, sample.uploadId), null);
+});
+
+
+test("recovery matcher selects only the exact account, bucket and file metadata", () => {
+  const records = [
+    { ...sample, userId: "another-user" },
+    { ...sample, bucket: "lecture-pdfs" },
+    { ...sample, fileSize: 999 },
+    { ...sample, lastModified: sample.lastModified + 1 },
+    { ...sample, status: "invalid" },
+    { ...sample, status: "uploading" }
+  ];
+  const match = findMatchingLectureRecovery(records, {
+    userId: sample.userId,
+    bucket: sample.bucket,
+    file: { name: sample.fileName, size: sample.fileSize, lastModified: sample.lastModified }
+  });
+  assert.equal(match.userId, sample.userId);
+  assert.equal(match.uploadId, sample.uploadId);
+});
+
+test("recovery matcher rejects invalid context and never matches another account", () => {
+  assert.throws(() => findMatchingLectureRecovery([], {
+    userId: "", bucket: sample.bucket,
+    file: { name: sample.fileName, size: sample.fileSize, lastModified: sample.lastModified }
+  }));
+  assert.throws(() => findMatchingLectureRecovery(null, {
+    userId: sample.userId, bucket: sample.bucket,
+    file: { name: sample.fileName, size: sample.fileSize, lastModified: sample.lastModified }
+  }));
+  assert.equal(findMatchingLectureRecovery([{ ...sample, userId: "other" }], {
+    userId: sample.userId, bucket: sample.bucket,
+    file: { name: sample.fileName, size: sample.fileSize, lastModified: sample.lastModified }
+  }), null);
 });
