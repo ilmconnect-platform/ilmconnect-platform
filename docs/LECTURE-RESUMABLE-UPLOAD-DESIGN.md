@@ -121,4 +121,11 @@ Therefore, do not implement client-side retry/finalization by assuming an `uploa
 4. Confirm Storage object cleanup cannot delete an object referenced by any lecture row, including a row created by a concurrent finalization.
 5. Only after those checks should the browser TUS flow and recovery UI be connected.
 
-This is a verified implementation blocker, not a production schema change. No migration has been applied and no live database has been modified.
+A branch-only, additive schema candidate and disposable PostgreSQL test have now been added:
+
+- `supabase/migrations/20261228130000_add_lecture_upload_idempotency.sql` adds nullable `upload_id uuid` and a partial unique index on `(created_by, upload_id)` for non-NULL IDs.
+- `supabase/tests/lecture-upload-idempotency.bootstrap.sql` creates a minimal isolated lecture fixture with legacy rows.
+- `supabase/tests/lecture-upload-idempotency.integration.sql` checks duplicate finalization rejection, creator scoping, and legacy NULL compatibility.
+- The GitHub Actions PostgreSQL job now runs this fixture and test against a disposable database.
+
+This is only a candidate migration until the CI job passes and the real deployed schema/constraints are independently reviewed. It does not yet make the browser upload flow resumable or retry-safe by itself: client-generated upload IDs must still be wired into finalization, and the client must reconcile a prior row after a unique conflict rather than treating it as success. No migration has been applied and no live database has been modified.
