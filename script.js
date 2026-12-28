@@ -34,6 +34,7 @@ let cameraRecordingCanvas = null;
 let cameraRecordingStream = null;
 let cameraRecordingAnimationFrame = null;
 let activeSubjectFilter = "all";
+let feedAvatarHydrationGeneration = 0;
 let activeFeedMediaMode = "all";
 
 function isOnlineDataAvailable() {
@@ -1172,7 +1173,7 @@ function renderHomeFeedPosts(subject = "all", mediaMode = activeFeedMediaMode) {
       <article class="card lecture-card ${p.videoFormat === "short_vertical" ? "lecture-card--short" : ""}" id="lecture-${escapeHtml(p.id)}" data-lecture-id="${escapeHtml(p.id)}" data-subject="${escapeHtml(p.subject || "other")}">
         <div class="card-header">
           <div class="teacher-info">
-            <div class="teacher-avatar">${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</div>
+            <div class="teacher-avatar" data-feed-teacher-avatar="${escapeHtml(p.teacherId || "")}"><span>${escapeHtml((p.teacherName || "T").slice(0, 2).toUpperCase())}</span><img alt="" aria-hidden="true" hidden /></div>
             <div>
               <button type="button" class="teacher-link-btn" onclick="openTeacherProfileModal('${escapeHtml(p.teacherName)}', '${escapeHtml(p.teacherId)}')">
                 ${escapeHtml(p.teacherName)} <span class="verified">Verified</span>
@@ -1202,6 +1203,30 @@ function renderHomeFeedPosts(subject = "all", mediaMode = activeFeedMediaMode) {
   syncStaticFollowButtons();
   scrollToSharedLecture();
   hydrateSocialFeed(posts);
+  hydrateFeedTeacherAvatars(posts);
+}
+
+async function hydrateFeedTeacherAvatars(posts) {
+  const generation = ++feedAvatarHydrationGeneration;
+  const accountGeneration = socialAccountGeneration;
+  if (!isOnlineDataAvailable() || !Array.isArray(posts)) return;
+  const teacherIds = [...new Set(posts.map((post) => post.teacherId).filter((id) => typeof id === "string" && id.length > 0))];
+  await Promise.all(teacherIds.map(async (teacherId) => {
+    try {
+      const photo = await loadProfilePhoto(supabase, teacherId);
+      if (generation !== feedAvatarHydrationGeneration || accountGeneration !== socialAccountGeneration) return;
+      if (!photo?.signedUrl) return;
+      document.querySelectorAll(`[data-feed-teacher-avatar="${CSS.escape(teacherId)}"]`).forEach((node) => {
+        const image = node.querySelector("img");
+        if (!image) return;
+        image.src = photo.signedUrl;
+        image.hidden = false;
+        node.classList.add("has-photo");
+      });
+    } catch (error) {
+      // Keep initials visible when a teacher has no public approved avatar or storage is unavailable.
+    }
+  }));
 }
 
 function scrollToSharedLecture() {
