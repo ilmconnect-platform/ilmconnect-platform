@@ -33,6 +33,7 @@ test("TUS adapter scopes the object path to the authenticated creator and stable
   assert.equal(result.objectName, "teacher-123/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-biology_lesson.mp4");
   assert.equal(result.upload.options.metadata.bucketName, "lecture-videos");
   assert.equal(result.upload.options.metadata.objectName, result.objectName);
+  assert.equal(result.upload.options.metadata.fileLastModified, "0");
   assert.equal(result.upload.options.metadata.contentType, "video/mp4");
 });
 
@@ -81,7 +82,7 @@ test("TUS adapter infers supported MIME when mobile browsers omit file.type", ()
 test("resumes a previous upload only when size, bucket and object path all match", async () => {
   const previous = {
     size: 1024,
-    metadata: { bucketName: "lecture-videos", objectName: "teacher-123/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-biology_lesson.mp4" }
+    metadata: { bucketName: "lecture-videos", objectName: "teacher-123/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-biology_lesson.mp4", fileLastModified: "0" }
   };
   let resumed = null;
   const upload = {
@@ -101,15 +102,34 @@ test("does not resume previous uploads with mismatched file size, bucket or obje
   const upload = {
     async findPreviousUploads() {
       return [
-        { size: 999, metadata: { bucketName: "lecture-videos", objectName: "expected/path.mp4" } },
-        { size: 1024, metadata: { bucketName: "lecture-pdfs", objectName: "expected/path.mp4" } },
-        { size: 1024, metadata: { bucketName: "lecture-videos", objectName: "another/path.mp4" } }
+        { size: 999, metadata: { bucketName: "lecture-videos", objectName: "expected/path.mp4", fileLastModified: "0" } },
+        { size: 1024, metadata: { bucketName: "lecture-pdfs", objectName: "expected/path.mp4", fileLastModified: "0" } },
+        { size: 1024, metadata: { bucketName: "lecture-videos", objectName: "another/path.mp4", fileLastModified: "0" } }
       ];
     },
     resumeFromPreviousUpload() { assert.fail("Mismatched previous upload must not be resumed."); }
   };
   const matched = await resumeMatchingLectureTusUpload(upload, {
     file: base.file,
+    bucket: "lecture-videos",
+    objectName: "expected/path.mp4"
+  });
+  assert.equal(matched, false);
+});
+
+test("does not resume an upload when the selected file modification time differs", async () => {
+  const upload = {
+    async findPreviousUploads() {
+      return [{ size: 1024, metadata: {
+        bucketName: "lecture-videos",
+        objectName: "expected/path.mp4",
+        fileLastModified: "100"
+      } }];
+    },
+    resumeFromPreviousUpload() { assert.fail("Different file metadata must not resume."); }
+  };
+  const matched = await resumeMatchingLectureTusUpload(upload, {
+    file: { ...base.file, lastModified: 200 },
     bucket: "lecture-videos",
     objectName: "expected/path.mp4"
   });
