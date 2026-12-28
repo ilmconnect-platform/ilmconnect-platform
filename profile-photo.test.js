@@ -95,7 +95,7 @@ test("private avatar upload stores under authenticated user's UUID and links onl
   assert.equal(h.calls.uploads.length, 1);
   assert.equal(h.calls.uploads[0].bucket, "profile-photos");
   assert.equal(h.calls.uploads[0].options.upsert, true);
-  assert.deepEqual(h.calls.updates[0], { table: "profiles", value: { avatar_path: "user-a/avatar.jpg" }, column: "id", id: "user-a" });
+  assert.equal(JSON.stringify(h.calls.updates[0]), JSON.stringify({ table: "profiles", value: { avatar_path: "user-a/avatar.jpg" }, column: "id", id: "user-a" }));
 });
 
 test("profile photo editor uploads edited JPEG and never writes the image to localStorage", async () => {
@@ -113,7 +113,7 @@ test("profile photo editor uploads edited JPEG and never writes the image to loc
 test("profile photo renderer obtains a short-lived signed URL through the authorized RPC", async () => {
   const h = makeContext();
   await h.context.target.renderProfilePhoto();
-  assert.deepEqual(h.calls.rpc[0], { name: "get_profile_photo_path", args: { target_profile_id: "user-a" } });
+  assert.equal(JSON.stringify(h.calls.rpc[0]), JSON.stringify({ name: "get_profile_photo_path", args: { target_profile_id: "user-a" } }));
   assert.equal(h.calls.signed[0].bucket, "profile-photos");
   assert.equal(h.calls.signed[0].expires, 3600);
   assert.equal(h.dom.preview.src, "https://signed.example/photo");
