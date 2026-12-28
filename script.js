@@ -365,6 +365,33 @@ async function saveProfileDetails() {
   } finally { if (button) button.disabled = false; }
 }
 
+let profilePhotoRenderGeneration = 0;
+
+async function uploadProfilePhotoBlob(blob) {
+  const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+  if (!blob || !allowedTypes.has(blob.type) || !Number.isFinite(blob.size) ||
+      blob.size <= 0 || blob.size > 2 * 1024 * 1024) {
+    throw new Error("Choose a JPEG, PNG, or WebP image smaller than 2 MB.");
+  }
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const user = authData?.user;
+  if (authError || !user?.id) throw new Error("Please sign in before saving a profile picture.");
+  const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/png" ? "png" : "webp";
+  const objectPath = `${user.id}/avatar.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("profile-photos")
+    .upload(objectPath, blob, { contentType: blob.type, upsert: true, cacheControl: "3600" });
+  if (uploadError) throw new Error(uploadError.message || "Private profile photo upload failed.");
+  const { data: currentAuth, error: currentAuthError } = await supabase.auth.getUser();
+  if (currentAuthError || currentAuth?.user?.id !== user.id) {
+    throw new Error("Your account changed during upload. Please try again.");
+  }
+  const { error: profileError } = await supabase.from("profiles")
+    .update({ avatar_path: objectPath }).eq("id", user.id);
+  if (profileError) throw new Error(profileError.message || "Could not link the uploaded profile picture.");
+  return objectPath;
+}
+
 let profilePhotoEditorImage = null;
 let profilePhotoEditorRotation = 0;
 
@@ -438,81 +465,60 @@ function cancelProfilePhotoEdit() {
   if (status) status.textContent = "Picture selection cancelled.";
 }
 
-function commitProfilePhotoEdit() {
+async function commitProfilePhotoEdit() {
   const canvas = document.getElementById("profilePhotoCanvas");
   const status = document.getElementById("profilePhotoStatus");
   if (!profilePhotoEditorImage || !canvas) return;
+  const saveButton = document.querySelector("#profilePhotoEditor button[onclick='commitProfilePhotoEdit()']");
+  if (saveButton) saveButton.disabled = true;
   try {
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-    if (!dataUrl.startsWith("data:image/jpeg")) throw new Error("Image export failed");
-    const meta = getJson(IC_STORAGE.profileMeta, {});
-    meta.photo = dataUrl;
-    if (setJson(IC_STORAGE.profileMeta, meta) === false) {
-      throw new Error("Profile photo storage write failed");
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Image export failed")), "image/jpeg", 0.88);
+    });
+    if (blob.type !== "image/jpeg" || blob.size <= 0 || blob.size > 2 * 1024 * 1024) {
+      throw new Error("Edited image must be a valid JPEG smaller than 2 MB.");
     }
-    const savedMeta = getJson(IC_STORAGE.profileMeta, {});
-    if (!savedMeta || savedMeta.photo !== dataUrl) {
-      throw new Error("Profile photo could not be persisted");
-    }
+    if (status) status.textContent = "Uploading your private profile picture…";
+    await uploadProfilePhotoBlob(blob);
     profilePhotoEditorImage = null;
     if (document.getElementById("profilePhotoEditor")) document.getElementById("profilePhotoEditor").style.display = "none";
     const input = document.getElementById("profilePhotoFile");
     if (input) input.value = "";
-    if (status) status.textContent = "Profile picture edited and saved.";
-    renderProfilePhoto();
+    if (status) status.textContent = "Profile picture uploaded securely.";
+    await renderProfilePhoto();
   } catch (error) {
-    if (status) status.textContent = "Could not save this image. Browser storage may be full.";
+    if (status) status.textContent = error?.message || "Could not upload this profile picture. Please try again.";
+  } finally {
+    if (saveButton) saveButton.disabled = false;
   }
 }
 
-function saveProfilePhoto(input) {
+async function saveProfilePhoto(input) {
   const file = input?.files?.[0];
   if (!file) return;
-
   const status = document.getElementById("profilePhotoStatus");
-  const setStatus = (message) => {
-    if (status) status.textContent = message;
-  };
-
-  if (!String(file.type || "").toLowerCase().startsWith("image/")) {
-    setStatus("Choose a valid image file.");
-    if (input) input.value = "";
+  const setStatus = (message) => { if (status) status.textContent = message; };
+  const supported = new Set(["image/jpeg", "image/png", "image/webp"]);
+  if (!supported.has(String(file.type || "").toLowerCase())) {
+    setStatus("Choose a JPEG, PNG, or WebP image.");
+    input.value = "";
     return;
   }
-
-  // Keep the encoded image small enough for browser localStorage limits.
-  const maxSize = 2 * 1024 * 1024;
-  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxSize) {
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 2 * 1024 * 1024) {
     setStatus("Image must be smaller than 2 MB.");
-    if (input) input.value = "";
+    input.value = "";
     return;
   }
-
-  const reader = new FileReader();
-  reader.onerror = () => setStatus("Could not read this image. Please try another file.");
-  reader.onload = () => {
-    if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) {
-      setStatus("This image could not be processed. Please try another file.");
-      return;
-    }
-    try {
-      const meta = getJson(IC_STORAGE.profileMeta, {});
-      meta.photo = reader.result;
-      if (setJson(IC_STORAGE.profileMeta, meta) === false) {
-        throw new Error("Profile picture storage write failed");
-      }
-      // Verify the persisted value before telling the user the profile picture was saved.
-      const savedMeta = getJson(IC_STORAGE.profileMeta, {});
-      if (!savedMeta || savedMeta.photo !== reader.result) {
-        throw new Error("Profile picture could not be persisted");
-      }
-      setStatus("Profile picture saved.");
-      renderProfilePhoto();
-    } catch (error) {
-      setStatus("Could not save this image. Browser storage may be full.");
-    }
-  };
-  reader.readAsDataURL(file);
+  try {
+    setStatus("Uploading your private profile picture…");
+    await uploadProfilePhotoBlob(file);
+    setStatus("Profile picture uploaded securely.");
+    await renderProfilePhoto();
+  } catch (error) {
+    setStatus(error?.message || "Could not upload this profile picture. Please try again.");
+  } finally {
+    input.value = "";
+  }
 }
 
 function saveAdminScope() {
@@ -1378,19 +1384,34 @@ async function openTeacherProfileModal(teacherName, teacherId) {
   } catch (error) { /* Keep all profile social counts unavailable unless confirmed by Supabase. */ }
 }
 
-function renderProfilePhoto() {
+async function renderProfilePhoto() {
   const image = document.getElementById("profilePhotoPreview");
+  const requestGeneration = ++profilePhotoRenderGeneration;
   if (!image) return;
-  const meta = getJson(IC_STORAGE.profileMeta, {});
-  const photo = typeof meta.photo === "string" && meta.photo.startsWith("data:image/")
-    ? meta.photo
-    : "";
-  if (photo) {
-    image.src = photo;
+  image.removeAttribute("src");
+  image.hidden = true;
+  try {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const userId = authData?.user?.id;
+    if (authError || !userId || requestGeneration !== profilePhotoRenderGeneration) return;
+    const { data: objectPath, error: pathError } = await supabase.rpc(
+      "get_profile_photo_path", { target_profile_id: userId }
+    );
+    if (pathError || typeof objectPath !== "string" || !objectPath.startsWith(`${userId}/`) ||
+        requestGeneration !== profilePhotoRenderGeneration) return;
+    const { data: signedData, error: signedError } = await supabase.storage
+      .from("profile-photos").createSignedUrl(objectPath, 3600);
+    if (signedError || !signedData?.signedUrl || requestGeneration !== profilePhotoRenderGeneration) return;
+    const { data: currentAuth, error: currentAuthError } = await supabase.auth.getUser();
+    if (currentAuthError || currentAuth?.user?.id !== userId ||
+        requestGeneration !== profilePhotoRenderGeneration) return;
+    image.src = signedData.signedUrl;
     image.hidden = false;
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
+  } catch (error) {
+    if (requestGeneration === profilePhotoRenderGeneration) {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
   }
 }
 
@@ -2019,6 +2040,13 @@ Object.assign(window, {
 });
 
 supabase.auth.onAuthStateChange((_event, session) => {
+  // Never retain or display a previous account's private profile photo.
+  profilePhotoRenderGeneration += 1;
+  const profilePhotoImage = document.getElementById("profilePhotoPreview");
+  if (profilePhotoImage) {
+    profilePhotoImage.removeAttribute("src");
+    profilePhotoImage.hidden = true;
+  }
   // Invalidate social UI requests started under the previous account.
   socialAccountGeneration += 1;
   socialNotificationRequestGeneration += 1;
@@ -2032,6 +2060,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
     localStorage.removeItem(IC_STORAGE.session);
     return;
   }
+  void renderProfilePhoto();
   verifySessionRoleFromSupabase();
 });
 
