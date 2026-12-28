@@ -61,17 +61,25 @@ values ('profile-photos', '10000000-0000-4000-8000-000000000001/new-avatar.webp'
 do $$
 begin
   begin
-    insert into storage.objects (bucket_id, name)
-    values ('profile-photos', '20000000-0000-4000-8000-000000000002/other-user.jpg');
+    insert into storage.objects (bucket_id, name, owner_id)
+    values ('profile-photos', '20000000-0000-4000-8000-000000000002/other-user.jpg', '20000000-0000-4000-8000-000000000002');
     raise exception 'cross-account profile photo upload unexpectedly succeeded';
   exception when insufficient_privilege then
     null;
   end;
 
   begin
-    insert into storage.objects (bucket_id, name)
-    values ('profile-photos', '10000000-0000-4000-8000-000000000001/nested/avatar.jpg');
+    insert into storage.objects (bucket_id, name, owner_id)
+    values ('profile-photos', '10000000-0000-4000-8000-000000000001/nested/avatar.jpg', '10000000-0000-4000-8000-000000000001');
     raise exception 'nested profile photo path unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    insert into storage.objects (bucket_id, name, owner_id)
+    values ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.svg', '10000000-0000-4000-8000-000000000001');
+    raise exception 'unsupported profile photo extension unexpectedly succeeded';
   exception when insufficient_privilege then
     null;
   end;
