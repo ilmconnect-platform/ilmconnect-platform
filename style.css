@@ -460,3 +460,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #dynamicFeedContainer.ic-feed--shorts { scroll-behavior: auto; }
 }
+
+
+/* Private approved-teacher avatar in the public profile modal. */
+.teacher-profile-heading { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.teacher-profile-heading h3 { margin:0; }
+.teacher-profile-avatar { width:64px; height:64px; flex:0 0 64px; border-radius:50%; object-fit:cover; border:2px solid rgba(105,185,255,.75); background:#10243a; }
+.teacher-profile-avatar[hidden] { display:none; }
