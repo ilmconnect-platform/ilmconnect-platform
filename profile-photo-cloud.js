@@ -55,8 +55,11 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
   try {
     const fetchImpl = options.fetchImpl || globalThis.fetch;
     if (typeof fetchImpl !== "function") throw new Error("Private photo fetch verification is unavailable.");
-    const controller = typeof AbortController === "function" ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    const AbortControllerImpl = options.AbortControllerImpl || globalThis.AbortController;
+    const setTimeoutImpl = options.setTimeoutImpl || globalThis.setTimeout;
+    const clearTimeoutImpl = options.clearTimeoutImpl || globalThis.clearTimeout;
+    const controller = typeof AbortControllerImpl === "function" ? new AbortControllerImpl() : null;
+    const timeout = controller ? setTimeoutImpl(() => controller.abort(), 15000) : null;
     try {
       const response = await fetchImpl(signedData.signedUrl, {
         method: "GET",
@@ -71,7 +74,7 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
       const verifiedBlob = await response.blob();
       assertPhotoBlob(verifiedBlob);
     } finally {
-      if (timeout !== null) clearTimeout(timeout);
+      if (timeout !== null) clearTimeoutImpl(timeout);
     }
   } catch (error) {
     const cleanup = await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]);
