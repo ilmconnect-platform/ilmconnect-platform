@@ -3,7 +3,25 @@
 -- Apply the migration under the database owner before testing client roles.
 \ir ../migrations/20261227180000_create_private_profile_photo_storage.sql
 
-do $$
+do $profile_photo_rpc_grants$
+begin
+  if not has_function_privilege('authenticated', 'public.get_profile_photo_path(uuid)', 'EXECUTE') then
+    raise exception 'authenticated users must be able to resolve authorized profile photo paths';
+  end if;
+  if has_function_privilege('anon', 'public.get_profile_photo_path(uuid)', 'EXECUTE') then
+    raise exception 'anonymous users must not execute profile photo metadata RPC';
+  end if;
+  if not has_function_privilege('authenticated', 'private.can_read_profile_photo(text)', 'EXECUTE') then
+    raise exception 'authenticated storage policy evaluation must execute the private visibility helper';
+  end if;
+  if has_function_privilege('anon', 'private.can_read_profile_photo(text)', 'EXECUTE')
+     or has_schema_privilege('anon', 'private', 'USAGE') then
+    raise exception 'anonymous users must not access private profile photo visibility helper';
+  end if;
+end
+$profile_photo_rpc_grants$;
+
+do $
 begin
   if not exists (
     select 1 from storage.buckets
