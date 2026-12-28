@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const script = fs.readFileSync("script.js", "utf8");
+const home = fs.readFileSync("index.html", "utf8");
 
 test("profile editor saves images through private cloud storage, not local-only persistence", () => {
   const start = script.indexOf("async function commitProfilePhotoEdit()");
@@ -77,4 +78,27 @@ test("local fallback photo is never rendered across account boundaries", () => {
   assert.ok(start >= 0 && end > start);
   const body = script.slice(start, end);
   assert.match(body, /meta\.photoOwnerId === session\.userId/);
+});
+
+
+test("signed-in profile UI exposes a real photo picker, editor, and save action", () => {
+  assert.match(home, /id="profilePhotoFile"[^>]*type="file"/);
+  assert.match(home, /accept="image\\/\\*"/);
+  assert.match(home, /onchange="prepareProfilePhotoEditor\\(this\\)"/);
+  assert.match(home, /id="profilePhotoCanvas"/);
+  assert.match(home, /id="profilePhotoFilter"/);
+  assert.match(home, /id="profilePhotoZoom"/);
+  assert.match(home, /onclick="commitProfilePhotoEdit\\(\\)">Save picture/);
+  assert.match(home, /id="profilePhotoPreview"/);
+  assert.match(home, /id="profilePhotoStatus"[^>]*aria-live="polite"/);
+});
+
+test("profile picture editor is available from the authenticated profile settings panel", () => {
+  const start = home.indexOf('id="profileSettingsPanel"');
+  const end = home.indexOf('id="founderPermissionPanel"', start);
+  assert.ok(start >= 0 && end > start, "profile photo controls should live in profile settings");
+  const settings = home.slice(start, end);
+  assert.ok(settings.indexOf('id="profilePhotoFile"') >= 0);
+  assert.ok(settings.indexOf('id="profilePhotoEditor"') > settings.indexOf('id="profilePhotoFile"'));
+  assert.ok(settings.indexOf('id="profilePhotoStatus"') > settings.indexOf('id="profilePhotoEditor"'));
 });
