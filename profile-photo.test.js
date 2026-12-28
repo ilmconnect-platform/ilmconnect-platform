@@ -56,7 +56,7 @@ function makeContext({ users } = {}) {
     },
     URL: { createObjectURL() { return "blob:unused"; } }
   };
-  vm.runInNewContext(uploadCode + "\n" + editorCode + "\n" + saveCode + "\n" + renderCode +
+  vm.runInNewContext("let profilePhotoRenderGeneration = 0;\n" + uploadCode + "\n" + editorCode + "\n" + saveCode + "\n" + renderCode +
     "\ntarget = { uploadProfilePhotoBlob, saveProfilePhoto, commitProfilePhotoEdit, renderProfilePhoto };", context);
   return { context, calls, dom };
 }
@@ -81,7 +81,7 @@ test("private avatar upload stores under authenticated user's UUID and links onl
 
 test("profile photo editor uploads edited JPEG and never writes the image to localStorage", async () => {
   const h = makeContext();
-  h.context.profilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 };
+  vm.runInContext("profilePhotoEditorImage = { naturalWidth: 10, naturalHeight: 10 };", h.context);
   await h.context.target.commitProfilePhotoEdit();
   assert.equal(h.calls.uploads.length, 1);
   assert.equal(h.calls.uploads[0].type, "image/jpeg");
