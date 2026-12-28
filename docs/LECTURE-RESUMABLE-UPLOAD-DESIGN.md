@@ -140,3 +140,14 @@ Only read-only metadata queries were run. No SQL DDL, data writes, migration, St
 The browser branch now generates one secure UUID per submission, uses it in the account-scoped Storage object name and database `upload_id`, and reconciles an ambiguous insert by looking up the row under the same creator/upload ID. If that lookup itself fails or returns a conflicting row, the client deliberately preserves the private Storage object instead of deleting a possibly referenced file. This improves safe finalization for one active submission, but it is not yet restart-resumable: durable IndexedDB state, TUS upload URLs, file re-selection and recovery UI remain outstanding.
 
 This is only a candidate migration until the CI job passes and the real deployed schema/constraints are independently reviewed. It does not yet make the browser upload flow resumable or retry-safe by itself: client-generated upload IDs must still be wired into finalization, and the client must reconcile a prior row after a unique conflict rather than treating it as success. No migration has been applied and no live database has been modified.
+
+
+## Latest CI verification (2026-12-28)
+
+The branch run for commit `f466cc7947a1afed908b4cbc185b867fe24f4409` completed successfully:
+
+- Deno type check: passed.
+- NJP/PostgreSQL integration job: passed, including the isolated lecture upload idempotency bootstrap, migration, and integration SQL.
+- Browser lecture upload suite: 42 tests passed, 0 failed. This includes stable upload IDs, secure UUID generation, successful insert, lost-response reconciliation, uncertain-status preservation, cleanup behavior, mobile MIME handling, file limits and camera upload compatibility.
+
+The one failure in the preceding run was confined to a test harness global-context assertion; the assertion was corrected and the full run passed. This verifies the current non-resumable upload and finalization changes only. It does not verify TUS transfer, IndexedDB recovery, browser restart, or physical-device behavior.
