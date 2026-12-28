@@ -278,6 +278,15 @@ jobs:
       - name: Verify video format validation and short-to-full relationship safety
         run: PGDATABASE=ilmconnect_video_format_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-video-format.integration.sql
 
+      - name: Create isolated lecture upload idempotency test database
+        run: createdb ilmconnect_lecture_upload_idempotency_test
+      - name: Build lecture upload idempotency fixture
+        run: PGDATABASE=ilmconnect_lecture_upload_idempotency_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-upload-idempotency.bootstrap.sql
+      - name: Apply creator-scoped upload idempotency migration
+        run: PGDATABASE=ilmconnect_lecture_upload_idempotency_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228130000_add_lecture_upload_idempotency.sql
+      - name: Verify duplicate finalization prevention and legacy compatibility
+        run: PGDATABASE=ilmconnect_lecture_upload_idempotency_test psql -v ON_ERROR_STOP=1 -f supabase/tests/lecture-upload-idempotency.integration.sql
+
       - name: Create isolated answer-key policy test database
         run: createdb ilmconnect_key_policy_test
       - name: Build answer-key RLS fixture
