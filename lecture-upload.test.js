@@ -64,7 +64,7 @@ test("upload helper sends authenticated file and reports completion", async () =
   const h = loadUploadHelper();
   const progress = [];
   const path = await h.upload(file, "lecture-videos", "user-1", (pct) => progress.push(pct));
-  assert.match(path, /^user-1\/\d+-lesson_video\.mp4$/);
+  assert.match(path, /^user-1\/11111111-1111-4111-8111-111111111111-lesson_video\.mp4$/);
   assert.equal(h.xhr.method, "POST");
   assert.equal(h.xhr.headers.Authorization, "Bearer token");
   assert.equal(h.xhr.headers.apikey, "public-key");
@@ -139,7 +139,7 @@ test("upload timeout preserves its generated object path for orphan cleanup", as
     h.upload(file, "lecture-videos", "user-1", () => {}),
     (error) => {
       assert.match(error.message, /Upload timed out/);
-      assert.match(error.uploadPath, /^user-1\/\d+-lesson_video\.mp4$/);
+      assert.match(error.uploadPath, /^user-1\/11111111-1111-4111-8111-111111111111-lesson_video\.mp4$/);
       assert.equal(error.uploadBucket, "lecture-videos");
       return true;
     }
@@ -152,7 +152,7 @@ test("upload policy failures preserve their generated object path for cleanup", 
     h.upload(file, "lecture-videos", "user-1", () => {}),
     (error) => {
       assert.match(error.message, /new row violates storage policy/);
-      assert.match(error.uploadPath, /^user-1\/\d+-lesson_video\.mp4$/);
+      assert.match(error.uploadPath, /^user-1\/11111111-1111-4111-8111-111111111111-lesson_video\.mp4$/);
       assert.equal(error.uploadBucket, "lecture-videos");
       return true;
     }
@@ -382,7 +382,7 @@ test("upload helper keeps untrusted filenames inside the account folder", async 
   const segments = path.split("/");
   assert.equal(segments.length, 2);
   assert.equal(segments[0], "user-1");
-  assert.match(segments[1], /^\d+-\.\._\.\._private_lesson\.mp4$/);
+  assert.match(segments[1], /^11111111-1111-4111-8111-111111111111-\.\._\.\._private_lesson\.mp4$/);
 });
 
 
