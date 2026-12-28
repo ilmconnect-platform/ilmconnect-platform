@@ -213,11 +213,19 @@ async function cleanupFailedLectureUpload(bucket, filePath) {
 }
  
 async function saveLectureRecordIdempotently(lectureRow, userId, uploadId, filePath) {
-  const { data: inserted, error: insertError } = await supabase
-    .from("lectures")
-    .insert([{ ...lectureRow, upload_id: uploadId }])
-    .select("id, file_url, created_by, upload_id")
-    .single();
+  let inserted = null;
+  let insertError = null;
+  try {
+    const result = await supabase
+      .from("lectures")
+      .insert([{ ...lectureRow, upload_id: uploadId }])
+      .select("id, file_url, created_by, upload_id")
+      .single();
+    inserted = result?.data || null;
+    insertError = result?.error || null;
+  } catch (error) {
+    insertError = error;
+  }
 
   if (!insertError && inserted) return { data: inserted, recovered: false, error: null, uncertain: false };
 
