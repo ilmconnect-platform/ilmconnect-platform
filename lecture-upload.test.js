@@ -47,6 +47,7 @@ function loadUploadHelper(xhrBehavior = "success", session = { access_token: "to
       }
     },
     XMLHttpRequest: FakeXHR,
+    createLectureUploadId: () => "11111111-1111-4111-8111-111111111111",
     crypto: { randomUUID: () => "11111111-1111-4111-8111-111111111111" },
     encodeURIComponent,
     Date,
