@@ -2069,7 +2069,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   verifySessionRoleFromSupabase();
 });
 
-window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase(); });
+window.addEventListener("online", () => { updateNetStatus(); syncLecturesFromSupabase({ force: true }); });
 window.addEventListener("focus", syncLecturesFromSupabase);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {

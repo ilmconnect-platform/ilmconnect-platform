@@ -102,3 +102,14 @@ test("network status label describes browser connectivity without claiming backe
   context.updateNetStatus();
   assert.equal(element.textContent, "Offline");
 });
+
+
+test("network reconnection forces a fresh sync even inside the normal cooldown window", async () => {
+  const create = loadCoordinator();
+  let calls = 0;
+  const coordinator = create(async () => ({ ok: true, count: ++calls }), () => 12000, 15000);
+  await coordinator();
+  const reconnect = await coordinator({ force: true });
+  assert.equal(reconnect.count, 2);
+  assert.equal(calls, 2);
+});
