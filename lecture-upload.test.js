@@ -164,7 +164,7 @@ test("secure upload ID helper creates a UUID using browser crypto", () => {
   assert.notEqual(end, -1);
   const context = { globalThis: { crypto: { randomUUID: () => "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } } };
   vm.runInNewContext(source.slice(start, end) + "\nglobalThis.makeId = createLectureUploadId;", context);
-  assert.equal(context.makeId(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  assert.equal(context.globalThis.makeId(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
 });
 
 test("lecture upload uses one upload ID for Storage path and database finalization", () => {
