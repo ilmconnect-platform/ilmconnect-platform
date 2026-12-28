@@ -73,6 +73,83 @@ test("upload helper sends authenticated file and reports completion", async () =
 });
 
 
+
+function loadLectureFinalizer(insertResult, lookupResult, throwInsert = false, throwLookup = false) {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function saveLectureRecordIdempotently(");
+  const end = source.indexOf("\nasync function fetchProfileRole(", start);
+  assert.notEqual(start, -1, "idempotent finalizer must exist");
+  assert.notEqual(end, -1, "idempotent finalizer boundary must exist");
+  let calls = 0;
+  const supabase = {
+    from(table) {
+      assert.equal(table, "lectures");
+      calls++;
+      if (calls === 1) return {
+        insert(rows) {
+          assert.equal(rows[0].upload_id, "upload-1");
+          return { select() { return { async single() {
+            if (throwInsert) throw new Error("insert response lost");
+            return insertResult;
+          } }; } };
+        }
+      };
+      return {
+        select() {
+          const query = {
+            eq() { return query; },
+            async maybeSingle() {
+              if (throwLookup) throw new Error("lookup network failure");
+              return lookupResult;
+            }
+          };
+          return query;
+        }
+      };
+    }
+  };
+  const context = { supabase, Promise };
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.finalize = saveLectureRecordIdempotently;", context);
+  return { finalize: context.finalize, get calls() { return calls; } };
+}
+
+test("lecture finalizer returns a successful inserted row", async () => {
+  const row = { id: "lecture-1", file_url: "user-1/upload-1.mp4", created_by: "user-1", upload_id: "upload-1" };
+  const h = loadLectureFinalizer({ data: row, error: null }, { data: null, error: null });
+  const result = await h.finalize({ title: "Test" }, "user-1", "upload-1", row.file_url);
+  assert.equal(result.data.id, "lecture-1");
+  assert.equal(result.recovered, false);
+  assert.equal(result.uncertain, false);
+  assert.equal(h.calls, 1);
+});
+
+test("lecture finalizer reconciles a lost insert response without creating a second row", async () => {
+  const row = { id: "lecture-1", file_url: "user-1/upload-1.mp4", created_by: "user-1", upload_id: "upload-1" };
+  const h = loadLectureFinalizer(null, { data: row, error: null }, true);
+  const result = await h.finalize({ title: "Test" }, "user-1", "upload-1", row.file_url);
+  assert.equal(result.data.id, "lecture-1");
+  assert.equal(result.recovered, true);
+  assert.equal(result.uncertain, false);
+  assert.equal(h.calls, 2);
+});
+
+test("lecture finalizer preserves the object when insert and reconciliation status are uncertain", async () => {
+  const h = loadLectureFinalizer(null, null, true, true);
+  const result = await h.finalize({ title: "Test" }, "user-1", "upload-1", "user-1/upload-1.mp4");
+  assert.equal(result.data, null);
+  assert.equal(result.uncertain, true);
+  assert.match(result.error.message, /Could not confirm/);
+  assert.equal(h.calls, 2);
+});
+
+test("lecture finalizer reports a definite insert failure when no row exists", async () => {
+  const h = loadLectureFinalizer(null, { data: null, error: null });
+  const result = await h.finalize({ title: "Test" }, "user-1", "upload-1", "user-1/upload-1.mp4");
+  assert.equal(result.data, null);
+  assert.equal(result.uncertain, false);
+  assert.equal(result.error.message, "Lecture record could not be saved.");
+});
+
 test("upload helper uses a stable caller-supplied upload ID in the private object path", async () => {
   const h = loadUploadHelper();
   const path = await h.upload(file, "lecture-videos", "user-1", () => {}, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
