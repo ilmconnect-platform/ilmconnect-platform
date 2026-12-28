@@ -339,6 +339,15 @@ jobs:
       - name: Verify concurrent AI policy activations serialize to one winner
         run: PGDATABASE=ilmconnect_ai_policy_activation_test bash supabase/tests/ai-policy-activation-concurrency.sh
 
+      - name: Create isolated profile photo storage test database
+        run: createdb ilmconnect_profile_photo_test
+      - name: Build profile photo auth, profile and Storage fixture
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/tests/profile-photo-storage.bootstrap.sql
+      - name: Apply private profile photo storage migration to disposable PostgreSQL
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228100000_create_private_profile_photo_storage.sql
+      - name: Verify private profile photo upload, visibility, Founder moderation and account isolation
+        run: PGDATABASE=ilmconnect_profile_photo_test psql -v ON_ERROR_STOP=1 -f supabase/tests/profile-photo-storage.integration.sql
+
       - name: Create isolated social system test database
         run: createdb ilmconnect_social_test
       - name: Build isolated social auth/profile/lecture fixture
