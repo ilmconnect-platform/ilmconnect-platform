@@ -109,13 +109,13 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
 
 export async function loadProfilePhoto(supabase, userId) {
   if (!supabase || !userId) return null;
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("avatar_path")
-    .eq("id", userId)
-    .maybeSingle();
+  // Read only the authorized avatar path through a narrow SECURITY DEFINER RPC.
+  // Ordinary profiles RLS intentionally keeps other users' profile rows private.
+  const { data: path, error: profileError } = await supabase.rpc(
+    "get_profile_photo_path",
+    { target_owner_id: userId }
+  );
   if (profileError) throw new Error(profileError.message || "Could not load profile photo metadata.");
-  const path = profile?.avatar_path;
   if (!isOwnedAvatarPath(path, userId)) return null;
 
   const { data, error } = await supabase.storage
