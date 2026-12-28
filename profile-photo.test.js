@@ -26,7 +26,26 @@ function makeSupabase({ users = [{ id: "user-a" }, { id: "user-a" }] } = {}) {
       async createSignedUrl(path, expires) { calls.signed.push({ bucket, path, expires }); return { data: { signedUrl: "https://signed.example/photo" }, error: null }; }
     }; } },
     rpc: async (name, args) => { calls.rpc.push({ name, args }); return { data: "user-a/avatar.jpg", error: null }; },
-    from(table) { return { update(value) { return { eq(column, id) { return { select() { return { maybeSingle: async () => { calls.updates.push({ table, value, column, id }); return { data: { id }, error: null }; } }; } }; } }; } }; }
+    from(table) {
+      return {
+        update(value) {
+          return {
+            eq(column, id) {
+              return {
+                select() {
+                  return {
+                    maybeSingle: async () => {
+                      calls.updates.push({ table, value, column, id });
+                      return { data: { id }, error: null };
+                    }
+                  };
+                }
+              };
+            }
+          };
+        }
+      };
+    }
   };
   return { supabase, calls };
 }
