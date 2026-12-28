@@ -1486,6 +1486,7 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - Added frontend regression checks for cloud upload wiring, account-specific local staging, auth-change hydration, and cross-account local-photo isolation.
 - Added unit coverage for readback-before-pointer ordering, pointer-update failure cleanup, old-object cleanup ordering, cleanup failures, and account path rejection.
 - Added an actual GET of the newly generated short-lived signed URL before changing the profile pointer; the downloaded response must be successful and pass image MIME/size validation. A failed fetch removes the new object and leaves the old avatar active.
+- Verification fetch is capped at 15 seconds, requests `cache: no-store`, and rejects a response whose declared Content-Length exceeds 2 MiB before reading its body. Unit tests cover oversize responses and cache bypass.
 - Added signed URL refresh when the user returns to the app (window focus or document visibility), with account-generation checks so a stale response cannot overwrite another account's image.
 - GitHub Actions run #2255 passed Deno checks and the disposable PostgreSQL Storage integration tests for the preceding hardening commit. A fresh run is required for the latest readback-order changes.
 - Still required: verify signed URL fetch and expiry against actual Supabase Storage HTTP with separate real accounts; add bounded retry/cleanup for orphaned files; test session refresh and multi-tab behavior; and perform real two-account/two-device tests on Vivo and iPhone.
