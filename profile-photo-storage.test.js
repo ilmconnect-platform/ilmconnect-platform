@@ -45,3 +45,12 @@ test("profile photo visibility helper is tightly scoped and uses a fixed search 
   assert.match(sql, /grant execute on function private\.can_read_profile_photo\(text\) to authenticated/i);
   assert.match(sql, /requester\.role = 'founder'/i);
 });
+
+
+test("profile photo metadata RPC returns only authorized avatar paths to authenticated callers", () => {
+  assert.match(sql, /create or replace function public\.get_profile_photo_path\(target_owner_id uuid\)[\s\S]*returns text[\s\S]*security definer\s+set search_path = ''/i);
+  assert.match(sql, /select avatar_owner\.avatar_path[\s\S]*private\.can_read_profile_photo\(target_owner_id::text\)/i);
+  assert.match(sql, /revoke all on function public\.get_profile_photo_path\(uuid\) from public, anon/i);
+  assert.match(sql, /grant execute on function public\.get_profile_photo_path\(uuid\) to authenticated/i);
+  assert.doesNotMatch(sql, /get_profile_photo_path[\s\S]{0,500}returns setof|returns table/i);
+});
