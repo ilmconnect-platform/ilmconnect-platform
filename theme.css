@@ -1,0 +1,134 @@
+/* IlmConnect — Blue Neon Premium shared theme
+   Navy foundations, luminous electric-blue glass surfaces, bright white text,
+   high-contrast controls, and stronger typography across every screen. */
+:root {
+  color-scheme: dark;
+  --ic-navy-950: #03102f;
+  --ic-navy-900: #061b49;
+  --ic-navy-800: #0a2d70;
+  --ic-blue-700: #075fe5;
+  --ic-blue-600: #087cff;
+  --ic-blue-500: #249bff;
+  --ic-cyan-400: #55dcff;
+  --ic-white: #f7fbff;
+  --ic-muted: #c2d9f7;
+  --ic-border: rgba(94, 184, 255, .52);
+  --ic-glass: linear-gradient(145deg, rgba(13, 64, 145, .82), rgba(4, 25, 72, .94));
+  --ic-glow: 0 10px 30px rgba(0, 91, 255, .22), inset 0 1px 0 rgba(255,255,255,.08);
+}
+html { background: var(--ic-navy-950); }
+body {
+  color: var(--ic-white) !important;
+  background:
+    radial-gradient(ellipse at 12% -12%, rgba(28, 145, 255, .58), transparent 42%),
+    radial-gradient(ellipse at 100% 12%, rgba(0, 93, 255, .26), transparent 38%),
+    linear-gradient(155deg, #082e78 0%, #061b49 42%, #030d2a 100%) !important;
+  font-weight: 600;
+}
+h1,h2,h3,h4,h5,h6,strong,b,label,legend,button,.btn,.linkbtn,.nav-item,.brand {
+  font-weight: 800 !important;
+}
+h1,h2,h3,h4 { color: #fff !important; text-shadow: 0 1px 14px rgba(64,166,255,.16); }
+p,li,.muted,.meta,.sub,.detail { color: var(--ic-muted); }
+.app-header,header,.bottom-nav,.ic-bottom-nav {
+  background: rgba(3, 20, 59, .91) !important;
+  border-color: var(--ic-border) !important;
+  box-shadow: 0 8px 28px rgba(0, 80, 210, .2);
+  backdrop-filter: blur(18px);
+}
+.brand,.brand-title,.brand-left,.login-founder,.brand-founder { color: #fff !important; }
+.brand span,.brand-dash,.brand-founder,.login-founder { color: var(--ic-cyan-400) !important; }
+.brand-logo,.login-badge {
+  background: linear-gradient(135deg, #087cff, #35c8ff 58%, #a0efff) !important;
+  color: #fff !important;
+  box-shadow: 0 0 26px rgba(27,155,255,.48) !important;
+}
+.card,.greeting-card,.founder-box,.modal-sheet-panel,.wrap,main,
+.hero,.panel,.application,.test,.question,.attempt,.answer,
+.review-card,.review-item,.dict-result,.status:not(.error):not(.danger),
+.metric,.question,.option,.video-box {
+  background: var(--ic-glass) !important;
+  border: 1px solid var(--ic-border) !important;
+  box-shadow: var(--ic-glow);
+  color: var(--ic-white);
+}
+.card,.wrap,main,.panel,.hero,.application,.test,.review-card {
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+}
+.metric strong,.verified,.streak-pill,.nav-item.active { color: var(--ic-cyan-400) !important; }
+button,.btn,.linkbtn,.download-cta,.login-cta,.login-strip-btn,.review-btn,
+.follow-btn.following,.pill.active {
+  background: linear-gradient(120deg, #075fe5 0%, #087cff 48%, #39caff 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(126, 214, 255, .75) !important;
+  border-radius: 12px;
+  font-weight: 800 !important;
+  box-shadow: 0 5px 20px rgba(0, 113, 255, .28), inset 0 1px 0 rgba(255,255,255,.18);
+}
+button:active,.btn:active,.linkbtn:active { transform: translateY(1px); }
+button:disabled,.btn:disabled { opacity: .55; cursor: not-allowed; }
+.secondary,.follow-btn,.act-btn,.pill,.role-tab:not(.active),.nav-item {
+  background: rgba(9, 44, 108, .82) !important;
+  color: #f4f9ff !important;
+  border: 1px solid rgba(91, 174, 255, .48) !important;
+  font-weight: 800 !important;
+}
+input,select,textarea,.search-box input,.select-input,.multi-select,
+.profile-form input,.profile-form textarea {
+  background: rgba(3, 20, 58, .9) !important;
+  color: #fff !important;
+  border: 1.5px solid rgba(93, 183, 255, .58) !important;
+  font-weight: 650;
+}
+input::placeholder,textarea::placeholder { color: #b2cbed !important; opacity: .9; }
+input:focus,select:focus,textarea:focus {
+  outline: 2px solid var(--ic-cyan-400) !important;
+  border-color: var(--ic-cyan-400) !important;
+  box-shadow: 0 0 0 4px rgba(45, 175, 255, .16);
+}
+a { color: #8be5ff; }
+a:hover { color: #fff; }
+.status.good,.success,.good {
+  background: rgba(5, 82, 73, .78) !important;
+  color: #c8fff3 !important;
+  border-color: rgba(79, 226, 193, .65) !important;
+}
+.status.error,.error,.danger {
+  background: rgba(91, 22, 47, .8) !important;
+  color: #ffe2ea !important;
+  border-color: rgba(255, 112, 150, .62) !important;
+}
+.danger-action-btn,.btn.reject,.review-btn.danger {
+  background: linear-gradient(120deg, #8b173c, #d12c57) !important;
+  color: #fff !important;
+  border-color: rgba(255, 151, 177, .72) !important;
+}
+.ic-bottom-nav .nav-item.active {
+  background: linear-gradient(180deg, rgba(15,119,229,.42), rgba(6,54,123,.28)) !important;
+  border-color: rgba(91, 206, 255, .65) !important;
+  text-shadow: 0 0 14px rgba(13,157,255,.65);
+}
+@media (max-width: 520px) {
+  body { background-attachment: scroll; }
+  .wrap,main,.panel,.hero { border-radius: 16px; }
+  button,.btn,.linkbtn { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+
+/* Translator is an in-app view, sharing the same IlmConnect app shell and cards. */
+.translator-language-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:8px;align-items:end}
+.translator-language-row .form-group{min-width:0}
+.translator-language-row select{width:100%;min-width:0;padding:11px 8px}
+.translator-swap{min-height:42px;padding:6px;font-size:19px}
+.translator-textarea{width:100%;min-height:150px;resize:vertical;padding:12px;border-radius:12px;border:1px solid var(--border);background:#081a45;color:var(--text);font:inherit;font-size:14px;line-height:1.65}
+.translator-count{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:10px}
+.translator-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.translator-actions .download-cta{margin-top:0}
+.translator-result{min-height:105px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:12px;border-radius:12px;background:rgba(3,20,58,.72);border:1px solid rgba(93,183,255,.45);font-size:14px}
+.translator-status{min-height:34px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.translator-privacy{margin:0 0 12px;font-size:11px;line-height:1.6}
+@media(max-width:360px){.translator-language-row{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);gap:5px}.translator-language-row select{font-size:11px;padding:10px 5px}}

@@ -2,33 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#075FE5" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./app-icon.svg" type="image/svg+xml" />
   <meta name="description" content="Manage your IlmConnect student profile and teacher application.">
   <title>My Profile | IlmConnect</title>
   <style>
-    :root{font-family:Arial,sans-serif;color:#17324d;background:#f2f6fb}
+    :root{color-scheme:dark;font-family:system-ui,Arial,sans-serif;color:#eef6ff;background:#060c14;--card:#0c1724;--soft:#102033;--border:#1e354d;--muted:#8ea5bc}
     *{box-sizing:border-box}
-    body{margin:0;padding:18px}
-    .wrap{max-width:680px;margin:18px auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 28px #16324d12}
-    .brand{text-align:center;color:#0876c9;font-size:25px;font-weight:800}
-    .sub{text-align:center;color:#64748b;margin:6px 0 22px}
-    h1{font-size:22px;margin:8px 0;color:#123c78}
-    h2{font-size:18px;margin:22px 0 10px;color:#123c78}
-    .muted{color:#64748b;font-size:14px;line-height:1.5}
-    label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
-    input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;color:#17324d}
-    input[readonly]{background:#f1f5f9;color:#64748b}
-    button,.linkbtn{display:inline-block;border:0;border-radius:10px;padding:13px 16px;background:#0876c9;color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;margin-top:14px}
-    button:disabled{opacity:.55;cursor:wait}
-    .secondary{background:#e8f1fa;color:#17456c}
-    .status{padding:12px;border-radius:10px;background:#eff6ff;margin:14px 0;line-height:1.5;overflow-wrap:anywhere}
-    .success{background:#ecfdf5;color:#166534}.error{background:#fef2f2;color:#991b1b}
-    .hidden{display:none}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .actions{display:flex;gap:10px;flex-wrap:wrap}
-    footer{text-align:center;color:#64748b;font-size:12px;margin-top:22px}
+    body{margin:0;padding:12px;background:radial-gradient(circle at top,#0c2236 0%,#060c14 58%);color:#eef6ff;min-height:100vh}
+    .wrap{max-width:760px;margin:12px auto 28px;background:linear-gradient(160deg,#0c1724,#09131e);border:1px solid var(--border);border-radius:20px;padding:22px;box-shadow:0 14px 36px #0008}
+    .brand{text-align:center;color:#65d8ff;font-size:25px;font-weight:800}.sub{text-align:center;color:var(--muted);margin:6px 0 22px}
+    h1{font-size:23px;margin:8px 0;color:#eef6ff}h2{font-size:18px;margin:22px 0 10px;color:#75dfff}
+    .muted{color:var(--muted);font-size:14px;line-height:1.55}label{display:block;color:#cbd5e1;font-size:14px;font-weight:700;margin:14px 0 6px}
+    input,select,textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:16px;background:#08101a;color:#eef6ff}input[readonly]{background:#102033;color:#8ea5bc}
+    input:focus,select:focus,textarea:focus{outline:2px solid #18d2b8;outline-offset:1px}
+    button,.linkbtn{display:inline-block;border:1px solid #236ec2;border-radius:11px;padding:12px 16px;background:linear-gradient(120deg,#1257c5,#087ce8);color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;margin-top:14px;box-shadow:0 5px 16px #0756b733}
+    button:disabled{opacity:.55;cursor:wait}.secondary{background:#102033;color:#dceeff;border:1px solid var(--border);box-shadow:none}
+    .status{padding:12px;border-radius:11px;background:#102033;border:1px solid var(--border);margin:14px 0;line-height:1.5;overflow-wrap:anywhere;color:#dceeff}
+    .success{background:#092b48;color:#d8efff;border-color:#1766a8}.error{background:#30151b;color:#fecaca;border-color:#7f1d1d}.hidden{display:none}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;flex-wrap:wrap}
+    footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
     @media(max-width:520px){body{padding:8px}.wrap{padding:17px;margin:8px auto}.row{grid-template-columns:1fr}}
   </style>
+  <link rel="stylesheet" href="./theme.css?v=20261227-blue-neon-premium" />
 </head>
 <body>
   <main class="wrap">
@@ -113,6 +114,14 @@
       <ul id="credentialList" class="muted"></ul>
     </section>
 
+    <section id="myLecturesSection" class="hidden">
+      <h2>My submitted lectures</h2>
+      <p class="muted">Track the review status of lecture videos and PDF notes you have submitted. Only your own submissions are shown here.</p>
+      <button id="refreshMyLectures" class="secondary" type="button">Refresh lecture status</button>
+      <div id="myLecturesStatus" class="status" role="status" aria-live="polite">Loading your submissions…</div>
+      <ul id="myLecturesList" class="muted"></ul>
+    </section>
+
     <div class="actions">
       <a id="founderLink" class="linkbtn secondary hidden" href="founder-dashboard.html">Founder Dashboard</a>
       <a id="teacherTestLink" class="linkbtn secondary hidden" href="teacher-test-create.html">Create a Test</a>
@@ -188,6 +197,10 @@
       $("studentFields").classList.toggle("hidden", currentRole === "teacher" || currentRole === "founder");
       $("teacherFields").classList.toggle("hidden", currentRole !== "teacher");
       $("profileForm").classList.remove("hidden");
+      if (currentRole === "teacher" || currentRole === "founder") {
+        $("myLecturesSection").classList.remove("hidden");
+        await loadMyLectures();
+      }
       if (currentRole === "student") {
         $("teacherApply").classList.remove("hidden");
         await loadTeacherApplication();
@@ -197,6 +210,74 @@
         await loadTeacherApplication();
       }
       status("Signed in securely. Changes are saved to your IlmConnect account.", "success");
+    }
+
+    async function loadMyLectures() {
+      if (!currentUser || !["teacher", "founder"].includes(currentRole)) return;
+      const statusEl = $("myLecturesStatus");
+      const list = $("myLecturesList");
+      const refresh = $("refreshMyLectures");
+      if (refresh) refresh.disabled = true;
+      statusEl.textContent = "Loading your submitted lectures…";
+      statusEl.className = "status";
+      list.replaceChildren();
+
+      const { data, error } = await supabase
+        .from("lectures")
+        .select("id,title,media_type,class_level,subject,publication_status,approved_at")
+        .eq("created_by", currentUser.id)
+        .limit(50);
+
+      if (refresh) refresh.disabled = false;
+      if (error) {
+        statusEl.textContent = "Could not load lecture statuses: " + error.message;
+        statusEl.className = "status error";
+        return;
+      }
+      if (!data || data.length === 0) {
+        statusEl.textContent = "You have not submitted any lectures yet.";
+        return;
+      }
+
+      const statusLabels = {
+        pending: "Awaiting founder review",
+        under_review: "Under review",
+        approved: "Approved — available to students",
+        published: "Published — available to students",
+        rejected: "Not approved",
+        needs_information: "More information requested",
+        suspended: "Temporarily unavailable"
+      };
+
+      for (const lecture of data) {
+        const item = document.createElement("li");
+        item.style.marginBottom = "12px";
+        const heading = document.createElement("strong");
+        heading.textContent = lecture.title || "Untitled lecture";
+        item.appendChild(heading);
+
+        const details = document.createElement("div");
+        details.textContent = [
+          lecture.class_level || "Class not set",
+          lecture.subject || "Subject not set",
+          lecture.media_type === "pdf" ? "PDF notes" : "Video"
+        ].join(" • ");
+        item.appendChild(details);
+
+        const state = document.createElement("div");
+        const key = String(lecture.publication_status || "pending").toLowerCase();
+        state.textContent = "Status: " + (statusLabels[key] || key.replaceAll("_", " "));
+        item.appendChild(state);
+
+        if (lecture.approved_at) {
+          const date = document.createElement("small");
+          date.textContent = "Reviewed: " + new Date(lecture.approved_at).toLocaleString();
+          item.appendChild(date);
+        }
+        list.appendChild(item);
+      }
+      statusEl.textContent = data.length + " submitted lecture(s) found. Status is read directly from the secure database.";
+      statusEl.className = "status success";
     }
 
     async function loadTeacherApplication() {
@@ -352,6 +433,8 @@
       appStatus("Your teacher application has been submitted/updated and is awaiting review.", "success");
       await loadTeacherApplication();
     });
+
+    $("refreshMyLectures").addEventListener("click", () => loadMyLectures());
 
     $("signOut").addEventListener("click", async () => {
       await supabase.auth.signOut();

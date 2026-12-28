@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#075FE5" />
+  <link rel="manifest" href="./manifest.json" />
 <meta name="description" content="Secure IlmConnect founder review dashboard">
 <title>Founder Dashboard | IlmConnect</title>
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
@@ -28,7 +33,46 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 .btn.approve{background:#14532d;border-color:#166534}.btn.reject{background:#54252b;border-color:#7f1d1d}.btn.review{background:#164e63;border-color:#155e75}
 .hidden{display:none!important}
 @media(max-width:520px){header{align-items:flex-start}nav{width:100%}nav a{flex:1;text-align:center}}
-</style>
+
+/* Shared luminous blue Founder control theme */
+:root{color-scheme:dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;color:#f4f8ff!important;background:radial-gradient(ellipse at 50% -15%,rgba(16,99,255,.55),transparent 48%),#02091f!important;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(100deg,#061b62,#0750bd 58%,#061b62)!important;border-bottom:1px solid #3ebdff!important;box-shadow:0 5px 22px #006eff33}
+.brand span{color:#ffe46b!important}
+nav a,.btn{background:#082e7d!important;border:1px solid #4bbdff!important;color:#fff!important;border-radius:12px!important}
+main{max-width:900px!important;padding:16px 12px 110px!important;gap:14px!important}
+.hero,.panel,.application,.command-panel{background:linear-gradient(145deg,#0a245d,#061638)!important;border:1px solid rgba(81,177,255,.48)!important;border-radius:19px!important;box-shadow:0 9px 25px #0005,inset 0 1px #ffffff0d!important}
+.hero{background:linear-gradient(120deg,#082d91,#075ec9 62%,#08266e)!important;box-shadow:0 0 22px #087fff44!important}
+h1{font-size:24px!important;text-shadow:0 0 12px #4dbdff}
+h2{color:#fff!important;font-size:18px!important}
+.muted,.meta{color:#bed2f3!important}
+.status{background:#0b2d68!important;border:1px solid #397fc5!important;color:#eff8ff!important;border-radius:13px!important}
+.status.good{background:#064c48!important;border-color:#29d9ae!important}
+.status.error{background:#542335!important;border-color:#f07b9a!important}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.metric{background:#0b2b70!important;border:1px solid #3b92e8!important;border-radius:14px!important}
+.metric strong{color:#75e5ff!important}
+.application{background:#081d4b!important}
+textarea{background:#03112e!important;border:1px solid #438fda!important;color:#fff!important}
+.btn.approve{background:linear-gradient(100deg,#087f65,#0baf7d)!important;border-color:#63ffd1!important}
+.btn.reject{background:linear-gradient(100deg,#8a2444,#5d1b36)!important;border-color:#ff829e!important}
+.btn.review{background:linear-gradient(100deg,#087fff,#0754c8)!important}
+.command-panel{padding:16px}
+.command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.command-key{min-width:0;min-height:102px;padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;text-decoration:none;color:#fff;background:linear-gradient(150deg,#103c96,#071b4a);border:1px solid #4b9de7;border-radius:15px;box-shadow:inset 0 1px #ffffff12,0 5px 13px #0003;cursor:pointer}
+.command-key>span{font-size:22px;color:#77e4ff;text-shadow:0 0 12px #078dff}
+.command-key strong{font-size:12px;line-height:1.25}
+.command-key small{font-size:10px;color:#bed5f6}
+.command-help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px;padding:12px;border-radius:13px;background:#041431;border:1px solid #245eaa;font-size:11px;color:#c9defc}
+.command-help strong{grid-column:1/-1;color:#ffe77b;font-size:12px}
+.founder-bottom-nav{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(3,14,48,.97);border-top:1px solid #2678d1;box-shadow:0 -8px 24px #006bdb33;backdrop-filter:blur(16px)}
+.founder-bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 1px;background:transparent!important;border:0!important;color:#a9c4eb!important;text-decoration:none;font-size:20px}
+.founder-bottom-nav a:first-child{color:#6bdfff!important}
+.founder-bottom-nav small{font-size:9px}
+@media(min-width:640px){.command-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:360px){.command-help{grid-template-columns:1fr}.command-key{min-height:94px;padding:9px}}
+\n</style>
+  <link rel="stylesheet" href="./theme.css?v=20261227-blue-neon-premium" />
 </head>
 <body>
 <header>
@@ -41,7 +85,22 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <p class="muted">Private founder area. Only an authenticated account whose database role is founder can view applications or submit review decisions.</p>
 <div id="pageStatus" class="status" role="status" aria-live="polite">Checking your secure account…</div>
 </section>
+
 <section id="dashboard" class="hidden">
+<section class="command-panel">
+<h2>Founder Control Center</h2>
+<p class="muted">Verified information only. Each shortcut opens an existing review area; unavailable metrics are not estimated.</p>
+<div class="command-grid">
+<button class="command-key" type="button" data-target="applications"><span>♙</span><strong>Teacher Applications</strong><small>Review and verify</small></button>
+<button class="command-key" type="button" data-target="lectures"><span>▶</span><strong>Content Approval</strong><small>Review submitted lessons</small></button>
+<button class="command-key" type="button" data-target="dictionary"><span>文</span><strong>Dictionary Reports</strong><small>Check corrections</small></button>
+<a class="command-key" href="./founder-test-review.html"><span>✓</span><strong>Test Review</strong><small>Review submitted tests</small></a>
+<a class="command-key" href="./index.html"><span>⌂</span><strong>Learning Platform</strong><small>Open student experience</small></a>
+<a class="command-key" href="./profile.html"><span>♙</span><strong>Founder Profile</strong><small>Open profile</small></a>
+</div>
+<div class="command-help"><strong>Founder keyboard shortcuts</strong><span>Alt + 1: Applications</span><span>Alt + 2: Content review</span><span>Alt + 3: Dictionary reports</span><span>Alt + 4: Test review</span></div>
+</section>
+
 <div class="metrics">
 <div class="metric"><strong id="pendingCount">0</strong><span class="muted">Pending</span></div>
 <div class="metric"><strong id="reviewCount">0</strong><span class="muted">Under review</span></div>
@@ -49,16 +108,38 @@ label{font-size:13px;font-weight:650}textarea{width:100%;min-height:66px;resize:
 <div class="metric"><strong id="otherCount">0</strong><span class="muted">Other decisions</span></div>
 </div>
 <section class="panel">
+<h2>Lecture review</h2>
+<p class="muted">Review submitted lecture metadata before making it visible to students. Only approved/published lectures are publicly readable. Do not approve a lecture until its content has been checked through the secure review process.</p>
+<div class="actions"><button class="btn review" id="refreshLectures" type="button">Refresh lectures</button></div>
+<div id="lectureReviewStatus" class="status" role="status" aria-live="polite">Loading lecture submissions…</div>
+<div id="lectureReviewList"></div>
+</section>
+<section class="panel">
+<h2>Dictionary correction reports</h2>
+<p class="muted">Private learner submissions. Check the term and suggested correction before accepting or rejecting. A written review note is required.</p>
+<div class="actions"><button class="btn review" id="refreshDictionaryReports" type="button">Refresh reports</button></div>
+<div id="dictionaryReportStatus" class="status" role="status" aria-live="polite">Waiting for Founder verification…</div>
+<div id="dictionaryReportList"></div>
+</section>
+<section class="panel">
 <h2>Applications</h2>
 <p class="muted">Review the teacher's qualifications and subjects. Use review notes to record a clear reason. Approval is a consequential decision and must be made after checking the application.</p>
 <div id="applicationList" class="muted">Loading applications…</div>
 </section>
 </section>
-</main>
+</main>\n<nav class="founder-bottom-nav" aria-label="Founder navigation">
+<a href="./index.html"><span>⌂</span><small>Home</small></a>
+<a href="#applications"><span>♙</span><small>Teachers</small></a>
+<a href="#lectures"><span>▶</span><small>Content</small></a>
+<a href="./founder-test-review.html"><span>✓</span><small>Tests</small></a>
+<a href="#dictionary"><span>文</span><small>Reports</small></a>
+</nav>
+
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const supabase=createClient("https://kwwefexvactnrsaogvik.supabase.co","sb_publishable_MFgfja09naxeNjrIc6C5Ig_jZKyetmQ");
 const $=id=>document.getElementById(id);
+let founderUser=null;
 function setStatus(message,kind=""){const el=$("pageStatus");el.textContent=message;el.className="status"+(kind?" "+kind:"");}
 function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value??"";parent.appendChild(el);return el;}
 function qualificationText(value){if(!Array.isArray(value))return String(value||"Not provided");return value.map(x=>typeof x==="string"?x:(x?.title||x?.name||"Qualification")).join(", ")||"Not provided";}
@@ -136,15 +217,191 @@ async function loadApplications(){
  if(!data?.length){list.textContent="There are no teacher applications yet.";return;}
  for(const item of data)list.appendChild(renderApplication(item));
 }
+async function previewLectureMedia(item,target,button){
+ button.disabled=true;button.textContent="Creating 5-minute secure link…";
+ const bucket=item.media_type==="pdf"?"lecture-pdfs":"lecture-videos";
+ const {data,error}=await supabase.storage.from(bucket).createSignedUrl(item.file_url,300);
+ button.disabled=false;button.textContent="Generate secure content preview";
+ if(error){addText(target,"p","meta","Preview unavailable: "+error.message);return;}
+ let link=target.querySelector("a[data-lecture-preview]");
+ if(!link){link=document.createElement("a");link.dataset.lecturePreview="true";link.target="_blank";link.rel="noopener noreferrer";target.appendChild(link);}
+ link.href=data.signedUrl;link.textContent="Open "+(item.media_type==="pdf"?"PDF":"video")+" preview (link expires in 5 minutes)";
+}
+async function setLectureDecision(item,decision,button){
+ if(!confirm("Confirm lecture status: "+decision.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;
+ $("lectureReviewStatus").textContent="Saving lecture review decision…";
+ const changes={publication_status:decision};
+ if(decision==="approved"||decision==="published"){
+  changes.approved_by=founderUser.id;
+  changes.approved_at=new Date().toISOString();
+ }else{
+  changes.approved_by=null;
+  changes.approved_at=null;
+ }
+ const {data,error}=await supabase.from("lectures").update(changes)
+  .eq("id",item.id).eq("publication_status",item.publication_status)
+  .select("id");
+ button.disabled=false;
+ if(error){
+  $("lectureReviewStatus").textContent="Decision was not saved: "+error.message;
+  $("lectureReviewStatus").className="status error";
+  return;
+ }
+ if(!data||data.length===0){
+  $("lectureReviewStatus").textContent="This lecture changed since you opened it. Refresh the list and review the latest status.";
+  $("lectureReviewStatus").className="status error";
+  await loadLectureReviews();
+  return;
+ }
+ $("lectureReviewStatus").textContent="Lecture status updated to "+decision.replaceAll("_"," ")+".";
+ $("lectureReviewStatus").className="status good";
+ await loadLectureReviews();
+ await loadDictionaryReports();
+}
+function renderLectureReview(item){
+ const card=document.createElement("article");card.className="application";
+ addText(card,"h3",""," "+(item.title||"Untitled lecture"));
+ addText(card,"div","meta","Lecture ID: "+item.id);
+ addText(card,"div","detail","Teacher: "+(item.teacher_name||"Not provided"));
+ addText(card,"div","detail","Class: "+(item.class_level||"Not provided")+" • Subject: "+(item.subject||"Not provided"));
+ addText(card,"div","detail","Type: "+(item.media_type==="pdf"?"PDF notes":"Video"));
+ addText(card,"div","detail","Current status: "+String(item.publication_status||"pending").replaceAll("_"," "));
+ addText(card,"div","meta","Creator account: "+item.created_by);
+ if(item.approved_at)addText(card,"div","meta","Last approval: "+new Date(item.approved_at).toLocaleString());
+ const previewPanel=document.createElement("div");previewPanel.className="detail";card.appendChild(previewPanel);
+ const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="btn review";previewButton.textContent="Generate secure content preview";previewPanel.appendChild(previewButton);
+ previewButton.addEventListener("click",()=>previewLectureMedia(item,previewPanel,previewButton));
+ const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
+ const decisions=[
+  ["under_review","Mark under review","review"],
+  ["needs_information","Request corrections","review"],
+  ["approved","Approve for students","approve"],
+  ["rejected","Reject","reject"],
+  ["suspended","Temporarily suspend","reject"]
+ ];
+ for(const [decision,label,style] of decisions){
+  const button=document.createElement("button");button.type="button";button.className="btn "+style;button.textContent=label;
+  button.addEventListener("click",()=>setLectureDecision(item,decision,button));
+  actions.appendChild(button);
+ }
+ return card;
+}
+async function loadLectureReviews(){
+ const status=$("lectureReviewStatus"),list=$("lectureReviewList");
+ status.textContent="Loading lecture submissions…";status.className="status";
+ list.replaceChildren();
+ const {data,error}=await supabase.from("lectures")
+  .select("id,title,media_type,subject,teacher_name,class_level,created_by,publication_status,approved_at")
+  .order("approved_at",{ascending:false}).limit(100);
+ if(error){status.textContent="Could not load lecture submissions: "+error.message;status.className="status error";return;}
+ if(!data||data.length===0){status.textContent="No lecture submissions found.";return;}
+ const counts={pending:0,under_review:0,approved:0,other:0};
+ for(const item of data){
+  const key=String(item.publication_status||"pending");
+  if(key==="pending")counts.pending++;
+  else if(key==="under_review")counts.under_review++;
+  else if(key==="approved"||key==="published")counts.approved++;
+  else counts.other++;
+  list.appendChild(renderLectureReview(item));
+ }
+ status.textContent=data.length+" lecture(s) loaded • "+counts.pending+" pending • "+counts.under_review+" under review • "+counts.approved+" approved/published • "+counts.other+" other.";
+ status.className="status good";
+}
+async function loadDictionaryReports(){
+ const status=$("dictionaryReportStatus"),list=$("dictionaryReportList");
+ status.textContent="Loading private dictionary reports…";status.className="status";
+ list.replaceChildren();
+ const {data,error}=await supabase.functions.invoke("review-dictionary-correction-reports",{method:"GET"});
+ if(error||!Array.isArray(data?.reports)){
+  status.textContent="Could not load dictionary reports: "+(error?.message||data?.error||"Unexpected response");
+  status.className="status error";return;
+ }
+ const reports=data.reports;
+ const auditEvents=Array.isArray(data.auditEvents)?data.auditEvents:[];
+ status.textContent=reports.length+" private report(s) loaded."+(data.auditHistoryMayBeTruncated?" • Recent audit history is limited to the latest 300 events.":"");
+ status.className="status good";
+ if(!reports.length){list.textContent="No dictionary correction reports are waiting.";return;}
+ for(const item of reports){
+  const card=document.createElement("article");card.className="application";
+  addText(card,"h3","",item.term||"Untitled term");
+  addText(card,"div","meta","Report ID: "+item.id);
+  addText(card,"div","detail","Subject: "+(item.subject||"Not provided")+" • Issue: "+(item.category||"Not provided"));
+  addText(card,"div","detail","Suggested correction: "+(item.correction||"Not supplied"));
+  addText(card,"div","detail","Additional context: "+(item.details||"Not supplied"));
+  addText(card,"div","meta","Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable"));
+  addText(card,"div","detail","Current status: "+(item.status||"pending"));
+  if(item.review_note)addText(card,"div","detail","Latest review note: "+item.review_note);
+  const history=auditEvents.filter(event=>event.report_id===item.id);
+  if(history.length){
+   addText(card,"h4","","Review history");
+   for(const event of history){
+    addText(card,"div","meta",String(event.previous_status)+" → "+String(event.resulting_status)+" • "+(event.created_at?new Date(event.created_at).toLocaleString():"Date unavailable"));
+    addText(card,"div","detail","Founder note: "+(event.review_note||"Not provided"));
+   }
+  } else {
+   addText(card,"div","meta","No Founder review history recorded yet.");
+  }
+  if(["accepted","rejected"].includes(item.status)){
+   addText(card,"div","meta","Finalized: "+(item.reviewed_at?new Date(item.reviewed_at).toLocaleString():"Date unavailable"));
+   list.appendChild(card);continue;
+  }
+  const label=addText(card,"label","","Founder review note (required; 10–1500 characters)");
+  const note=document.createElement("textarea");note.maxLength=1500;note.placeholder="Explain what you checked and why…";label.appendChild(note);
+  const actions=document.createElement("div");actions.className="actions";card.appendChild(actions);
+  for(const [decision,title,style] of [
+   ["under_review","Keep under review","review"],
+   ["accepted","Accept correction","approve"],
+   ["rejected","Reject report","reject"]
+  ]){
+   const button=document.createElement("button");button.type="button";button.className="btn "+style;button.textContent=title;
+   button.addEventListener("click",()=>saveDictionaryReportReview(item.id,decision,note,button));
+   actions.appendChild(button);
+  }
+  list.appendChild(card);
+ }
+}
+async function saveDictionaryReportReview(reportId,decision,note,button){
+ const reviewNote=note.value.trim();
+ if(reviewNote.length<10){note.focus();$("dictionaryReportStatus").textContent="Write at least 10 characters explaining your review.";$("dictionaryReportStatus").className="status error";return;}
+ if(!confirm("Confirm dictionary report decision: "+decision.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;
+ const {data,error}=await supabase.functions.invoke("review-dictionary-correction-reports",{
+  body:{reportId,status:decision,reviewNote}
+ });
+ button.disabled=false;
+ if(error||!data?.ok){
+  $("dictionaryReportStatus").textContent="Review decision was not saved: "+(error?.message||data?.error||"Unexpected response");
+  $("dictionaryReportStatus").className="status error";return;
+ }
+ $("dictionaryReportStatus").textContent="Dictionary report updated to "+decision.replaceAll("_"," ")+".";
+ $("dictionaryReportStatus").className="status good";
+ await loadDictionaryReports();
+}
 async function init(){
  const {data,error}=await supabase.auth.getUser();
  if(error||!data.user){setStatus("Please sign in with the founder account first.","error");return;}
  const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
  if(profileError||profile?.role!=="founder"){setStatus("Access denied. This account is not registered as the IlmConnect founder. No application data has been loaded.","error");return;}
- $("dashboard").classList.remove("hidden");setStatus("Founder identity verified. Secure review console is ready.","good");
+ $("dashboard").classList.remove("hidden");founderUser=data.user;setStatus("Founder identity verified. Secure review console is ready.","good");
  await loadApplications();
+ await loadLectureReviews();
+ await loadDictionaryReports();
 }
+$("refreshLectures").addEventListener("click",()=>loadLectureReviews());
+$("refreshDictionaryReports").addEventListener("click",()=>loadDictionaryReports());
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace("./login.html?switch=1");});
+
+document.querySelectorAll(".command-key[data-target]").forEach(button=>button.addEventListener("click",()=>{
+ const target=document.getElementById(button.dataset.target);
+ if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}
+}));
+document.addEventListener("keydown",event=>{
+ if(!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const target=({"1":"applications","2":"lectures","3":"dictionary"})[event.key];
+ if(target){event.preventDefault();document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(event.key==="4"){event.preventDefault();location.href="./founder-test-review.html";}
+});
 init().catch(error=>setStatus("Dashboard error: "+error.message,"error"));
 </script>
 </body>

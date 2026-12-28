@@ -21,13 +21,15 @@ body {
   background: radial-gradient(circle at top, #0c2236 0%, var(--bg-main) 55%);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-shell {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
-  padding-bottom: 138px;
+  min-height: 100dvh;
+  padding-bottom: calc(138px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-header {
@@ -37,7 +39,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
   background: rgba(6, 12, 20, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -177,7 +179,8 @@ body {
 /* Bigger 6-Tab Bottom Navigation */
 .bottom-nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
-  width: 100%; max-width: 480px; min-height: 76px; padding: 6px 4px;
+  width: 100%; max-width: 480px; min-height: 76px;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   display: grid; grid-template-columns: repeat(6, 1fr);
   background: rgba(6, 12, 20, 0.97); backdrop-filter: blur(12px);
   border-top: 1px solid var(--border); z-index: 40;
@@ -200,4 +203,260 @@ body {
 .modal-sheet-panel {
   width: 100%; max-width: 480px; margin: 0 auto; background: var(--bg-card);
   border-top-left-radius: 18px; border-top-right-radius: 18px; padding: 18px; border: 1px solid var(--border);
+}
+
+
+/* Tablet and desktop layout: preserve the mobile app layout while using
+   available space on larger screens. */
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 760px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    max-width: 760px;
+  }
+
+  .modal-sheet {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-sheet-panel {
+    max-width: 640px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+  }
+
+  #view-home {
+    max-height: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-shell {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    min-height: 58px;
+    padding-top: 3px;
+    padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nav-item {
+    gap: 2px;
+    font-size: 11px;
+  }
+}
+
+
+/* Profile photo preview */
+.profile-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-photo-preview {
+  width: 64px; height: 64px; flex: 0 0 64px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--teal); background: var(--bg-soft);
+}
+.profile-photo-preview[hidden] { display: none; }
+
+
+/* IlmConnect refreshed luminous learning shell */
+:root {
+  --bg-main:#030b25; --bg-card:#071a46; --bg-soft:#0b2863;
+  --border:rgba(87,174,255,.38); --text:#f5f9ff; --muted:#b6c9eb;
+  --teal:#36f2bd; --blue:#168bff;
+  --grad:linear-gradient(115deg,#0878ff 0%,#12c8ef 52%,#28e9b0 100%);
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(17,104,255,.55),transparent 48%),
+    radial-gradient(ellipse at 100% 35%,rgba(5,82,196,.2),transparent 40%),
+    #02081e;
+}
+.app-shell {
+  max-width:560px; padding:0 12px calc(112px + env(safe-area-inset-bottom,0px));
+}
+.ic-topbar {
+  margin:0 -12px; padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;
+  background:linear-gradient(100deg,#061d68,#073fae 58%,#061b62);
+  border-bottom:1px solid rgba(80,190,255,.6);
+  box-shadow:0 5px 24px rgba(0,110,255,.24);
+}
+.brand-logo {
+  width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+  color:#fff;font-size:28px;background:linear-gradient(145deg,#0b9bff,#1231a9);
+  border:1px solid #8eeaff;box-shadow:0 0 15px #148cff;
+}
+.brand-title {font-size:22px;letter-spacing:.2px;color:#fff;text-shadow:0 0 12px #45caff}
+.brand-founder {color:#ffe46b;font-weight:900;letter-spacing:1.1px}
+.icon-btn,.avatar-btn {border:1px solid #63cfff;background:#092d80;color:white;box-shadow:0 0 10px rgba(36,165,255,.45)}
+.ic-hero {
+  position:relative;overflow:hidden;margin:14px 0 20px;padding:20px 18px 16px;
+  min-height:174px;border-radius:22px;border:1px solid #4acbff;
+  background:linear-gradient(115deg,rgba(6,34,114,.98),rgba(0,94,218,.88) 62%,rgba(5,36,119,.98));
+  box-shadow:0 0 0 1px rgba(44,148,255,.18),0 0 24px rgba(0,112,255,.42),inset 0 0 28px rgba(71,185,255,.12);
+}
+.ic-hero:after {content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(133,232,255,.32);border-radius:50%;right:-55px;top:-55px;box-shadow:0 0 0 15px rgba(92,196,255,.06),0 0 0 32px rgba(92,196,255,.04)}
+.ic-hero-copy {position:relative;z-index:1;max-width:78%}
+.ic-eyebrow,.ic-kicker {font-size:9px;font-weight:900;letter-spacing:1.2px;color:#ffe66f}
+.ic-hero h2 {font-size:27px;line-height:1.1;margin:10px 0 7px;color:white;text-shadow:0 0 13px rgba(82,205,255,.7)}
+.ic-hero p {font-size:12px;color:#e2f3ff;margin:0}
+.ic-hero-tags {display:flex;gap:7px;margin-top:12px}
+.ic-hero-tags span {font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(2,15,66,.55);border:1px solid rgba(137,223,255,.45)}
+.ic-hero-emblem {position:absolute;right:20px;top:44px;font-size:62px;filter:drop-shadow(0 0 12px #54dfff)}
+.ic-live-state {display:flex;gap:9px;position:relative;z-index:1;margin-top:12px;font-size:10px;color:#bfffe9}
+.ic-live-state span {padding:3px 8px;border-radius:20px;background:rgba(0,17,63,.5)}
+.ic-section-head,.ic-feed-head {display:flex;justify-content:space-between;align-items:end;margin:18px 2px 11px}
+.ic-section-head h2,.ic-feed-head h2 {margin:3px 0 0;font-size:19px;color:#fff}
+.ic-live-dot {font-size:10px;color:#65ffd1}
+.ic-shortcut-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ic-shortcut {
+  min-width:0;min-height:100px;padding:12px 8px 10px;border-radius:16px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;
+  color:#fff;background:linear-gradient(150deg,rgba(13,53,130,.98),rgba(5,22,65,.98));
+  border:1px solid rgba(100,178,255,.5);box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 14px rgba(0,0,0,.18);
+}
+.ic-shortcut>span {width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:20px;background:rgba(255,255,255,.12);box-shadow:0 0 12px currentColor}
+.ic-shortcut strong {font-size:11px;line-height:1.2}
+.ic-shortcut small {font-size:9px;color:#c1d6f6;line-height:1.2}
+.ic-blue>span{color:#62cfff}.ic-red>span{color:#ff8e9d}.ic-green>span{color:#69ffc1}
+.ic-violet>span{color:#c5a5ff}.ic-orange>span{color:#ffc16d}.ic-cyan>span{color:#78f4ff}
+.ic-mission-strip {display:flex;align-items:center;gap:12px;margin:17px 0;padding:13px;border-radius:16px;background:linear-gradient(110deg,rgba(0,96,72,.45),rgba(4,38,78,.92));border:1px solid rgba(64,255,189,.65);box-shadow:0 0 16px rgba(27,255,174,.13)}
+.ic-mission-icon {width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;color:#8dffcf;font-size:24px;background:rgba(22,205,137,.16)}
+.ic-mission-strip strong {color:#74ffbd;font-size:13px}.ic-mission-strip p {margin:3px 0 0;font-size:10px;color:#e0fff3}
+.ic-feed-head {margin-top:22px}.ic-feed-note {font-size:9px;color:#aac8ef;text-align:right}
+.ic-subject-pills {display:flex;gap:7px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.ic-subject-pills .pill {white-space:nowrap;flex:0 0 auto;border:1px solid rgba(87,177,255,.45);background:#071d53;color:#d6e9ff}
+.ic-subject-pills .pill.active {background:linear-gradient(100deg,#087fff,#04bce9);color:#fff;box-shadow:0 0 13px rgba(0,145,255,.45)}
+.card,.lecture-card {background:linear-gradient(150deg,#0a2258,#061538);border:1px solid rgba(82,166,255,.38);border-radius:18px;box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04)}
+.lecture-card {padding:13px;margin:0 0 14px}
+.teacher-link-btn {color:#fff}
+.verified {color:#72ffc3}
+.follow-btn,.download-cta {background:linear-gradient(100deg,#087fff,#0752d5);border:1px solid #53caff;color:#fff;box-shadow:0 0 12px rgba(0,133,255,.25)}
+.follow-btn.following {background:linear-gradient(100deg,#087e65,#09a77d);border-color:#69ffd2}
+.action-row {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:11px 0}
+.act-btn {padding:9px 3px;border-radius:11px;border:1px solid rgba(100,172,255,.35);background:rgba(7,38,97,.8);color:#eaf5ff;font-size:10px;white-space:nowrap}
+.act-btn span {font-weight:800}
+.act-btn.liked {color:#ff8da7;border-color:#ff7798;background:rgba(122,22,63,.25)}
+.ic-empty-feed-hint {padding:18px 12px;margin:8px 0;color:#a9c1e7;text-align:center;font-size:11px;border:1px dashed rgba(101,169,255,.35);border-radius:14px;background:rgba(5,24,65,.45)}
+.app-view {animation:icFadeIn .2s ease-out}
+@keyframes icFadeIn {from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:none}}
+.login-strip {background:linear-gradient(100deg,#073eaa,#087ce8);border:1px solid #57d8ff}
+@media (min-width:700px) {
+ .app-shell {max-width:760px;padding-left:20px;padding-right:20px}
+ .ic-topbar {margin-left:-20px;margin-right:-20px;padding-left:24px;padding-right:24px}
+ .ic-shortcut-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .ic-shortcut {min-height:112px;padding:14px}
+ .ic-shortcut strong {font-size:13px}.ic-shortcut small{font-size:10px}
+ .ic-hero {padding:25px 24px;min-height:190px}
+ .ic-hero h2 {font-size:32px}
+ .bottom-nav.ic-bottom-nav {width:min(760px,100%)}
+}
+@media (max-width:360px) {
+ .app-shell {padding-left:9px;padding-right:9px}
+ .ic-shortcut-grid {gap:6px}
+ .ic-shortcut {padding:9px 6px;min-height:95px}
+ .ic-shortcut strong {font-size:10px}
+ .action-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Unified six-item mobile navigation: clear icon/label hierarchy and safe-area spacing. */
+.bottom-nav.ic-bottom-nav{
+  position:fixed;left:50%;right:auto;bottom:0;transform:translateX(-50%);
+  width:min(560px,100%);min-height:70px;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;
+  gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom,0px));
+  background:rgba(3,14,48,.97);border-top:1px solid rgba(72,164,255,.55);
+  box-shadow:0 -8px 28px rgba(0,80,190,.25);backdrop-filter:blur(18px);
+}
+.ic-bottom-nav .nav-item{
+  position:relative;min-width:0;min-height:54px;padding:5px 2px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:1px solid transparent;border-radius:12px;background:transparent;
+  color:#9eb8e5;font-size:12px;line-height:1.1;font-weight:600;
+  -webkit-tap-highlight-color:transparent;
+}
+.ic-bottom-nav .nav-item .nav-icon{font-size:21px;line-height:1.1;font-weight:700}
+.ic-bottom-nav .nav-item .nav-label{font-size:9px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ic-bottom-nav .nav-item.active{
+  color:#75e4ff;background:linear-gradient(180deg,rgba(15,119,229,.24),rgba(6,54,123,.12));
+  border-color:rgba(69,184,255,.34);text-shadow:0 0 12px rgba(13,157,255,.45);
+}
+.ic-bottom-nav .nav-item.active::before{
+  content:"";position:absolute;top:-7px;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;
+  background:linear-gradient(90deg,#087fff,#18d2b8);box-shadow:0 0 10px rgba(24,210,184,.6);
+}
+@media(min-width:700px){.bottom-nav.ic-bottom-nav{width:min(760px,100%)}}
+@media(max-width:360px){.ic-bottom-nav .nav-item .nav-label{font-size:8px}.bottom-nav.ic-bottom-nav{gap:0;padding-left:3px;padding-right:3px}}
+
+
+/* Distinct, non-cropping video layouts: short learning clips vs full lessons. */
+.lecture-player { display: block; width: 100%; height: auto; background: #000; object-fit: contain; }
+.lecture-player--short { aspect-ratio: 9 / 16; width: min(100%, 360px); max-height: 72vh; margin-inline: auto; }
+.lecture-player--wide { aspect-ratio: 16 / 9; max-height: none; }
+@media (min-width: 700px) {
+  .lecture-player--short { width: min(100%, 420px); max-height: 78vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-home { scroll-behavior: auto; }
+}
+
+
+/* Teacher-owned media controls */
+.own-lecture-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.own-lecture-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.danger-action-btn { border: 1px solid rgba(255, 100, 120, .65); border-radius: 10px; background: rgba(130, 24, 48, .18); color: #ff9aaa; font: inherit; font-weight: 800; padding: 9px 13px; cursor: pointer; flex: 0 0 auto; }
+.danger-action-btn:disabled { opacity: .55; cursor: wait; }
+.upload-cancel-btn { display: none; margin-top: 10px; }
+.upload-loader-box.active .upload-cancel-btn { display: inline-flex; }
+
+
+/* Feed media modes: swipe-friendly short clips without changing full-lesson playback. */
+#dynamicFeedContainer.ic-feed--shorts {
+  max-height: min(76vh, 820px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y proximity;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 3px 10px;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short {
+  min-height: min(68vh, 720px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  scroll-snap-align: start;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .video-box {
+  flex: 1 1 auto;
+  min-height: 44vh;
+  justify-content: center;
+  padding: 8px;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .lecture-player--short {
+  width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+}
+#dynamicFeedContainer.ic-feed--shorts .lecture-card--short .action-row {
+  margin-top: auto;
+}
+#dynamicFeedContainer:not(.ic-feed--shorts) .lecture-card--short .lecture-player--short {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+.ic-feed-mode { margin-top: -4px; }
+@media (max-width: 480px) {
+  #dynamicFeedContainer.ic-feed--shorts { max-height: 74vh; }
+  #dynamicFeedContainer.ic-feed--shorts .lecture-card--short { min-height: 66vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dynamicFeedContainer.ic-feed--shorts { scroll-behavior: auto; }
 }

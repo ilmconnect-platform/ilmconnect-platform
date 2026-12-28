@@ -60,3 +60,41 @@ This is a code/configuration review, not a penetration test or production certif
 - The two current objects have legacy paths and are not referenced by any `public.lectures` rows. They are not feed entries. They were not deleted.
 - Critical remaining issue: both buckets are still public. Supabase serves public-bucket downloads without checking object SELECT policies, so old public URLs may still work. The buckets must be switched to private through Storage bucket configuration before the access policies provide download protection.
 - Bucket MIME allowlists and file-size limits remain unset. Keep the release gate closed until private-bucket configuration, those restrictions, and real student/teacher/founder browser tests are complete.
+
+
+## Current-state correction — 22 December 2026
+
+The earlier storage findings above describe the state observed during the initial review and have since been superseded by later changes. A fresh read-only check on 22 December 2026 confirmed:
+
+- `lecture-pdfs` is private, limited to 25 MiB, and allows only `application/pdf`.
+- `lecture-videos` is private, limited to 50 MiB, and allows MP4, WebM, and QuickTime video MIME types.
+- The broad public `read_media` policy is no longer present. The current lecture-object SELECT policies are the owner-or-approved/published policy and the founder-only policy. SQL policy visibility checks are not a substitute for real HTTP/browser denial tests.
+- Authenticated users cannot update the `profiles.role` or `profiles.teacher_public_status` columns. The `profiles_update_own` row policy is paired with column-level UPDATE grants for profile fields, excluding those privileged columns.
+- The auth-user creation trigger creates every new profile with role `student`. A teacher signup request creates a pending teacher application and pending public status; it does not directly grant teacher role or publishing approval.
+
+Remaining security work includes enabling leaked-password protection in Supabase Auth settings, rerunning the live Security Advisor, and completing real-account negative tests for student, unapproved teacher, approved teacher, and founder roles. No claim of a warning-free security state or production certification is made.
+
+
+## Follow-up — 22 December 2026: opportunity subsystem access baseline
+
+A fresh read-only database check reviewed `opportunity_sources`, `monitoring_runs`, `opportunities`, `founder_notifications`, and `platform_settings`:
+
+- RLS is enabled on all five tables.
+- `opportunity_sources` has one founder-only SELECT policy and grants SELECT only to `authenticated`; it has no browser write grants.
+- The other four tables have no RLS policies and no table privileges granted to `anon` or `authenticated`. They are currently fail-closed to browser roles. Do not add broad client grants just to make the monitor work; the future trusted server workflow must use server-side credentials.
+- Existing database checks constrain source category and check interval; monitoring run status and non-negative counters; opportunity category, lifecycle status, verification confidence, and deadline ordering.
+- The source registry currently contains eight records: six government-job sources and two scholarship sources. All eight are inactive and set to a six-hour check interval. No source monitoring is currently active.
+
+This was a read-only review. No RLS policy, grant, source activation, or opportunity record was changed. The monitor Edge Function remains an undeployed health-check scaffold; source-specific parsing, original-ad verification, eligibility/date extraction, application-link validation, quarantine/review, and scheduling remain incomplete.
+
+## Follow-up — 23 December 2026: live Auth and database advisor recheck
+
+A fresh read-only check of the connected Supabase project completed on 23 December 2026:
+
+- Health checks returned no reported issues.
+- Security Advisor still reports leaked-password protection as disabled. This is an Auth dashboard setting and remains an owner action; it was not changed during this review.
+- The advisor reports six authenticated-executable `SECURITY DEFINER` RPCs: `create_teacher_test`, `founder_review_teacher_application`, `founder_review_test`, `grade_written_test_answer`, `start_test`, and `submit_test_attempt`.
+- Live privilege checks confirmed that none of these six functions is executable by `anon`; all six are executable by `authenticated`. Their current definitions use an empty explicit search path and contain caller/role/ownership checks appropriate to their workflows. These warnings are therefore retained for ongoing review rather than silenced by removing the required frontend grants.
+- The advisor reports 12 RLS-enabled tables without policies, including internal audit, review, monitoring, and opportunity tables. Treat this as a fail-closed configuration signal, not proof of exposure; do not add client grants or broad policies without a separately reviewed access design.
+
+This was a read-only inspection. No Auth setting, database grant, function definition, policy, or user data was changed. Re-run role-based negative acceptance tests before release.
