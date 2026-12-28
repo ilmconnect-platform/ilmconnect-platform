@@ -230,3 +230,22 @@ test("notification reads use the authenticated recipient and invalidate stale ac
   const authEnd = source.indexOf("\n});", authStart);
   assert.match(source.slice(authStart, authEnd), /socialNotificationRequestGeneration \+= 1/);
 });
+
+
+test("approved teacher profile modal loads the private avatar through a signed URL", () => {
+  const start = source.indexOf("async function openTeacherProfileModal(teacherName, teacherId)");
+  const end = source.indexOf("\\nlet profilePhotoAccountGeneration", start);
+  assert.ok(start >= 0 && end > start, "teacher profile modal should be present");
+  const profile = source.slice(start, end);
+  assert.match(profile, /id="teacherProfileAvatar"/);
+  assert.match(profile, /loadProfilePhoto\\(supabase, teacherId\\)/);
+  assert.match(profile, /photo\\?\\.signedUrl/);
+  assert.match(profile, /photoRequestGeneration !== teacherProfilePhotoRequestGeneration/);
+  assert.match(profile, /requestGeneration !== socialAccountGeneration/);
+  assert.doesNotMatch(profile, /getPublicUrl/);
+});
+
+test("teacher profile avatar uses a responsive circular image style", () => {
+  assert.match(styles, /\\.teacher-profile-avatar[^{]*\\{[^}]*border-radius:50%/);
+  assert.match(styles, /\\.teacher-profile-avatar[^{]*\\{[^}]*object-fit:cover/);
+});
