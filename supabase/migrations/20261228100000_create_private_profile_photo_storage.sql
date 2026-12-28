@@ -16,7 +16,7 @@ alter table public.profiles
   check (
     avatar_path is null
     or (
-      avatar_path ~ ('^' || id::text || '/[A-Za-z0-9][A-Za-z0-9._-]{0,119}\\.(jpg|jpeg|png|webp)$')
+      avatar_path ~ ('^' || id::text || '/[A-Za-z0-9][A-Za-z0-9._-]{0,119}[.](jpg|jpeg|png|webp)$')
       and position('..' in split_part(avatar_path, '/', 2)) = 0
     )
   );
@@ -37,7 +37,7 @@ security definer
 set search_path = ''
 as $photo_read$
   select (select auth.uid()) is not null
-    and object_name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9][A-Za-z0-9._-]{0,119}\\.(jpg|jpeg|png|webp)$'
+    and object_name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9][A-Za-z0-9._-]{0,119}[.](jpg|jpeg|png|webp)$'
     and exists (
       select 1
       from public.profiles as target
