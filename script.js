@@ -2050,6 +2050,8 @@ supabase.auth.onAuthStateChange((_event, session) => {
     profilePhotoImage.removeAttribute("src");
     profilePhotoImage.hidden = true;
   }
+  // Remove the legacy browser-stored data URL so it cannot persist across accounts.
+  localStorage.removeItem(IC_STORAGE.profileMeta);
   // Invalidate social UI requests started under the previous account.
   socialAccountGeneration += 1;
   socialNotificationRequestGeneration += 1;
