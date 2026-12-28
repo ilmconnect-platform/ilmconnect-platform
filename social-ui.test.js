@@ -257,6 +257,9 @@ test("student feed renders teacher initials fallback and hydrates approved priva
   assert.ok(source.includes("async function hydrateFeedTeacherAvatars(posts)"));
   assert.ok(source.includes("loadProfilePhoto(supabase, teacherId)"));
   assert.ok(source.includes("image.src = photo.signedUrl"));
+  assert.ok(source.includes("image.onload = () =>"));
+  assert.ok(source.includes("image.onerror = () =>"));
+  assert.ok(source.includes("node.classList.remove(\"has-photo\")"));
   assert.ok(source.includes("generation !== feedAvatarHydrationGeneration"));
   assert.ok(source.includes("accountGeneration !== socialAccountGeneration"));
   assert.ok(source.includes("hydrateFeedTeacherAvatars(posts)"));
