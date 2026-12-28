@@ -108,3 +108,17 @@ Automated mocks are not a substitute for these real-device tests.
 - Keep the feature on the existing Draft branch until automated tests, branch reconciliation, and real-device acceptance pass.
 - The feature branch currently has base-branch divergence recorded in the Draft PR; review that divergence before merge. Do not force-push, destructively rebase, or merge as part of this work.
 - Do not deploy, merge, change live Storage policies, apply a production migration, or activate any Edge Function without explicit authorization.
+
+## Schema prerequisite discovered during implementation audit
+
+The current branch's checked-in lecture migrations do not define a durable upload idempotency column. The inspected lecture migration only adds `video_format`; the existing cleanup policy checks object ownership and whether `file_url` is already referenced, but it does not make a retried lecture-row insert idempotent. The repository also does not contain the original `public.lectures` table-creation migration in the inspected migration set.
+
+Therefore, do not implement client-side retry/finalization by assuming an `upload_id` column exists. Before wiring resumable upload into `publishTeacherLectureEnhanced`:
+
+1. Inspect the actual baseline schema and all existing constraints in a disposable PostgreSQL environment (not production).
+2. Design a nullable upload identifier for backward compatibility with existing lecture rows, scoped to the authenticated creator, with a unique constraint/index that prevents duplicate finalization.
+3. Add integration tests proving same-upload retries return/reconcile one lecture row, different users cannot claim the same upload ID, legacy rows remain valid, and a failed insert can be retried safely.
+4. Confirm Storage object cleanup cannot delete an object referenced by any lecture row, including a row created by a concurrent finalization.
+5. Only after those checks should the browser TUS flow and recovery UI be connected.
+
+This is a verified implementation blocker, not a production schema change. No migration has been applied and no live database has been modified.
