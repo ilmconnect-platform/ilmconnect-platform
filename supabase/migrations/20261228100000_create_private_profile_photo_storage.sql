@@ -79,7 +79,6 @@ grant execute on function public.get_profile_photo_path(uuid) to authenticated;
 
 -- Users can change only their own avatar_path column; existing row-level policies
 -- continue to decide whether the profile row itself is updateable.
-revoke update on public.profiles from anon, authenticated;
 grant update (avatar_path) on public.profiles to authenticated;
 
 alter table storage.objects enable row level security;
