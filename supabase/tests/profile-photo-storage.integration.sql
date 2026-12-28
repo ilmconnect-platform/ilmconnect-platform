@@ -35,7 +35,14 @@ begin
 end
 $$;
 
-update public.profiles set avatar_path = id::text || '/avatar.jpg'\nwhere id in (\n  '10000000-0000-4000-8000-000000000001',\n  '30000000-0000-4000-8000-000000000003',\n  '40000000-0000-4000-8000-000000000004'\n);\n\ninsert into storage.objects (bucket_id, name, owner_id) values
+update public.profiles set avatar_path = id::text || '/avatar.jpg'
+where id in (
+  '10000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+
+insert into storage.objects (bucket_id, name, owner_id) values
   ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.jpg', '10000000-0000-4000-8000-000000000001'),
   ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg', '30000000-0000-4000-8000-000000000003'),
   ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg', '40000000-0000-4000-8000-000000000004');
