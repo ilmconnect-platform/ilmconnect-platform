@@ -42,6 +42,24 @@ test("private signed URLs are refreshed after focus and visibility return", () =
   assert.match(script, /getSession\(\)\?\.userId !== userId/);
 });
 
+test("signed URL refresh clears stale preview when the active account has no photo", () => {
+  const start = script.indexOf("async function refreshProfilePhotoSignedUrl()");
+  const end = script.indexOf("\\nfunction renderProfileStats()", start);
+  assert.ok(start >= 0 && end > start);
+  const body = script.slice(start, end);
+  assert.match(body, /if \(!userId\) \{[\\s\\S]*image\.removeAttribute\("src"\)/);
+  assert.match(body, /if \(photo\?\.signedUrl\)[\\s\\S]*else \{[\\s\\S]*image\.removeAttribute\("src"\)/);
+});
+
+test("Supabase auth changes trigger profile photo hydration and sign-out clearing", () => {
+  const start = script.indexOf('supabase.auth.onAuthStateChange(');
+  const end = script.indexOf('window.addEventListener("online"', start);
+  assert.ok(start >= 0 && end > start);
+  const body = script.slice(start, end);
+  assert.match(body, /if \(!session\)[\\s\\S]*syncProfilePhotoForSession\(null\)/);
+  assert.match(body, /syncProfilePhotoForSession\(session\)/);
+});
+
 test("local fallback photo is never rendered across account boundaries", () => {
   const start = script.indexOf("function renderProfilePhoto()");
   const end = script.indexOf("\nasync function syncProfilePhotoForSession", start);
