@@ -18,7 +18,7 @@ function loadFunction(name, nextName, extra = {}) {
   const end = ends.length ? Math.min(...ends) : -1;
   assert.notEqual(end, -1, `${name} must end before ${nextName}`);
 
-  const context = { ...extra };
+  const context = { cameraOpenRequestGeneration: 0, ...extra };
   vm.runInNewContext(source.slice(start, end) + `\ntarget = ${name};`, context);
   context.target.testContext = context;
   return context.target;
