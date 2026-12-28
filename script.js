@@ -1475,13 +1475,21 @@ async function refreshProfilePhotoSignedUrl() {
   if (!image) return;
   try {
     const { data, error } = await supabase.auth.getUser();
+    if (error || generation !== profilePhotoAccountGeneration) return;
     const userId = data?.user?.id;
-    if (error || !userId) return;
+    if (!userId) {
+      image.removeAttribute("src");
+      image.hidden = true;
+      return;
+    }
     const photo = await loadProfilePhoto(supabase, userId);
     if (generation !== profilePhotoAccountGeneration || getSession()?.userId !== userId) return;
     if (photo?.signedUrl) {
       image.src = photo.signedUrl;
       image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
     }
   } catch (error) {
     // Keep the already-rendered image; a transient refresh failure must not erase it.
