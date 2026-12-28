@@ -467,3 +467,8 @@ body {
 .teacher-profile-heading h3 { margin:0; }
 .teacher-profile-avatar { width:64px; height:64px; flex:0 0 64px; border-radius:50%; object-fit:cover; border:2px solid rgba(105,185,255,.75); background:#10243a; }
 .teacher-profile-avatar[hidden] { display:none; }
+
+
+.teacher-avatar { position:relative; overflow:hidden; flex:0 0 38px; }
+.teacher-avatar > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.teacher-avatar.has-photo > span { visibility:hidden; }
