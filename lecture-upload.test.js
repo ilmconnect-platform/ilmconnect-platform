@@ -47,6 +47,7 @@ function loadUploadHelper(xhrBehavior = "success", session = { access_token: "to
       }
     },
     XMLHttpRequest: FakeXHR,
+    crypto: { randomUUID: () => "11111111-1111-4111-8111-111111111111" },
     encodeURIComponent,
     Date,
     Promise,
@@ -68,6 +69,35 @@ test("upload helper sends authenticated file and reports completion", async () =
   assert.equal(h.xhr.headers.apikey, "public-key");
   assert.equal(h.xhr.timeout, 600000);
   assert.deepEqual(progress, [99, 100]);
+});
+
+
+test("upload helper uses a stable caller-supplied upload ID in the private object path", async () => {
+  const h = loadUploadHelper();
+  const path = await h.upload(file, "lecture-videos", "user-1", () => {}, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  assert.equal(path, "user-1/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-lesson_video.mp4");
+});
+
+test("secure upload ID helper creates a UUID using browser crypto", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function createLectureUploadId()");
+  const end = source.indexOf("\nasync function uploadMediaToSupabaseWithProgress(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const context = { globalThis: { crypto: { randomUUID: () => "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } } };
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.makeId = createLectureUploadId;", context);
+  assert.equal(context.makeId(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+});
+
+test("lecture upload uses one upload ID for Storage path and database finalization", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("async function publishTeacherLectureEnhanced()");
+  const end = source.indexOf("\nfunction renderHomeFeedPosts(", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /const uploadId = createLectureUploadId\(\)/);
+  assert.match(fn, /authUser\.id,\s*uploadId,\s*filePath/);
+  assert.match(fn, /finalizationUncertain/);
+  assert.match(fn, /!finalizationUncertain/);
 });
 
 test("failed lecture submission cleanup removes only the supplied uploaded object", async () => {
