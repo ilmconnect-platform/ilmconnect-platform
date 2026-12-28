@@ -99,6 +99,7 @@ with check (
   and owner_id = (select auth.uid())::text
   and (storage.foldername(name))[1] = (select auth.uid())::text
   and array_length(storage.foldername(name), 1) = 1
+  and name ~ ('^' || (select auth.uid())::text || '/[A-Za-z0-9][A-Za-z0-9_-]{0,119}[.](jpg|jpeg|png|webp)
 );
 
 drop policy if exists profile_photos_update_own_folder on storage.objects;
@@ -115,6 +116,45 @@ with check (
   and owner_id = (select auth.uid())::text
   and (storage.foldername(name))[1] = (select auth.uid())::text
   and array_length(storage.foldername(name), 1) = 1
+);
+
+comment on column public.profiles.avatar_path is
+  'Private profile-photos object path; never store a public URL here.';
+)
+);
+
+drop policy if exists profile_photos_update_own_folder on storage.objects;
+create policy profile_photos_update_own_folder
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'profile-photos'
+  and owner_id = (select auth.uid())::text
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and array_length(storage.foldername(name), 1) = 1
+  and name ~ ('^' || (select auth.uid())::text || '/[A-Za-z0-9][A-Za-z0-9_-]{0,119}[.](jpg|jpeg|png|webp)
+)
+with check (
+  bucket_id = 'profile-photos'
+  and owner_id = (select auth.uid())::text
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and array_length(storage.foldername(name), 1) = 1
+);
+
+comment on column public.profiles.avatar_path is
+  'Private profile-photos object path; never store a public URL here.';
+)
+)
+with check (
+  bucket_id = 'profile-photos'
+  and owner_id = (select auth.uid())::text
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and array_length(storage.foldername(name), 1) = 1
+  and name ~ ('^' || (select auth.uid())::text || '/[A-Za-z0-9][A-Za-z0-9_-]{0,119}[.](jpg|jpeg|png|webp)
+);
+
+comment on column public.profiles.avatar_path is
+  'Private profile-photos object path; never store a public URL here.';
+)
 );
 
 comment on column public.profiles.avatar_path is
