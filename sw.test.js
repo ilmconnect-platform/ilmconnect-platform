@@ -171,3 +171,11 @@ test("HTML navigation remains network-first", async () => {
   assert.equal(await harness.dispatch(request("https://ilmconnect.example/index.html")), fresh);
   assert.deepEqual(harness.cacheCalls, []);
 });
+
+
+test("translator modules are precached and receive a fresh offline cache version", () => {
+  const sw = fs.readFileSync("sw.js", "utf8");
+  assert.match(sw, /CACHE_NAME = "ilmconnect-v21"/);
+  assert.match(sw, /"\.\/translator-core\.js"/);
+  assert.match(sw, /"\.\/translator\.js"/);
+});
