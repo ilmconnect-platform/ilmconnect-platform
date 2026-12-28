@@ -442,6 +442,7 @@ function cancelProfilePhotoEdit() {
 async function commitProfilePhotoEdit() {
   const canvas = document.getElementById("profilePhotoCanvas");
   const status = document.getElementById("profilePhotoStatus");
+  const operationGeneration = profilePhotoAccountGeneration;
   if (!profilePhotoEditorImage || !canvas) return;
   const say = (message) => { if (status) status.textContent = message; };
   const button = document.querySelector("#profilePhotoEditor button[onclick='commitProfilePhotoEdit()']");
@@ -450,6 +451,12 @@ async function commitProfilePhotoEdit() {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     const user = authData?.user;
     if (authError || !user?.id) throw new Error("Please sign in before saving a cloud profile picture.");
+    const assertSamePhotoSession = () => {
+      if (operationGeneration !== profilePhotoAccountGeneration || getSession()?.userId !== user.id) {
+        throw new Error("Your account changed while saving. Reopen the profile before trying again.");
+      }
+    };
+    assertSamePhotoSession();
     const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Image export failed.")), "image/jpeg", 0.88));
     let previousPath = null;
     try {
@@ -458,7 +465,9 @@ async function commitProfilePhotoEdit() {
     } catch (error) {
       throw new Error("Could not verify your current cloud picture. The old picture was kept; please retry.");
     }
+    assertSamePhotoSession();
     const uploaded = await uploadProfilePhoto(supabase, user.id, blob, { previousPath });
+    assertSamePhotoSession();
     if (!uploaded.verified || !uploaded.signedUrl) {
       throw new Error("The new picture uploaded, but private readback could not be verified. Your previous picture was kept.");
     }
