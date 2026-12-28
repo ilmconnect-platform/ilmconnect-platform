@@ -35,10 +35,10 @@ begin
 end
 $$;
 
-insert into storage.objects (bucket_id, name) values
-  ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.jpg'),
-  ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg'),
-  ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg');
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.jpg', '10000000-0000-4000-8000-000000000001'),
+  ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg', '30000000-0000-4000-8000-000000000003'),
+  ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg', '40000000-0000-4000-8000-000000000004');
 
 -- Students can obtain only an approved teacher's avatar path, not arbitrary
 -- profile rows or pending teachers' avatar metadata.
@@ -47,8 +47,8 @@ insert into storage.objects (bucket_id, name) values
 -- Owner can upload into their own first-level UUID folder.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-insert into storage.objects (bucket_id, name)
-values ('profile-photos', '10000000-0000-4000-8000-000000000001/new-avatar.webp');
+insert into storage.objects (bucket_id, name, owner_id)
+values ('profile-photos', '10000000-0000-4000-8000-000000000001/new-avatar.webp', '10000000-0000-4000-8000-000000000001');
 
 -- Cross-account and nested-folder uploads must fail closed.
 do $$
