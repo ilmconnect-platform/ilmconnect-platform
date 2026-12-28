@@ -79,7 +79,9 @@ test("recovery listing returns only the signed-in user's records, newest first",
   const older = { ...sample, uploadId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
   await store.save(older);
   await store.save({ ...sample, userId: "another-user" });
-  await store.save({ ...sample, updatedAt: Date.now() + 1000 });
+  // Ensure the second own record receives a strictly later millisecond timestamp.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await store.save(sample);
   const ownRecords = await store.listForUser(sample.userId);
   assert.equal(ownRecords.length, 2);
   assert.ok(ownRecords.every((record) => record.userId === sample.userId));
