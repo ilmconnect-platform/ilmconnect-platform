@@ -55,8 +55,23 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
   try {
     const fetchImpl = options.fetchImpl || globalThis.fetch;
     if (typeof fetchImpl !== "function") throw new Error("Private photo fetch verification is unavailable.");
-    const response = await fetchImpl(signedData.signedUrl, { method: "GET", cache: "no-store" });
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    let response;
+    try {
+      response = await fetchImpl(signedData.signedUrl, {
+        method: "GET",
+        cache: "no-store",
+        ...(controller ? { signal: controller.signal } : {})
+      });
+    } finally {
+      if (timeout !== null) clearTimeout(timeout);
+    }
     if (!response?.ok) throw new Error("The new private profile photo could not be downloaded.");
+    const contentLength = Number(response.headers?.get?.("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > PROFILE_PHOTO_MAX_BYTES) {
+      throw new Error("The downloaded profile photo exceeds the 2 MB limit.");
+    }
     const verifiedBlob = await response.blob();
     assertPhotoBlob(verifiedBlob);
   } catch (error) {
