@@ -37,7 +37,7 @@ security definer
 set search_path = ''
 as $photo_read$
   select (select auth.uid()) is not null
-    and object_name ~ '^[0-9a-fA-F-]{36}/[A-Za-z0-9][A-Za-z0-9._-]{0,119}[.](jpg|jpeg|png|webp)$'
+    and object_name ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[A-Za-z0-9][A-Za-z0-9._-]{0,119}[.](jpg|jpeg|png|webp)$'
     and exists (
       select 1
       from public.profiles as target
