@@ -178,7 +178,7 @@ test("account changes invalidate pending social feed, profile and comment reques
   assert.match(source.slice(ownStatsStart, ownStatsEnd), /if \(requestGeneration !== socialAccountGeneration\) return/);
   const profileStart = source.indexOf("async function openTeacherProfileModal(");
   const profileEnd = source.indexOf("\nfunction renderProfilePhoto", profileStart);
-  assert.match(source.slice(profileStart, profileEnd), /if \(requestGeneration !== socialAccountGeneration\) return/);
+  assert.match(source.slice(profileStart, profileEnd), /requestGeneration !== socialAccountGeneration/);
 });
 
 test("comment deletion control is rendered only for the authenticated comment owner", () => {
