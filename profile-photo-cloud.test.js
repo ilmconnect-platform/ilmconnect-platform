@@ -170,6 +170,37 @@ test("oversized signed URL response is rejected before reading its body", async 
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/new-photo.jpg"), true);
 });
 
+test("private readback aborts after its bounded timeout and cleans up the new object", async () => {
+  const h = makeSupabase();
+  let timeoutCallback;
+  let clearedTimer = null;
+  await assert.rejects(
+    uploadProfilePhoto(h.client, userId, blob, {
+      makeId: () => "timed-out-photo",
+      AbortControllerImpl: AbortController,
+      setTimeoutImpl(callback, delay) {
+        assert.equal(delay, 15000);
+        timeoutCallback = callback;
+        return 77;
+      },
+      clearTimeoutImpl(timer) { clearedTimer = timer; },
+      fetchImpl: async (_url, options) => {
+        assert.equal(options.cache, "no-store");
+        assert.equal(options.signal.aborted, false);
+        timeoutCallback();
+        assert.equal(options.signal.aborted, true);
+        const error = new Error("aborted");
+        error.name = "AbortError";
+        throw error;
+      }
+    }),
+    /aborted/
+  );
+  assert.equal(clearedTimer, 77);
+  assert.equal(h.calls.some((x) => x[0] === "update"), false);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/timed-out-photo.jpg"), true);
+});
+
 test("signed URL verification fetch disables HTTP caching", async () => {
   const h = makeSupabase();
   let requestOptions;
