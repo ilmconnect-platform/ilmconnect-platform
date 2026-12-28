@@ -12,7 +12,7 @@ function block(startMarker, endMarker) {
   return source.slice(start, end);
 }
 const uploadCode = block("async function uploadProfilePhotoBlob(", "\nlet profilePhotoEditorImage");
-const editorCode = block("let profilePhotoEditorImage = null;", "\nfunction saveProfilePhoto(");
+const editorCode = block("let profilePhotoEditorImage = null;", "\nasync function saveProfilePhoto(");
 const saveCode = block("async function saveProfilePhoto(", "\nfunction saveAdminScope(");
 const renderCode = block("async function renderProfilePhoto(", "\nfunction renderProfileStats(");
 
