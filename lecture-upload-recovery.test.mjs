@@ -14,6 +14,7 @@ function fakeIndexedDB() {
       tx.objectStore = () => ({
         put(value) { data.set(value.key, structuredClone(value)); finish(); },
         get(key) { const req = {}; queueMicrotask(() => { req.result = structuredClone(data.get(key)); req.onsuccess?.(); finish(); }); return req; },
+        getAll() { const req = {}; queueMicrotask(() => { req.result = structuredClone([...data.values()]); req.onsuccess?.(); finish(); }); return req; },
         delete(key) { data.delete(key); finish(); }
       });
       return tx;
@@ -71,6 +72,20 @@ test("recovery record rejects invalid IDs, buckets, files and foreign TUS URLs",
     { tusUrl: "https://attacker.example/upload/secret" },
     { status: "complete" }
   ]) await assert.rejects(store.save({ ...sample, ...patch }));
+});
+
+test("recovery listing returns only the signed-in user's records, newest first", async () => {
+  const store = createLectureUploadRecoveryStore(fakeIndexedDB());
+  const older = { ...sample, uploadId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+  await store.save(older);
+  await store.save({ ...sample, userId: "another-user" });
+  await store.save({ ...sample, updatedAt: Date.now() + 1000 });
+  const ownRecords = await store.listForUser(sample.userId);
+  assert.equal(ownRecords.length, 2);
+  assert.ok(ownRecords.every((record) => record.userId === sample.userId));
+  assert.equal(ownRecords[0].uploadId, sample.uploadId);
+  assert.equal("key" in ownRecords[0], false);
+  await assert.rejects(store.listForUser(""));
 });
 
 test("recovery record is deleted by account-scoped composite key", async () => {
