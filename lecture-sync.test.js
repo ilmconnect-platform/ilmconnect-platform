@@ -93,6 +93,7 @@ test("network status label describes browser connectivity without claiming backe
   const element = { textContent: "" };
   const context = {
     navigator: { onLine: true },
+    isOnlineDataAvailable: () => context.navigator.onLine,
     document: { getElementById: (id) => id === "netStatusText" ? element : null }
   };
   vm.runInNewContext(source.slice(start, end) + "\nglobalThis.updateNetStatus = updateNetStatus;", context);
