@@ -58,6 +58,24 @@ $profile_photo$;
 revoke all on function private.can_read_profile_photo(text) from public, anon;
 grant execute on function private.can_read_profile_photo(text) to authenticated;
 
+-- Expose only the approved avatar object path, not the teacher's full profile row.
+-- The profiles table remains owner-row-only for ordinary authenticated reads.
+create or replace function public.get_profile_photo_path(target_owner_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $profile_photo_path$
+  select avatar_owner.avatar_path
+  from public.profiles as avatar_owner
+  where avatar_owner.id = target_owner_id
+    and private.can_read_profile_photo(target_owner_id::text);
+$profile_photo_path$;
+
+revoke all on function public.get_profile_photo_path(uuid) from public, anon;
+grant execute on function public.get_profile_photo_path(uuid) to authenticated;
+
 -- Object paths must be exactly <auth-user-uuid>/<filename>.
 drop policy if exists profile_photos_insert_owner on storage.objects;
 create policy profile_photos_insert_owner
