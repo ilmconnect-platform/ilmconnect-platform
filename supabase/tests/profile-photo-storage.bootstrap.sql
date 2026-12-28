@@ -29,7 +29,7 @@ create or replace function public.guard_profile_privileged_fields()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $guard$
 begin
   if (
     new.role is distinct from old.role
@@ -45,7 +45,7 @@ begin
   end if;
   return new;
 end;
-$;
+$guard$;
 create trigger profiles_guard_privileged_fields
 before update of role, teacher_public_status on public.profiles
 for each row execute function public.guard_profile_privileged_fields();
