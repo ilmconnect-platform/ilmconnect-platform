@@ -62,3 +62,31 @@ export function buildLectureTusUpload({
 
   return { upload, objectName, contentType };
 }
+
+/**
+ * Resume only a tus-js-client fingerprint whose stored upload metadata matches
+ * the exact file and destination generated for this authenticated upload.
+ */
+export async function resumeMatchingLectureTusUpload(upload, { file, bucket, objectName } = {}) {
+  if (!upload || typeof upload.findPreviousUploads !== "function" ||
+      typeof upload.resumeFromPreviousUpload !== "function") {
+    throw new TypeError("A resumable tus Upload instance is required.");
+  }
+  if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 ||
+      !["lecture-videos", "lecture-pdfs"].includes(bucket) ||
+      typeof objectName !== "string" || !objectName) {
+    throw new TypeError("Valid file and lecture destination metadata are required.");
+  }
+
+  const previousUploads = await upload.findPreviousUploads();
+  if (!Array.isArray(previousUploads)) throw new Error("Could not inspect previous resumable uploads.");
+  const match = previousUploads.find((previous) =>
+    previous &&
+    previous.size === file.size &&
+    previous.metadata?.bucketName === bucket &&
+    previous.metadata?.objectName === objectName
+  );
+  if (!match) return false;
+  upload.resumeFromPreviousUpload(match);
+  return true;
+}
