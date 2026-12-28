@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildLectureTusUpload,
   LECTURE_TUS_CHUNK_SIZE,
-  LECTURE_TUS_RETRY_DELAYS
+  LECTURE_TUS_RETRY_DELAYS,
+  resumeMatchingLectureTusUpload
 } from "./lecture-upload-tus.mjs";
 
 const base = {
@@ -75,4 +76,52 @@ test("TUS adapter rejects invalid identity, credentials, bucket and file inputs"
 test("TUS adapter infers supported MIME when mobile browsers omit file.type", () => {
   const result = buildLectureTusUpload({ ...base, file: { name: "lecture.mov", type: "", size: 50 } });
   assert.equal(result.contentType, "video/quicktime");
+});
+
+test("resumes a previous upload only when size, bucket and object path all match", async () => {
+  const previous = {
+    size: 1024,
+    metadata: { bucketName: "lecture-videos", objectName: "teacher-123/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-biology_lesson.mp4" }
+  };
+  let resumed = null;
+  const upload = {
+    async findPreviousUploads() { return [previous]; },
+    resumeFromPreviousUpload(value) { resumed = value; }
+  };
+  const matched = await resumeMatchingLectureTusUpload(upload, {
+    file: base.file,
+    bucket: "lecture-videos",
+    objectName: previous.metadata.objectName
+  });
+  assert.equal(matched, true);
+  assert.equal(resumed, previous);
+});
+
+test("does not resume previous uploads with mismatched file size, bucket or object path", async () => {
+  const upload = {
+    async findPreviousUploads() {
+      return [
+        { size: 999, metadata: { bucketName: "lecture-videos", objectName: "expected/path.mp4" } },
+        { size: 1024, metadata: { bucketName: "lecture-pdfs", objectName: "expected/path.mp4" } },
+        { size: 1024, metadata: { bucketName: "lecture-videos", objectName: "another/path.mp4" } }
+      ];
+    },
+    resumeFromPreviousUpload() { assert.fail("Mismatched previous upload must not be resumed."); }
+  };
+  const matched = await resumeMatchingLectureTusUpload(upload, {
+    file: base.file,
+    bucket: "lecture-videos",
+    objectName: "expected/path.mp4"
+  });
+  assert.equal(matched, false);
+});
+
+test("rejects malformed resumable upload adapters and destination metadata", async () => {
+  await assert.rejects(resumeMatchingLectureTusUpload({}, {
+    file: base.file, bucket: "lecture-videos", objectName: "path"
+  }));
+  await assert.rejects(resumeMatchingLectureTusUpload({
+    async findPreviousUploads() { return []; },
+    resumeFromPreviousUpload() {}
+  }, { file: base.file, bucket: "public", objectName: "path" }));
 });
