@@ -31,7 +31,7 @@ export async function uploadProfilePhoto(supabase, userId, blob, options = {}) {
 
   const { data: uploadData, error: uploadError } = await supabase.storage
     .from(PROFILE_PHOTO_BUCKET)
-    .upload(path, blob, { contentType: blob.type, cacheControl: "3600", upsert: false });
+    .upload(path, blob, { contentType: blob.type, cacheControl: "0", upsert: false });
   if (uploadError) throw new Error(uploadError.message || "Profile photo upload failed.");
   if (!uploadData?.path || uploadData.path !== path) {
     await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]).catch(() => {});
