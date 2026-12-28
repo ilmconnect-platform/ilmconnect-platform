@@ -24,6 +24,7 @@ const IC_STORAGE = {
 let draftQuestions = [];
 let dictDebounceTimer = null;
 let cameraStream = null;
+let cameraOpenRequestGeneration = 0;
 let mediaRecorder = null;
 let recordedChunks = [];
 let recordedVideoFile = null;
@@ -618,6 +619,7 @@ function applyCameraFilter(preset) {
 }
 
 async function openLiveCamera() {
+  const requestGeneration = ++cameraOpenRequestGeneration;
   const video = document.getElementById("cameraPreview");
   const status = document.getElementById("cameraStatus");
 
@@ -659,9 +661,10 @@ async function openLiveCamera() {
       return;
     }
 
-    // A permission prompt may resolve after the user has already backgrounded
-    // or left the page. Never attach a late camera stream in that situation.
-    if (document.visibilityState === "hidden") {
+    // Permission prompts can resolve out of order (for example, after a
+    // second tap or after the user closes the camera). Only the newest request
+    // may attach its stream; every stale stream is immediately released.
+    if (requestGeneration !== cameraOpenRequestGeneration || document.visibilityState === "hidden") {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -675,6 +678,7 @@ async function openLiveCamera() {
     }
     if (status) status.textContent = "Camera live. Tap Record / Capture.";
   } catch (error) {
+    if (requestGeneration !== cameraOpenRequestGeneration) return;
     releaseLiveCameraTracks();
     if (status) status.textContent = "Camera preview could not start — opening phone camera...";
     triggerNativeCameraFallback(status);
@@ -845,6 +849,7 @@ function releaseLiveCameraTracks() {
 }
 
 function stopLiveCamera() {
+  cameraOpenRequestGeneration += 1;
   if (mediaRecorder && mediaRecorder.state !== "inactive") {
     mediaRecorder.stop();
   } else {
@@ -856,6 +861,7 @@ function stopLiveCamera() {
 }
 
 function cleanupCameraOnPageExit() {
+  cameraOpenRequestGeneration += 1;
   const recordingActive = mediaRecorder && mediaRecorder.state !== "inactive";
   if (recordingActive) {
     // Let MediaRecorder dispatch its final dataavailable/stop events before
