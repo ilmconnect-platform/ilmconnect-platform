@@ -22,6 +22,10 @@ insert into storage.objects (bucket_id, name) values
   ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg'),
   ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg');
 
+-- Students can obtain only an approved teacher's avatar path, not arbitrary
+-- profile rows or pending teachers' avatar metadata.
+
+
 -- Owner can upload into their own first-level UUID folder.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
@@ -89,6 +93,16 @@ begin
       and name = '10000000-0000-4000-8000-000000000001/avatar.jpg'
   ) then
     raise exception 'student could read another student private avatar';
+  end if;
+  if public.get_profile_photo_path('30000000-0000-4000-8000-000000000003')
+       <> '30000000-0000-4000-8000-000000000003/avatar.jpg' then
+    raise exception 'student should resolve approved teacher avatar path';
+  end if;
+  if public.get_profile_photo_path('40000000-0000-4000-8000-000000000004') is not null then
+    raise exception 'student must not resolve unapproved teacher avatar path';
+  end if;
+  if public.get_profile_photo_path('10000000-0000-4000-8000-000000000001') is not null then
+    raise exception 'student must not resolve another student avatar path';
   end if;
   if not exists (
     select 1 from storage.objects
