@@ -89,6 +89,9 @@ test("cloud upload uses the signed-in user's UUID folder and writes only avatar_
   const h = makeSupabase();
   const result = await uploadProfilePhoto(h.client, userId, blob, { makeId: () => "photo-id", fetchImpl: fetchOk });
   assert.equal(result.path, userId + "/photo-id.jpg");
+  const uploadCall = h.calls.find((x) => x[0] === "upload");
+  assert.equal(uploadCall[3].cacheControl, "0", "private avatars should not be stored in shared/browser caches");
+  assert.equal(uploadCall[3].upsert, false);
   assert.deepEqual(h.calls.find((x) => x[0] === "update")[1], { avatar_path: result.path });
   assert.deepEqual(h.calls.find((x) => x[0] === "eq"), ["eq", "id", userId]);
 });
