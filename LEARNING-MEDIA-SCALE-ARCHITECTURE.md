@@ -86,3 +86,47 @@ Do not describe the platform as ready for millions until:
 - The current lecture video bucket limit is 50 MiB. Larger lecture support needs a deliberate resumable-upload and media-delivery design before increasing that limit.
 - Real-account browser/device acceptance tests and representative load tests remain necessary.
 - No deployment, PR merge, NJP activation or live source monitoring is authorized by this document.
+
+
+## Performance and network-resilience engineering plan (28 December 2026)
+
+Status: engineering targets and implementation sequence; these targets are not measured results and must not be advertised as achieved until tested.
+
+### Non-negotiable media quality rule
+- Preserve the teacher's original uploaded lecture as the source/master object.
+- Do not silently lower, truncate, or discard lecture quality to make the app appear faster.
+- Where a trusted media pipeline is configured, generate playback renditions (for example adaptive HLS) from the original. Let the player select a rendition based on measured bandwidth, buffer health, device decoding capability and the learner's explicit quality preference.
+- Keep original-quality download/access available where policy and bandwidth permit. Clearly label playback quality; never describe a lower rendition as the original.
+- Do not raise upload limits until resumable upload, storage quota, processing, CDN egress and abuse-cost controls are validated.
+
+### Network resilience
+- Support variable latency, packet loss, intermittent connectivity, captive portals and network handoffs between Wi-Fi and mobile data.
+- Use bounded timeouts, exponential backoff with jitter, request cancellation, idempotency keys and resumable upload checkpoints. Do not retry non-idempotent writes blindly.
+- Avoid repeated polling. Prefer event-driven updates and modest scheduled refreshes with visibility/offline awareness.
+- Detect online/offline state as a hint, not proof that the service is reachable. Surface clear retry/resume states without losing typed work.
+- Respect browser data-saver/reduced-data preferences and user-selected quality. Preload only a small amount of the next feed item.
+- Keep authenticated/private responses and signed media out of shared caches. Cache only versioned public static assets and explicitly safe public metadata.
+
+### Frontend responsiveness
+- Split non-critical modules and load them only when the relevant screen is opened.
+- Lazy-load below-the-fold images, use responsive modern image formats and reserve image dimensions to prevent layout shifts.
+- Use cursor pagination and bounded lists; virtualize long feeds where measurements justify it.
+- Avoid decoding or processing large media on the main UI thread. Move suitable CPU-heavy work to workers or trusted server-side processing.
+- Debounce search/filter input, cancel stale requests and prevent duplicate concurrent fetches.
+- Keep navigation and essential controls usable on low-memory Android devices; provide graceful fallback when browser APIs or codecs are unsupported.
+
+### Provisional performance budgets to measure
+- Field and lab targets: LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 at the 75th percentile on representative mobile sessions.
+- App shell: aim for interactive navigation within 3 s on the defined low-end/slow-network test profile, with cached repeat visits materially faster.
+- Feed: render the first useful text/card shell before loading off-screen media; record first-content time and first-thumbnail time separately.
+- Video: measure time-to-first-frame, rebuffer ratio, playback failures and quality switches at each network profile. Set acceptance thresholds only after baseline runs on actual devices.
+- API/database: measure p50, p95 and p99 latency, error rate, timeout rate, connection saturation and query plans. Do not optimize by guessing or by weakening authorization.
+- These are targets, not current measurements or a claim that IlmConnect is faster than TikTok or every other app.
+
+### Required test matrix and release gates
+- Test representative Android and iPhone devices, including low-memory devices and multiple browser versions.
+- Test throttled 3G/4G, unstable mobile data, Wi-Fi/mobile handoff, high latency, packet loss, offline recovery and interrupted uploads.
+- Run separate load tests for login, feed metadata, search, tests/results, uploads and concurrent video playback. Report concurrent sessions, p95/p99 latency, error rate, video startup and rebuffer ratio.
+- Establish a baseline before each optimization and compare the same scenario afterward. Reject changes that improve one metric by causing privacy, correctness, accessibility or lecture-quality regressions.
+- Do not claim internet-provider/network support is guaranteed: actual speed depends on the carrier, coverage, congestion, device, browser, server region and CDN route.
+- Production readiness requires verified CDN/media delivery, capacity and quota review, monitoring/alerts, backup/restore drills and a rollback plan.
