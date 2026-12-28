@@ -250,3 +250,20 @@ test("teacher profile avatar uses a responsive circular image style", () => {
   assert.ok(styles.includes("border-radius:50%"));
   assert.ok(styles.includes("object-fit:cover"));
 });
+
+
+test("student feed renders teacher initials fallback and hydrates approved private avatars", () => {
+  assert.ok(source.includes('data-feed-teacher-avatar="${escapeHtml(p.teacherId || "")}"'));
+  assert.ok(source.includes("async function hydrateFeedTeacherAvatars(posts)"));
+  assert.ok(source.includes("loadProfilePhoto(supabase, teacherId)"));
+  assert.ok(source.includes("image.src = photo.signedUrl"));
+  assert.ok(source.includes("generation !== feedAvatarHydrationGeneration"));
+  assert.ok(source.includes("accountGeneration !== socialAccountGeneration"));
+  assert.ok(source.includes("hydrateFeedTeacherAvatars(posts)"));
+});
+
+test("student feed teacher avatar styles preserve initials fallback and crop photos", () => {
+  assert.ok(styles.includes(".teacher-avatar > img"));
+  assert.ok(styles.includes("object-fit:cover"));
+  assert.ok(styles.includes(".teacher-avatar.has-photo > span"));
+});
