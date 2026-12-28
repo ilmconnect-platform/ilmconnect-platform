@@ -1494,3 +1494,12 @@ Status: requirements recorded; a full sentence/paragraph translator is not yet i
 - GitHub Actions run #2255 passed Deno checks and the disposable PostgreSQL Storage integration tests for the preceding hardening commit. A fresh run is required for the latest readback-order changes.
 - Still required: verify signed URL fetch and expiry against actual Supabase Storage HTTP with separate real accounts; add bounded retry/cleanup for orphaned files; test session refresh and multi-tab behavior; and perform real two-account/two-device tests on Vivo and iPhone.
 - Do not apply this migration to Live Supabase, merge PR #1, or deploy until the owner explicitly approves after branch CI and acceptance tests pass.
+
+
+## 31. Camera permission request race protection (28 December 2026)
+
+- Added a monotonically increasing camera-open request generation. If the learner taps the camera action more than once while browser permission prompts are pending, only the newest request may attach a stream.
+- Any late stream returned by an older request is stopped immediately, preventing camera-track leaks and preventing an old permission result from replacing the active preview.
+- Explicit camera stop and page-exit cleanup invalidate pending permission requests. A stale request failure cannot trigger an unwanted native camera fallback.
+- Added a regression test that resolves two permission requests out of order and verifies the stale stream is stopped while the newest stream remains active.
+- This remains automated test coverage; real Vivo/Android and iPhone Safari/Chrome camera checks are still required before release.
