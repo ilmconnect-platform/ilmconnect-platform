@@ -86,6 +86,17 @@ export function createLectureUploadRecoveryStore(indexedDBApi = globalThis.index
       const { key, ...record } = value;
       return record;
     },
+    async listForUser(userId) {
+      if (typeof userId !== "string" || !userId.trim()) throw new TypeError("Authenticated user ID is required.");
+      const db = await openDb();
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const values = await requestResult(tx.objectStore(STORE_NAME).getAll());
+      await transactionDone(tx);
+      return values
+        .filter((value) => value?.userId === userId && typeof value.uploadId === "string")
+        .map(({ key, ...record }) => record)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+    },
     async remove(userId, uploadId) {
       validateIdentity(userId, uploadId);
       const db = await openDb();
