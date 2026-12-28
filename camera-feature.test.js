@@ -108,6 +108,59 @@ test("late camera permission result is stopped if the page is already hidden", a
   assert.equal(stopped, 1);
 });
 
+test("out-of-order camera permission results release stale streams and keep only the newest request", async () => {
+  const pending = [];
+  const makeStream = (label) => {
+    let stopped = 0;
+    const track = { readyState: "live", stop() { stopped += 1; } };
+    return {
+      label,
+      getVideoTracks() { return [track]; },
+      getTracks() { return [track]; },
+      get stopped() { return stopped; }
+    };
+  };
+  const video = { srcObject: null, style: { display: "none" }, async play() {} };
+  const status = { textContent: "" };
+  const context = {
+    cameraStream: null,
+    cameraOpenRequestGeneration: 0,
+    document: {
+      visibilityState: "visible",
+      getElementById(id) {
+        return id === "cameraPreview" ? video
+          : id === "cameraStatus" ? status
+          : id === "cameraFilterSelect" ? { value: "natural" }
+          : null;
+      }
+    },
+    navigator: {
+      mediaDevices: {
+        getUserMedia() {
+          return new Promise((resolve) => pending.push(resolve));
+        }
+      }
+    },
+    getCameraConstraintProfiles() { return [{}]; },
+    applyCameraFilter() {},
+    triggerNativeCameraFallback() { throw new Error("stale request must not open fallback"); }
+  };
+  const open = loadFunction("openLiveCamera", "getSupportedCameraRecorderMimeType", context);
+  const first = makeStream("first");
+  const second = makeStream("second");
+  const firstRequest = open();
+  const secondRequest = open();
+  assert.equal(pending.length, 2);
+  pending[1](second);
+  await secondRequest;
+  pending[0](first);
+  await firstRequest;
+  assert.equal(open.testContext.cameraStream, second);
+  assert.equal(video.srcObject, second);
+  assert.equal(first.stopped, 1);
+  assert.equal(second.stopped, 0);
+});
+
 test("selecting a camera preset applies only the approved filter to the live preview", () => {
   const video = { style: { filter: "" } };
   const apply = loadFunction("applyCameraFilter", "openLiveCamera", {
