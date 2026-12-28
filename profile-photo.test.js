@@ -186,3 +186,13 @@ test("profile photo editor keeps filter, zoom and rotation controls active befor
   context.target.updateProfilePhotoPreview();
   assert.match(status.textContent, /Preview ready/i);
 });
+
+test("avatar upload refuses to update profile metadata after an account switch", async () => {
+  const h = makeContext({ users: [{ id: "user-a" }, { id: "user-b" }] });
+  await assert.rejects(
+    h.context.target.uploadProfilePhotoBlob(new Blob(["jpeg"], { type: "image/jpeg" })),
+    /account changed/i
+  );
+  assert.equal(h.calls.uploads.length, 1);
+  assert.equal(h.calls.updates.length, 0);
+});
