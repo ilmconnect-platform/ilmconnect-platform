@@ -30,6 +30,12 @@ function makeSupabase(options = {}) {
   };
   const client = {
     storage,
+    async rpc(name, args) {
+      calls.push(["rpc", name, args]);
+      return options.readError
+        ? { data: null, error: { message: options.readError } }
+        : { data: options.readPath ?? profile.avatar_path, error: null };
+    },
     from(table) {
       assert.equal(table, "profiles");
       return {
