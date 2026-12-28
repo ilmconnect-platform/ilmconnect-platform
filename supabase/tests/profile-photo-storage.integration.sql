@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
 -- Apply the migration under the database owner before testing client roles.
-\ir ../migrations/20261227180000_create_private_profile_photo_storage.sql
+\ir ../migrations/20261228100000_create_private_profile_photo_storage.sql
 
 do $profile_photo_rpc_grants$
 begin
@@ -35,7 +35,7 @@ begin
 end
 $$;
 
-insert into storage.objects (bucket_id, name, owner_id) values
+update public.profiles set avatar_path = id::text || '/avatar.jpg'\nwhere id in (\n  '10000000-0000-4000-8000-000000000001',\n  '30000000-0000-4000-8000-000000000003',\n  '40000000-0000-4000-8000-000000000004'\n);\n\ninsert into storage.objects (bucket_id, name, owner_id) values
   ('profile-photos', '10000000-0000-4000-8000-000000000001/avatar.jpg', '10000000-0000-4000-8000-000000000001'),
   ('profile-photos', '30000000-0000-4000-8000-000000000003/avatar.jpg', '30000000-0000-4000-8000-000000000003'),
   ('profile-photos', '40000000-0000-4000-8000-000000000004/avatar.jpg', '40000000-0000-4000-8000-000000000004');
