@@ -1396,23 +1396,31 @@ async function submitSocialComment(postId, button) {
     }
   }
 }
+let teacherProfilePhotoRequestGeneration = 0;
+
 async function openTeacherProfileModal(teacherName, teacherId) {
   const requestGeneration = socialAccountGeneration;
+  const photoRequestGeneration = ++teacherProfilePhotoRequestGeneration;
   const posts = getJson(IC_STORAGE.lectures, []).filter((p) => p.teacherName === teacherName && (!teacherId || p.teacherId === teacherId));
   const panelHtml = posts.length ? posts.map((p) => `<div class="dict-row"><strong>${escapeHtml(p.title)}</strong> <span class="meta">(${escapeHtml(p.cls)} • ♥ <span data-profile-lecture-likes="${escapeHtml(p.id)}">—</span>)</span></div>`).join("") : `<div class="meta">No uploaded videos yet.</div>`;
-  openModalSheet(`<h3>${escapeHtml(teacherName)}</h3><p class="meta">Followers: <span id="teacherProfileFollowerCount">—</span> • Videos: ${posts.length} • Total Likes: <span id="teacherProfileLikeCount">—</span></p><div class="dict-result">${panelHtml}</div>`);
+  openModalSheet(`<div class="teacher-profile-heading"><img id="teacherProfileAvatar" class="teacher-profile-avatar" alt="" hidden /><div><h3>${escapeHtml(teacherName)}</h3><p class="meta">Approved teacher profile</p></div></div><p class="meta">Followers: <span id="teacherProfileFollowerCount">—</span> • Videos: ${posts.length} • Total Likes: <span id="teacherProfileLikeCount">—</span></p><div class="dict-result">${panelHtml}</div>`);
   if (!teacherId || !isOnlineDataAvailable()) return;
   try {
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data?.user?.id) return;
-    const summary = await getTeacherSocialSummary(supabase, data.user.id, teacherId);
-    if (requestGeneration !== socialAccountGeneration) return;
+    if (error || !data?.user?.id || requestGeneration !== socialAccountGeneration || photoRequestGeneration !== teacherProfilePhotoRequestGeneration) return;
+    const [summary, photo] = await Promise.all([
+      getTeacherSocialSummary(supabase, data.user.id, teacherId),
+      loadProfilePhoto(supabase, teacherId).catch(() => null)
+    ]);
+    if (requestGeneration !== socialAccountGeneration || photoRequestGeneration !== teacherProfilePhotoRequestGeneration) return;
+    const avatar = document.getElementById("teacherProfileAvatar");
+    if (avatar && photo?.signedUrl) { avatar.src = photo.signedUrl; avatar.hidden = false; }
     const followerNode = document.getElementById("teacherProfileFollowerCount");
     if (followerNode) followerNode.textContent = String(summary.followersCount);
     const counts = await Promise.all(posts.filter((p) => p.id).map(async (post) => ({ id: post.id, summary: await getLectureSocialSummary(supabase, data.user.id, post.id) })));
     let totalLikes = 0;
     for (const item of counts) { totalLikes += item.summary.likesCount; const node = document.querySelector(`[data-profile-lecture-likes="${CSS.escape(item.id)}"]`); if (node) node.textContent = String(item.summary.likesCount); }
-    if (requestGeneration !== socialAccountGeneration) return;
+    if (requestGeneration !== socialAccountGeneration || photoRequestGeneration !== teacherProfilePhotoRequestGeneration) return;
     const totalNode = document.getElementById("teacherProfileLikeCount");
     if (totalNode) totalNode.textContent = String(totalLikes);
   } catch (error) { /* Keep all profile social counts unavailable unless confirmed by Supabase. */ }
