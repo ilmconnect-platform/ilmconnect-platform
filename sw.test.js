@@ -179,3 +179,37 @@ test("translator modules are precached and receive a fresh offline cache version
   assert.match(sw, /"\.\/translator-core\.js"/);
   assert.match(sw, /"\.\/translator\.js"/);
 });
+
+
+test("service worker precache deduplicates asset URLs before Cache.addAll", async () => {
+  let installHandler;
+  let precachedAssets;
+  const context = {
+    URL,
+    Promise,
+    fetch: async () => response("ok"),
+    caches: {
+      open: async () => ({
+        addAll: async (assets) => { precachedAssets = assets; }
+      }),
+      keys: async () => [],
+      delete: async () => true
+    },
+    self: {
+      location: { origin: "https://ilmconnect.example" },
+      addEventListener(type, handler) {
+        if (type === "install") installHandler = handler;
+      },
+      skipWaiting() {},
+      clients: { claim() {} }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync("sw.js", "utf8"), context, { filename: "sw.js" });
+  assert.equal(typeof installHandler, "function");
+  let installPromise;
+  installHandler({ waitUntil(promise) { installPromise = promise; } });
+  await installPromise;
+  assert.ok(Array.isArray(precachedAssets), "install should precache the asset list");
+  assert.equal(new Set(precachedAssets).size, precachedAssets.length, "precache URLs must be unique");
+  assert.equal(precachedAssets.filter((asset) => asset === "./theme.css").length, 1);
+});
