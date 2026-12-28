@@ -15,6 +15,17 @@ test("profile editor saves images through private cloud storage, not local-only 
   assert.doesNotMatch(body, /meta\.photo\s*=\s*dataUrl/);
 });
 
+test("in-flight profile photo save checks the active account before upload and UI update", () => {
+  const start = script.indexOf("async function commitProfilePhotoEdit()");
+  const end = script.indexOf("\nfunction saveProfilePhoto(", start);
+  assert.ok(start >= 0 && end > start);
+  const body = script.slice(start, end);
+  assert.match(body, /const operationGeneration = profilePhotoAccountGeneration/);
+  assert.match(body, /const assertSamePhotoSession = \(\) =>/);
+  assert.ok(body.indexOf("assertSamePhotoSession();") < body.indexOf("uploadProfilePhoto("));
+  assert.ok(body.indexOf("assertSamePhotoSession();", body.indexOf("uploadProfilePhoto(")) > body.indexOf("uploadProfilePhoto("));
+});
+
 test("cloud photo hydration is account-scoped and keeps local data until cloud verification", () => {
   assert.match(script, /async function syncProfilePhotoForSession\(session\)/);
   assert.match(script, /loadProfilePhoto\(supabase, userId\)/);
