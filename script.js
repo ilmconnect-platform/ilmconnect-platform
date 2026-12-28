@@ -101,9 +101,22 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgress) {
+function createLectureUploadId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  if (!globalThis.crypto?.getRandomValues) {
+    throw new Error("Secure upload identifiers are unavailable in this browser.");
+  }
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+async function uploadMediaToSupabaseWithProgress(file, bucket, userId, onProgress, uploadId = createLectureUploadId()) {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filePath = `${userId}/${Date.now()}-${safeName}`;
+  const filePath = `${userId}/${uploadId}-${safeName}`;
   const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
   const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`;
   const { data: { session } } = await supabase.auth.getSession();
@@ -197,6 +210,65 @@ async function cleanupFailedLectureUpload(bucket, filePath) {
   } catch (error) {
     return { cleaned: false, error };
   }
+}
+ 
+async function saveLectureRecordIdempotently(lectureRow, userId, uploadId, filePath) {
+  const { data: inserted, error: insertError } = await supabase
+    .from("lectures")
+    .insert([{ ...lectureRow, upload_id: uploadId }])
+    .select("id, file_url, created_by, upload_id")
+    .single();
+
+  if (!insertError && inserted) return { data: inserted, recovered: false, error: null, uncertain: false };
+
+  let lookup;
+  try {
+    lookup = await supabase
+      .from("lectures")
+      .select("id, file_url, created_by, upload_id")
+      .eq("created_by", userId)
+      .eq("upload_id", uploadId)
+      .maybeSingle();
+  } catch (lookupError) {
+    return {
+      data: null,
+      recovered: false,
+      error: new Error("Could not confirm whether the lecture record was saved."),
+      uncertain: true,
+      cause: lookupError
+    };
+  }
+
+  if (lookup?.error) {
+    return {
+      data: null,
+      recovered: false,
+      error: new Error("Could not confirm whether the lecture record was saved."),
+      uncertain: true,
+      cause: lookup.error
+    };
+  }
+
+  const existing = lookup?.data;
+  if (existing) {
+    const matches = existing.created_by === userId &&
+      existing.upload_id === uploadId &&
+      existing.file_url === filePath;
+    if (matches) return { data: existing, recovered: true, error: null, uncertain: false };
+    return {
+      data: null,
+      recovered: false,
+      error: new Error("This upload identifier is already linked to a different lecture record."),
+      uncertain: true
+    };
+  }
+
+  return {
+    data: null,
+    recovered: false,
+    error: insertError || new Error("Lecture record could not be saved."),
+    uncertain: false
+  };
 }
 
 async function fetchProfileRole(userId) {
@@ -1031,18 +1103,19 @@ async function publishTeacherLectureEnhanced() {
     (profile.role === "founder" ? "IlmConnect Founder" : "Approved Teacher");
   let filePath = "";
   let lectureRowSaved = false;
+  let finalizationUncertain = false;
 
   try {
+    const uploadId = createLectureUploadId();
     filePath = await uploadMediaToSupabaseWithProgress(
       file,
       bucket,
       authUser.id,
-      (pct) => setUploadLoader(true, `Uploading ${mediaType.toUpperCase()} (${sizeText})...`, pct)
+      (pct) => setUploadLoader(true, `Uploading ${mediaType.toUpperCase()} (${sizeText})...`, pct),
+      uploadId
     );
 
-    const { data: inserted, error: insertError } = await supabase
-      .from("lectures")
-      .insert([{
+    const finalized = await saveLectureRecordIdempotently({
         title,
         class_level: cls,
         category: cls,
@@ -1058,12 +1131,11 @@ async function publishTeacherLectureEnhanced() {
         chapter_title: (document.getElementById("lectureChapter")?.value || "").trim() || null,
         medium: document.getElementById("lectureMedium")?.value || null,
         language_code: ({ Urdu: "ur", Sindhi: "sd", English: "en", Mixed: "mul" })[document.getElementById("lectureMedium")?.value || ""] || null
-      }])
-      .select("id")
-      .single();
+      }, authUser.id, uploadId, filePath);
 
-    if (insertError || !inserted) {
-      throw new Error(insertError?.message || "Lecture record could not be saved.");
+    if (finalized.error || !finalized.data) {
+      finalizationUncertain = finalized.uncertain;
+      throw finalized.error || new Error("Lecture record could not be confirmed.");
     }
     lectureRowSaved = true;
 
@@ -1080,9 +1152,11 @@ async function publishTeacherLectureEnhanced() {
     if (status) status.textContent = "Lecture uploaded successfully and sent for admin approval. Students will see it after approval.";
   } catch (e) {
     if (!filePath && e?.uploadPath && e.uploadBucket === bucket) filePath = e.uploadPath;
-    if (status) status.textContent = `Upload not completed: ${e.message || "Please try again."}`;
+    if (status) status.textContent = finalizationUncertain
+      ? `Upload needs confirmation: ${e.message || "The lecture record status is unknown."} The file remains private; do not upload it again yet.`
+      : `Upload not completed: ${e.message || "Please try again."}`;
   } finally {
-    if (filePath && !lectureRowSaved) {
+    if (filePath && !lectureRowSaved && !finalizationUncertain) {
       const cleanup = await cleanupFailedLectureUpload(bucket, filePath);
       if (!cleanup.cleaned && status) {
         status.textContent += " The uploaded file could not be automatically removed; it remains private and needs Founder cleanup.";
