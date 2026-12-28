@@ -128,4 +128,15 @@ A branch-only, additive schema candidate and disposable PostgreSQL test have now
 - `supabase/tests/lecture-upload-idempotency.integration.sql` checks duplicate finalization rejection, creator scoping, and legacy NULL compatibility.
 - The GitHub Actions PostgreSQL job now runs this fixture and test against a disposable database.
 
+A read-only inspection of the connected IlmConnect Supabase project was subsequently completed. It confirmed:
+
+- The deployed `public.lectures` table currently has no `upload_id` column.
+- `created_by` is nullable in the deployed schema, while the current authenticated insert policy requires `created_by = auth.uid()` and a pending publication state, plus Founder or approved-teacher role.
+- The deployed table has a non-unique `created_by` index but no existing creator/upload idempotency index.
+- An owner-read policy exists for a teacher's own lecture rows, allowing the client to reconcile its own finalization record after an uncertain insert response.
+
+Only read-only metadata queries were run. No SQL DDL, data writes, migration, Storage policy change, or deployment was performed.
+
+The browser branch now generates one secure UUID per submission, uses it in the account-scoped Storage object name and database `upload_id`, and reconciles an ambiguous insert by looking up the row under the same creator/upload ID. If that lookup itself fails or returns a conflicting row, the client deliberately preserves the private Storage object instead of deleting a possibly referenced file. This improves safe finalization for one active submission, but it is not yet restart-resumable: durable IndexedDB state, TUS upload URLs, file re-selection and recovery UI remain outstanding.
+
 This is only a candidate migration until the CI job passes and the real deployed schema/constraints are independently reviewed. It does not yet make the browser upload flow resumable or retry-safe by itself: client-generated upload IDs must still be wired into finalization, and the client must reconcile a prior row after a unique conflict rather than treating it as success. No migration has been applied and no live database has been modified.
