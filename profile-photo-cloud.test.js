@@ -247,6 +247,11 @@ test("cloud hydration creates a short-lived signed URL only for the user's own p
   const h = makeSupabase({ readPath: path });
   const result = await loadProfilePhoto(h.client, userId);
   assert.deepEqual(result, { path, signedUrl: "https://signed.example/" + path });
+  assert.deepEqual(
+    h.calls.find((x) => x[0] === "rpc"),
+    ["rpc", "get_profile_photo_path", { target_owner_id: userId }]
+  );
+  assert.equal(h.calls.some((x) => x[0] === "read"), false, "avatar hydration must not query private profile rows directly");
   assert.deepEqual(h.calls.find((x) => x[0] === "signed"), ["signed", path, 600]);
 });
 
