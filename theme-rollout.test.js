@@ -28,6 +28,6 @@ test("shared theme uses luminous blue gradients and stronger typography", () => 
 
 test("PWA preloads shared theme and invalidates older cached appearance", () => {
   const sw = fs.readFileSync("sw.js", "utf8");
-  assert.match(sw, /CACHE_NAME = "ilmconnect-v20"/);
+  assert.match(sw, /CACHE_NAME = "ilmconnect-v21"/);
   assert.match(sw, /"\.\/theme\.css"/);
 });
