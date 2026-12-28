@@ -18,6 +18,10 @@ on:
       - "lecture-media.test.js"
       - "lecture-sync.test.js"
       - "lecture-upload.test.js"
+      - "lecture-upload-tus.mjs"
+      - "lecture-upload-tus.test.mjs"
+      - "lecture-upload-tus.mjs"
+      - "lecture-upload-tus.test.mjs"
       - "video-format.test.js"
       - "teacher-lecture-delete.test.js"
       - "theme-rollout.test.js"
@@ -170,6 +174,8 @@ jobs:
 
       - name: Test lecture upload timeout and cancellation safeguards
         run: node --test lecture-upload.test.js
+      - name: Test resumable lecture upload adapter configuration
+        run: node --test lecture-upload-tus.test.mjs
 
       - name: Test dual video formats and legacy playback fallback
         run: node --test video-format.test.js
