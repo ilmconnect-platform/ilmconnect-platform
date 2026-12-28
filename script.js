@@ -2033,7 +2033,8 @@ Object.assign(window, {
   toggleTeacherBuilder, addMcqQuestion, createTeacherTest, publishTeacherLectureEnhanced,
   followTeacher, togglePostLike, toggleSavePost, sharePostSimple, openPostNotesModal,
   submitPostNote, submitSocialComment, deleteSocialCommentFromButton, openTeacherProfileModal, toggleProfileSettings, saveProfileDetails,
-  saveProfilePhoto, openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
+  saveProfilePhoto, prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto, cancelProfilePhotoEdit, commitProfilePhotoEdit,
+  openLiveCamera, applyCameraFilter, captureCameraVideo, stopLiveCamera,
   updateDictionaryPreview, submitDictionaryCorrection, searchOnYouTube, playLecturePreview, openComments, openLectureMedia, refreshLectureMedia,
   shareLecture, openNotifications, markNotificationReadFromButton, openModalSheet, closeModalSheet, filterLectureLibrary, refreshLectureLibrary,
   cancelLectureUpload, deleteOwnLecture, openRelatedFullLecture
