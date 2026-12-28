@@ -386,9 +386,11 @@ async function uploadProfilePhotoBlob(blob) {
   if (currentAuthError || currentAuth?.user?.id !== user.id) {
     throw new Error("Your account changed during upload. Please try again.");
   }
-  const { error: profileError } = await supabase.from("profiles")
-    .update({ avatar_path: objectPath }).eq("id", user.id);
-  if (profileError) throw new Error(profileError.message || "Could not link the uploaded profile picture.");
+  const { data: updatedProfile, error: profileError } = await supabase.from("profiles")
+    .update({ avatar_path: objectPath }).eq("id", user.id).select("id").maybeSingle();
+  if (profileError || updatedProfile?.id !== user.id) {
+    throw new Error(profileError?.message || "Your account changed or profile access was denied. Please try again.");
+  }
   return objectPath;
 }
 
