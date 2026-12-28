@@ -43,6 +43,7 @@ export function buildLectureTusUpload({
     metadata: {
       bucketName: bucket,
       objectName,
+      fileLastModified: String(Number.isFinite(file.lastModified) ? file.lastModified : 0),
       contentType,
       cacheControl: "3600"
     },
@@ -83,6 +84,7 @@ export async function resumeMatchingLectureTusUpload(upload, { file, bucket, obj
   const match = previousUploads.find((previous) =>
     previous &&
     previous.size === file.size &&
+    previous.metadata?.fileLastModified === String(Number.isFinite(file.lastModified) ? file.lastModified : 0) &&
     previous.metadata?.bucketName === bucket &&
     previous.metadata?.objectName === objectName
   );
