@@ -309,6 +309,7 @@ function loadOpenLiveCamera(existingStream) {
   let releases = 0;
   const context = {
     cameraStream: existingStream,
+    cameraOpenRequestGeneration: 0,
     navigator: { mediaDevices: { async getUserMedia() { requests++; return { getVideoTracks: () => [{ readyState: "live" }] }; } } },
     document: { getElementById(id) { return elements[id] || null; } },
     applyCameraFilter(preset) { context.appliedFilter = preset; },
