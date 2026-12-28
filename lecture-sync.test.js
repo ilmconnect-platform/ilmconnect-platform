@@ -82,3 +82,23 @@ test("manual force does not create a duplicate request while a sync is in flight
   resolveSync({ ok: true, count: 1 });
   await first;
 });
+
+
+test("network status label describes browser connectivity without claiming backend health", () => {
+  const source = fs.readFileSync("script.js", "utf8");
+  const start = source.indexOf("function updateNetStatus()");
+  const end = source.indexOf("\nasync function toggleProfileSettings()", start);
+  assert.notEqual(start, -1, "network status updater must exist");
+  assert.notEqual(end, -1, "network status updater must end before profile settings");
+  const element = { textContent: "" };
+  const context = {
+    navigator: { onLine: true },
+    document: { getElementById: (id) => id === "netStatusText" ? element : null }
+  };
+  vm.runInNewContext(source.slice(start, end) + "\nglobalThis.updateNetStatus = updateNetStatus;", context);
+  context.updateNetStatus();
+  assert.equal(element.textContent, "Network available");
+  context.navigator.onLine = false;
+  context.updateNetStatus();
+  assert.equal(element.textContent, "Offline");
+});

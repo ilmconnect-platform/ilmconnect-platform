@@ -324,7 +324,7 @@ function applyRolePermissions() {
 
 function updateNetStatus() {
   const el = document.getElementById("netStatusText");
-  if (el) el.textContent = isOnlineDataAvailable() ? "Online" : "Offline";
+  if (el) el.textContent = isOnlineDataAvailable() ? "Network available" : "Offline";
 }
 
 async function toggleProfileSettings() {
