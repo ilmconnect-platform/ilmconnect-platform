@@ -23,8 +23,33 @@ create table public.profiles (
   teacher_public_status text not null default 'not_applicable'
 );
 alter table public.profiles enable row level security;
-grant select on public.profiles to authenticated;
+grant select, update on public.profiles to authenticated;
 grant all on public.profiles to service_role;
+create or replace function public.guard_profile_privileged_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if (
+    new.role is distinct from old.role
+    or new.teacher_public_status is distinct from old.teacher_public_status
+  ) and current_user not in ('postgres', 'service_role')
+    and not exists (
+      select 1 from public.profiles as actor
+      where actor.id = (select auth.uid()) and actor.role = 'founder'
+    )
+  then
+    raise exception 'Only the founder can change account roles or teacher approval status'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$;
+create trigger profiles_guard_privileged_fields
+before update of role, teacher_public_status on public.profiles
+for each row execute function public.guard_profile_privileged_fields();
+
 create policy profiles_select_own on public.profiles
 for select to authenticated using (id = (select auth.uid()));
 create policy profiles_update_own on public.profiles
