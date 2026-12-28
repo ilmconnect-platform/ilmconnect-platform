@@ -21,7 +21,7 @@ begin
 end
 $profile_photo_rpc_grants$;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from storage.buckets
@@ -143,7 +143,7 @@ reset role;
 -- Founder can read an unapproved teacher's private avatar for moderation.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000005', false);
-do $
+do $$
 begin
   if public.get_profile_photo_path('40000000-0000-4000-8000-000000000004')
      <> '40000000-0000-4000-8000-000000000004/avatar.jpg' then
