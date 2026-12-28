@@ -1431,30 +1431,30 @@ Provide one optional, accessible place where each account can see timely, releva
 - No production migration, live push activation, merge, or live deployment is authorized by this planning entry.
 
 
-## 19. Four-language Translator: Urdu, Sindhi, English and Chinese (27 December 2026)
+## 19. Three-language Translator: Urdu, Sindhi and English (27 December 2026)
 
 Status: requirements recorded; a full sentence/paragraph translator is not yet implemented. The existing science dictionary is a reviewed term-and-explanation lookup, not a general-purpose translator.
 
 ### Supported languages and directions
-- The Translator supports exactly four languages: Urdu, Sindhi, English, and Simplified Chinese (简体中文) as the initial Chinese script.
-- Support translation in both directions for every language pair: Urdu ↔ Sindhi, Urdu ↔ English, Urdu ↔ Chinese, Sindhi ↔ English, Sindhi ↔ Chinese, and English ↔ Chinese (12 directed translation routes).
-- Hindi is explicitly out of scope and must not appear as a source language, target language, selector option, or advertised capability.
+- The Translator supports exactly three languages: Urdu, Sindhi and English.
+- Support translation in both directions for every language pair: Urdu ↔ Sindhi, Urdu ↔ English, and Sindhi ↔ English (6 directed translation routes).
+- Hindi and all other languages are explicitly out of scope and must not appear as source languages, target languages, selector options or advertised capabilities.
 - Allow automatic source-language detection with a manual override, plus explicit source and target selectors.
-- Clearly label Chinese as Simplified Chinese initially. Traditional Chinese may be considered later only after product and language-quality review; do not silently convert scripts or claim support for it before verification.
+- Do not add additional languages without the Founder’s explicit product approval.
 
 ### User experience
-- Provide a dedicated Translator screen with source text, translated result, swap-languages, copy, clear, and accessible text-size controls.
-- Support words, complete sentences, paragraphs, and practical document/letter excerpts; preserve paragraph breaks, names, dates, numbers, and punctuation where possible.
-- Support Chinese characters and mixed Urdu/Sindhi/English/Chinese text without corrupting Unicode. Use correct right-to-left layout for Urdu and Sindhi and left-to-right layout for English and Chinese.
+- Provide a dedicated Translator screen with source text, translated result, swap-languages, copy, clear and accessible text-size controls.
+- Support words, complete sentences, paragraphs and practical document/letter excerpts; preserve paragraph breaks, names, dates, numbers and punctuation where possible.
+- Support mixed Urdu/Sindhi/English text without corrupting Unicode. Use correct right-to-left layout for Urdu and Sindhi and left-to-right layout for English.
 - Ensure script rendering and mobile keyboard input work on Android and iPhone.
 - Keep the science dictionary as a separate reviewed educational tool; optionally link a selected scientific term to its dictionary explanation without confusing dictionary lookup with sentence translation.
-- Provide a simple “translation may need review” notice and a way to report a poor translation. Do not present machine output as certified, legal, immigration, or official translation. For official letters/documents, tell users to obtain a qualified human review where required.
+- Provide a simple “translation may need review” notice and a way to report a poor translation. Do not present machine output as certified, legal, immigration or official translation. For official letters/documents, tell users to obtain a qualified human review where required.
 
 ### Privacy, safety and reliability
-- Do not send text to a translation provider until the provider, data handling, retention terms, supported language quality (including Chinese↔Urdu and Chinese↔Sindhi), cost limits, and server-side credential storage are reviewed and approved.
-- Never place provider API keys or privileged credentials in browser code. Apply request size/rate limits, abuse protection, timeouts, and cost controls on the server.
-- Do not retain submitted text by default; do not place private messages, student records, test answers, identity documents, or account data into translation logs. If a user-facing translation history is later added, make it opt-in and user-private.
+- Do not send text to a translation provider until the provider, data handling, retention terms, Urdu/Sindhi/English language quality, cost limits and server-side credential storage are reviewed and approved.
+- Never place provider API keys or privileged credentials in browser code. Apply request size/rate limits, abuse protection, timeouts and cost controls on the server.
+- Do not retain submitted text by default; do not place private messages, student records, test answers, identity documents or account data into translation logs. If a user-facing translation history is later added, make it opt-in and user-private.
 - Translation must be independent of ordinary learning access; when the translation service is paused or unavailable, dictionary lookup and non-AI learning features continue to work and the UI explains the outage without an unapproved fallback provider.
-- Add tests for all 12 supported language directions, RTL/LTR direction, Chinese Unicode and mixed-script input, paragraph preservation, empty/oversized input, timeouts, provider errors, rate limits, privacy boundaries, and unauthorized access.
-- Validate translation quality with fluent reviewers for Urdu, Sindhi, English, and Simplified Chinese before public release; do not claim equal accuracy without evidence.
-- No provider integration, production migration, Edge Function deployment, API-key configuration, merge, or live deployment is authorized by this planning entry.
+- Add tests for all 6 supported language directions, RTL/LTR direction, Unicode and mixed-script input, paragraph preservation, empty/oversized input, timeouts, provider errors, rate limits, privacy boundaries and unauthorized access.
+- Validate translation quality with fluent reviewers for Urdu, Sindhi and English before public release; do not claim equal accuracy without evidence.
+- No provider integration, production migration, Edge Function deployment, API-key configuration, merge or live deployment is authorized by this planning entry.
