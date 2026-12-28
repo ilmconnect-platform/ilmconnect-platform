@@ -213,3 +213,32 @@ test("service worker precache deduplicates asset URLs before Cache.addAll", asyn
   assert.equal(new Set(precachedAssets).size, precachedAssets.length, "precache URLs must be unique");
   assert.equal(precachedAssets.filter((asset) => asset === "./theme.css").length, 1);
 });
+
+
+test("activation removes only obsolete IlmConnect caches and preserves unrelated origin caches", async () => {
+  let activateHandler;
+  const deleted = [];
+  const keys = ["ilmconnect-v19", "ilmconnect-v20", "other-app-cache", "shared-assets"];
+  const context = {
+    URL,
+    Promise,
+    caches: {
+      keys: async () => keys,
+      delete: async (key) => { deleted.push(key); return true; }
+    },
+    self: {
+      location: { origin: "https://ilmconnect.example" },
+      addEventListener(type, handler) {
+        if (type === "activate") activateHandler = handler;
+      },
+      skipWaiting() {},
+      clients: { claim() {} }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync("sw.js", "utf8"), context, { filename: "sw.js" });
+  assert.equal(typeof activateHandler, "function");
+  let activationPromise;
+  activateHandler({ waitUntil(promise) { activationPromise = promise; } });
+  await activationPromise;
+  assert.deepEqual(deleted, ["ilmconnect-v19", "ilmconnect-v20"]);
+});
