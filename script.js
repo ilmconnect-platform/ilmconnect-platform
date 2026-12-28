@@ -1219,9 +1219,16 @@ async function hydrateFeedTeacherAvatars(posts) {
       document.querySelectorAll(`[data-feed-teacher-avatar="${CSS.escape(teacherId)}"]`).forEach((node) => {
         const image = node.querySelector("img");
         if (!image) return;
+        image.onload = () => {
+          if (generation === feedAvatarHydrationGeneration && accountGeneration === socialAccountGeneration) node.classList.add("has-photo");
+        };
+        image.onerror = () => {
+          image.hidden = true;
+          image.removeAttribute("src");
+          node.classList.remove("has-photo");
+        };
         image.src = photo.signedUrl;
         image.hidden = false;
-        node.classList.add("has-photo");
       });
     } catch (error) {
       // Keep initials visible when a teacher has no public approved avatar or storage is unavailable.
