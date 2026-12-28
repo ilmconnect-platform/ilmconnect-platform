@@ -125,3 +125,45 @@ test("legacy direct photo save uploads only supported files and clears the picke
   assert.equal(input.value, "");
   assert.match(h.dom.status.textContent, /uploaded securely/i);
 });
+
+test("profile photo editor keeps filter, zoom and rotation controls active before cloud upload", () => {
+  let reader;
+  const drawCalls = [];
+  const status = { textContent: "" };
+  const editor = { style: { display: "none" } };
+  const zoom = { value: "1" };
+  const filter = { value: "warm" };
+  const ctx = {
+    filter: "none",
+    clearRect() {}, save() {}, translate() {}, rotate(value) { drawCalls.push(["rotate", value]); },
+    drawImage(...args) { drawCalls.push(["draw", this.filter, ...args]); }, restore() {}
+  };
+  const canvas = { width: 320, height: 320, getContext() { return ctx; } };
+  class FakeReader {
+    constructor() { reader = this; }
+    readAsDataURL() {}
+  }
+  class FakeImage {
+    constructor() { this.naturalWidth = 800; this.naturalHeight = 600; }
+    set src(value) { this.onload(); }
+  }
+  const context = {
+    document: { getElementById(id) {
+      return ({ profilePhotoStatus: status, profilePhotoEditor: editor,
+        profilePhotoZoom: zoom, profilePhotoFilter: filter, profilePhotoCanvas: canvas })[id] || null;
+    } },
+    FileReader: FakeReader, Image: FakeImage, Math,
+    getCameraFilterCss(value) { return value === "warm" ? "sepia(0.16)" : "none"; }
+  };
+  vm.runInNewContext(editorCode + "\ntarget = { prepareProfilePhotoEditor, updateProfilePhotoPreview, rotateProfilePhoto };", context);
+  context.target.prepareProfilePhotoEditor({ files: [{ type: "image/jpeg", size: 1200 }] });
+  reader.result = "data:image/jpeg;base64,abc";
+  reader.onload();
+  assert.equal(editor.style.display, "block");
+  assert.equal(drawCalls.some(call => call[0] === "draw" && call[1] === "sepia(0.16)"), true);
+  context.target.rotateProfilePhoto(90);
+  assert.equal(drawCalls.some(call => call[0] === "rotate" && Math.abs(call[1] - Math.PI / 2) < 0.00001), true);
+  zoom.value = "2";
+  context.target.updateProfilePhotoPreview();
+  assert.match(status.textContent, /Preview ready/i);
+});
