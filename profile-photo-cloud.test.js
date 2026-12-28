@@ -148,6 +148,39 @@ test("failed actual signed URL fetch removes the new object and leaves profile p
   assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/old-photo.jpg"), false);
 });
 
+test("oversized signed URL response is rejected before reading its body", async () => {
+  const h = makeSupabase();
+  let bodyRead = false;
+  await assert.rejects(
+    uploadProfilePhoto(h.client, userId, blob, {
+      makeId: () => "new-photo",
+      fetchImpl: async () => ({
+        ok: true,
+        headers: { get: () => String(2 * 1024 * 1024 + 1) },
+        blob: async () => { bodyRead = true; return blob; }
+      })
+    }),
+    /exceeds the 2 MB limit/i
+  );
+  assert.equal(bodyRead, false);
+  assert.equal(h.calls.some((x) => x[0] === "update"), false);
+  assert.equal(h.calls.some((x) => x[0] === "remove" && x[1] === userId + "/new-photo.jpg"), true);
+});
+
+test("signed URL verification fetch disables HTTP caching", async () => {
+  const h = makeSupabase();
+  let requestOptions;
+  await uploadProfilePhoto(h.client, userId, blob, {
+    makeId: () => "new-photo",
+    fetchImpl: async (_url, options) => {
+      requestOptions = options;
+      return { ok: true, blob: async () => blob };
+    }
+  });
+  assert.equal(requestOptions.method, "GET");
+  assert.equal(requestOptions.cache, "no-store");
+});
+
 test("failed previous-avatar cleanup is reported without losing the new avatar", async () => {
   const h = makeSupabase({ removeError: "temporary storage failure" });
   const result = await uploadProfilePhoto(h.client, userId, blob, {
