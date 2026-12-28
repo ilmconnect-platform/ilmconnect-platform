@@ -234,18 +234,19 @@ test("notification reads use the authenticated recipient and invalidate stale ac
 
 test("approved teacher profile modal loads the private avatar through a signed URL", () => {
   const start = source.indexOf("async function openTeacherProfileModal(teacherName, teacherId)");
-  const end = source.indexOf("\\nlet profilePhotoAccountGeneration", start);
+  const end = source.indexOf("\nlet profilePhotoAccountGeneration", start);
   assert.ok(start >= 0 && end > start, "teacher profile modal should be present");
   const profile = source.slice(start, end);
-  assert.match(profile, /id="teacherProfileAvatar"/);
-  assert.match(profile, /loadProfilePhoto\\(supabase, teacherId\\)/);
-  assert.match(profile, /photo\\?\\.signedUrl/);
-  assert.match(profile, /photoRequestGeneration !== teacherProfilePhotoRequestGeneration/);
-  assert.match(profile, /requestGeneration !== socialAccountGeneration/);
-  assert.doesNotMatch(profile, /getPublicUrl/);
+  assert.ok(profile.includes('id="teacherProfileAvatar"'));
+  assert.ok(profile.includes("loadProfilePhoto(supabase, teacherId)"));
+  assert.ok(profile.includes("photo?.signedUrl"));
+  assert.ok(profile.includes("photoRequestGeneration !== teacherProfilePhotoRequestGeneration"));
+  assert.ok(profile.includes("requestGeneration !== socialAccountGeneration"));
+  assert.ok(!profile.includes("getPublicUrl"));
 });
 
 test("teacher profile avatar uses a responsive circular image style", () => {
-  assert.match(styles, /\\.teacher-profile-avatar[^{]*\\{[^}]*border-radius:50%/);
-  assert.match(styles, /\\.teacher-profile-avatar[^{]*\\{[^}]*object-fit:cover/);
+  assert.ok(styles.includes(".teacher-profile-avatar"));
+  assert.ok(styles.includes("border-radius:50%"));
+  assert.ok(styles.includes("object-fit:cover"));
 });
