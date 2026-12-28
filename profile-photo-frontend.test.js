@@ -83,12 +83,12 @@ test("local fallback photo is never rendered across account boundaries", () => {
 
 test("signed-in profile UI exposes a real photo picker, editor, and save action", () => {
   assert.match(home, /id="profilePhotoFile"[^>]*type="file"/);
-  assert.match(home, /accept="image\\/\\*"/);
-  assert.match(home, /onchange="prepareProfilePhotoEditor\\(this\\)"/);
+  assert.ok(home.includes('accept="image/*"'));
+  assert.ok(home.includes('onchange="prepareProfilePhotoEditor(this)"'));
   assert.match(home, /id="profilePhotoCanvas"/);
   assert.match(home, /id="profilePhotoFilter"/);
   assert.match(home, /id="profilePhotoZoom"/);
-  assert.match(home, /onclick="commitProfilePhotoEdit\\(\\)">Save picture/);
+  assert.ok(home.includes('onclick="commitProfilePhotoEdit()">Save picture'));
   assert.match(home, /id="profilePhotoPreview"/);
   assert.match(home, /id="profilePhotoStatus"[^>]*aria-live="polite"/);
 });
