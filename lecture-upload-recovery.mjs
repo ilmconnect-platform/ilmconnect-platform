@@ -113,3 +113,29 @@ export function createLectureUploadRecoveryStore(indexedDBApi = globalThis.index
     }
   };
 }
+
+
+/**
+ * Select an existing recovery record only for the exact signed-in account,
+ * storage bucket, filename, size and modification timestamp.
+ */
+export function findMatchingLectureRecovery(records, { userId, file, bucket } = {}) {
+  if (typeof userId !== "string" || !userId.trim()) {
+    throw new TypeError("Authenticated user ID is required.");
+  }
+  if (!file || typeof file.name !== "string" || !file.name ||
+      !Number.isSafeInteger(file.size) || file.size <= 0 ||
+      !Number.isFinite(file.lastModified) || file.lastModified < 0 ||
+      !["lecture-videos", "lecture-pdfs"].includes(bucket)) {
+    throw new TypeError("Valid file and lecture bucket metadata are required.");
+  }
+  if (!Array.isArray(records)) throw new TypeError("Recovery records must be an array.");
+  return records.find((record) =>
+    record?.userId === userId &&
+    record.bucket === bucket &&
+    record.fileName === file.name &&
+    record.fileSize === file.size &&
+    record.lastModified === file.lastModified &&
+    ["uploading", "uploaded", "finalization-pending"].includes(record.status)
+  ) || null;
+}
